@@ -3,18 +3,36 @@ import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import type { Profile, Role } from '@/lib/types'
 
-// The signed-in user's profile, once per request.
+type Claims = {
+  sub: string; email?: string
+  app_metadata?: { app_role?: Role; supplier_id?: string | null }
+  user_metadata?: { full_name?: string }
+}
+
+// Signed-in user for rendering, from the verified JWT: no database round trip.
+// Safe because every query is still filtered by RLS, which re-reads role and `active` from
+// public.profiles. Role changes and deactivation update app_metadata and ban the account.
 export const getProfile = cache(async (): Promise<Profile | null> => {
   const supabase = await createClient()
-  // Local JWT verification; the profile row stays the source of truth for role and access.
+  const { data } = await supabase.auth.getClaims()
+  const c = data?.claims as Claims | undefined
+  if (!c?.sub) return null
+  const role = c.app_metadata?.app_role
+  if (!role) return getFreshProfile()          // older sessions without the claim
+  return {
+    id: c.sub, email: c.email ?? '', full_name: c.user_metadata?.full_name || c.email || '',
+    role, supplier_id: c.app_metadata?.supplier_id ?? null, active: true,
+  } as Profile
+})
+
+// Authoritative profile from the database, for anything that changes data.
+export const getFreshProfile = cache(async (): Promise<Profile | null> => {
+  const supabase = await createClient()
   const { data: auth } = await supabase.auth.getClaims()
   const sub = auth?.claims?.sub
   if (!sub) return null
-  const { data } = await supabase
-    .from('profiles')
-    .select('id, full_name, email, role, supplier_id, active')
-    .eq('id', sub)
-    .single()
+  const { data } = await supabase.from('profiles')
+    .select('id, full_name, email, role, supplier_id, active').eq('id', sub).single()
   return (data as Profile) ?? null
 })
 
@@ -28,9 +46,9 @@ export async function requireRole(...roles: Role[]): Promise<Profile> {
   return profile
 }
 
-// Server-action guard: returns an error message instead of redirecting.
+// Server-action guard (checks the database): returns an error message instead of redirecting.
 export async function assertRole(...roles: Role[]): Promise<Profile | string> {
-  const profile = await getProfile()
+  const profile = await getFreshProfile()
   if (!profile || !profile.active) return 'Your session has expired. Sign in again.'
   if (!roles.includes(profile.role)) return 'You do not have permission to do this.'
   return profile
