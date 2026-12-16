@@ -104,5 +104,62 @@ for (const role of Object.keys(expectSell)) {
   if (!ok5) failures++
   console.log(`${ok5 ? 'PASS' : 'FAIL'}  customer statement PDF`)
 }
+// Buy, stock, reports (Milestones 4 and 5)
+{
+  const GITHAE = '11111111-1111-1111-1111-111111111111'
+  const ownPo = (await svc.from('purchase_orders').select('id').eq('supplier_id', GITHAE).neq('status', 'draft').limit(1).single()).data?.id
+  const otherPo = (await svc.from('purchase_orders').select('id').neq('supplier_id', GITHAE).neq('status', 'draft').limit(1).single()).data?.id
+  const read = ['/suppliers', '/purchase-orders', '/purchase-orders?tab=all', '/grn', '/supplier-invoices', '/supplier-invoices?tab=all',
+    '/inventory', '/inventory?tab=ledger', '/reports', '/reports?tab=payables', '/reports?tab=sales', '/reports?tab=collections',
+    `/suppliers/${GITHAE}`, `/purchase-orders/${ownPo}`, `/grn/${await first('goods_received')}`, `/supplier-invoices/${await first('supplier_invoices')}`]
+  const write = ['/suppliers/new', '/purchase-orders/new', '/grn/new', `/grn/new?po=${ownPo}`]
+  const adminOnly = ['/settings/import', `/supplier-invoices/new?po=${ownPo}`]
+  const want = (role, page) => {
+    if (page.startsWith('/supplier/')) return role === 'supplier' ? 200 : '/dashboard'
+    if (role === 'supplier') return '/supplier'
+    if (adminOnly.includes(page)) return role === 'admin' ? 200 : '/dashboard'
+    if (write.includes(page)) return role === 'viewer' ? '/dashboard' : 200
+    return 200
+  }
+  for (const role of ['admin', 'lead', 'viewer', 'supplier']) {
+    const cookie = await cookiesFor(role)
+    for (const page of [...read, ...write, ...adminOnly, `/supplier/po/${ownPo}`]) {
+      const res = await fetch(BASE + page, { headers: { cookie }, redirect: 'manual' })
+      let got = res.status
+      if (got >= 300 && got < 400) got = new URL(res.headers.get('location'), BASE).pathname
+      if (got === 200) {
+        const body = await res.text()
+        const m = body.match(/NEXT_REDIRECT;[a-z]+;([^;"]+);/)
+        if (m) got = m[1]
+        else if (/Application error|Unhandled Runtime Error/.test(body)) got = 'ERROR'
+      }
+      const w = want(role, page)
+      const ok = got === w
+      if (!ok) failures++
+      console.log(`${ok ? 'PASS' : 'FAIL'}  ${role.padEnd(8)} ${page.slice(0, 40).padEnd(40)} -> ${got}${ok ? '' : `  (expected ${w})`}`)
+    }
+  }
+  const pdf = async (role, id) => {
+    const r = await fetch(`${BASE}/api/purchase-orders/${id}/pdf`, { headers: { cookie: await cookiesFor(role) } })
+    const b = Buffer.from(await r.arrayBuffer())
+    return r.status === 200 && b.subarray(0, 5).toString() === '%PDF-' ? 'pdf' : r.status
+  }
+  for (const [name, got, w] of [
+    ['PO PDF for staff', await pdf('lead', ownPo), 'pdf'],
+    ['PO PDF for its supplier', await pdf('supplier', ownPo), 'pdf'],
+    ['PO PDF hidden from another supplier', await pdf('supplier', otherPo), 404],
+  ]) {
+    const ok = got === w
+    if (!ok) failures++
+    console.log(`${ok ? 'PASS' : 'FAIL'}  ${name} -> ${got}`)
+  }
+  // With a loading skeleton the status is already sent as 200, so check for the not-found page and no PO data.
+  const res = await fetch(`${BASE}/supplier/po/${otherPo}`, { headers: { cookie: await cookiesFor('supplier') } })
+  const body = await res.text()
+  const { data: otherNo } = await svc.from('purchase_orders').select('po_no').eq('id', otherPo).single()
+  const ok = /could not be found|404/.test(body) && !body.includes(otherNo.po_no)
+  if (!ok) failures++
+  console.log(`${ok ? 'PASS' : 'FAIL'}  supplier portal shows not-found for another supplier's PO (status ${res.status})`)
+}
 console.log(failures ? `\n${failures} failed` : '\nAll page checks passed')
 process.exit(failures ? 1 : 0)

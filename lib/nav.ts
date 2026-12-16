@@ -6,7 +6,7 @@ export type NavGroup = { label?: string; items: NavItem[] }
 const STAFF: Role[] = ['admin', 'lead', 'viewer']
 const WRITERS: Role[] = ['admin', 'lead']
 
-// `ready: false` items show in the sidebar as coming in a later milestone.
+// `ready: true` items show in the sidebar as coming in a later milestone.
 export const NAV: NavGroup[] = [
   { items: [{ name: 'Dashboard', href: '/dashboard', icon: 'LayoutDashboard', roles: STAFF, ready: true }] },
   {
@@ -24,19 +24,19 @@ export const NAV: NavGroup[] = [
     items: [
       { name: 'Products', href: '/products', icon: 'Package', roles: STAFF, ready: true },
       { name: 'Custom mixes', href: '/custom-mixes', icon: 'FlaskConical', roles: STAFF, ready: true },
-      { name: 'Inventory', href: '/inventory', icon: 'Warehouse', roles: STAFF, ready: false },
+      { name: 'Inventory', href: '/inventory', icon: 'Warehouse', roles: STAFF, ready: true },
     ],
   },
   {
     label: 'Buy',
     items: [
-      { name: 'Suppliers', href: '/suppliers', icon: 'Factory', roles: STAFF, ready: false },
-      { name: 'Purchase orders', href: '/purchase-orders', icon: 'ClipboardList', roles: STAFF, ready: false },
-      { name: 'Goods received', href: '/grn', icon: 'PackageCheck', roles: STAFF, ready: false },
-      { name: 'Supplier invoices', href: '/supplier-invoices', icon: 'FileInput', roles: STAFF, ready: false },
+      { name: 'Suppliers', href: '/suppliers', icon: 'Factory', roles: STAFF, ready: true },
+      { name: 'Purchase orders', href: '/purchase-orders', icon: 'ClipboardList', roles: STAFF, ready: true },
+      { name: 'Goods received', href: '/grn', icon: 'PackageCheck', roles: STAFF, ready: true },
+      { name: 'Supplier invoices', href: '/supplier-invoices', icon: 'FileInput', roles: STAFF, ready: true },
     ],
   },
-  { label: 'Oversight', items: [{ name: 'Reports', href: '/reports', icon: 'BarChart3', roles: STAFF, ready: false }] },
+  { label: 'Oversight', items: [{ name: 'Reports', href: '/reports', icon: 'BarChart3', roles: STAFF, ready: true }] },
   {
     label: 'Admin',
     items: [

@@ -21,6 +21,21 @@ const TONE: Record<string, string> = {
   sent_prompt: 'bg-slate-100 text-slate-700',
   low_stock: 'bg-red-100 text-red-700',
   made_to_order: 'bg-violet-100 text-violet-800',
+  draft: 'bg-slate-100 text-slate-700',
+  submitted: 'bg-sky-100 text-sky-800',
+  accepted: 'bg-indigo-100 text-indigo-800',
+  in_production: 'bg-violet-100 text-violet-800',
+  ready: 'bg-amber-100 text-amber-800',
+  received: 'bg-green-100 text-green-800',
+  closed: 'bg-zinc-200 text-zinc-600',
+  rejected: 'bg-red-100 text-red-700',
+  approved: 'bg-indigo-100 text-indigo-800',
+  disputed: 'bg-red-100 text-red-700',
+  grn: 'bg-green-100 text-green-800',
+  delivery: 'bg-slate-100 text-slate-700',
+  adjustment: 'bg-amber-100 text-amber-800',
+  opening: 'bg-sky-100 text-sky-800',
+  reversal: 'bg-zinc-200 text-zinc-600',
 }
 
 export const statusLabel = (s: string) => s.replace(/_/g, ' ').replace(/^\w/, (c) => c.toUpperCase())
