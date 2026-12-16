@@ -1,0 +1,198 @@
+// Role and flow checks against the local Supabase, signing in as each demo user.
+// Run: npm run test:rls   (after `supabase db reset`)
+import { createClient } from '@supabase/supabase-js'
+
+const URL = process.env.NEXT_PUBLIC_SUPABASE_URL
+const ANON = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
+const PASSWORD = 'Terebra123!'
+let failures = 0
+
+function check(name, ok, detail = '') {
+  console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${!ok && detail ? `  -> ${detail}` : ''}`)
+  if (!ok) failures++
+}
+
+async function as(role) {
+  const sb = createClient(URL, ANON, { auth: { persistSession: false } })
+  const { error } = await sb.auth.signInWithPassword({ email: `${role}@terebra.local`, password: PASSWORD })
+  if (error) throw new Error(`${role} login failed: ${error.message}`)
+  return sb
+}
+
+const admin = await as('admin')
+const lead = await as('lead')
+const viewer = await as('viewer')
+const supplier = await as('supplier')
+const anon = createClient(URL, ANON, { auth: { persistSession: false } })
+
+// --- Anonymous
+{
+  const { data } = await anon.from('customers').select('id')
+  check('anon sees no customers', (data ?? []).length === 0)
+}
+
+// --- Viewer is read-only
+{
+  const { data } = await viewer.from('customers').select('id')
+  check('viewer can read customers', data?.length >= 2)
+  const { error } = await viewer.from('customers').insert({ full_name: 'X', phone: '0700000009' })
+  check('viewer cannot insert a customer', !!error)
+  const { error: e2 } = await viewer.rpc('create_sales_order', { p: {} })
+  check('viewer cannot create a sales order', !!e2)
+}
+
+// --- Supplier isolation
+{
+  const { data: c } = await supplier.from('customers').select('id')
+  check('supplier sees no customers', (c ?? []).length === 0)
+  const { data: inv } = await supplier.from('invoices').select('id')
+  check('supplier sees no customer invoices', (inv ?? []).length === 0)
+  const { data: p } = await supplier.from('products').select('id')
+  check('supplier sees no products (no customer prices)', (p ?? []).length === 0)
+  const { data: s } = await supplier.from('suppliers').select('name')
+  check('supplier sees only Githae', s?.length === 1 && s[0].name === 'Dr Jack Githae')
+}
+
+// --- Lead: customer -> sales order -> invoice (+7 days)
+const { data: products } = await lead.from('products').select('id, sku, sell_price')
+const tonic = products.find((p) => p.sku === 'HT-TONIC-100')
+const { data: cust, error: custErr } = await lead
+  .from('customers').insert({ full_name: 'Test Customer', phone: '0799000111' }).select().single()
+check('lead creates a customer with CUS- number', !custErr && /^CUS-\d{4}$/.test(cust?.customer_no), custErr?.message)
+
+const { data: so, error: soErr } = await lead.rpc('create_sales_order', {
+  p: { customer_id: cust.id, lines: [{ product_id: tonic.id, qty: 2 }] },
+})
+check('lead creates a sales order + invoice', !soErr && /^TB-\d{4}-\d{4}$/.test(so?.invoice_no), soErr?.message)
+const { data: inv1 } = await lead.from('invoices').select('*').eq('id', so.invoice_id).single()
+const days = (new Date(inv1.due_date) - new Date(inv1.invoice_date)) / 86400000
+check('invoice due date is +7 days', days === 7, `${days}`)
+check('invoice total = 2 x sell price', Number(inv1.total) === 2 * Number(tonic.sell_price), inv1.total)
+
+const { data: stock } = await lead.from('v_stock').select('*').eq('product_id', tonic.id).single()
+check('stock reserved, available = on hand - reserved',
+  Number(stock.reserved) === 2 && Number(stock.available) === Number(stock.on_hand) - 2, JSON.stringify(stock))
+
+// --- Lead cannot do Admin things
+{
+  const { error } = await lead.rpc('void_invoice', { p_invoice: so.invoice_id, p_reason: 'test' })
+  check('lead cannot void', !!error)
+  const { error: e2 } = await lead.from('invoices').update({ status: 'void', void_reason: 'x' }).eq('id', so.invoice_id)
+  check('lead cannot void by direct update', !!e2)
+  const { data: e3 } = await lead.from('products').update({ sell_price: 1 }).eq('id', tonic.id).select()
+  check('lead cannot change prices', (e3 ?? []).length === 0)
+  const { error: e4 } = await lead.from('stock_movements')
+    .insert({ product_id: tonic.id, qty: 5, type: 'adjustment', reason: 'x' })
+  check('lead cannot adjust stock', !!e4)
+  const { error: e5 } = await lead.from('customers')
+    .insert({ full_name: 'Y', phone: '0700000010', is_manual: true, manual_reason: 'old' })
+  check('lead cannot make manual entries', !!e5)
+}
+
+// --- Payments: exact match, duplicate guard, part payment, unmatched
+{
+  const transId = 'TEST' + Date.now()
+  const { data: pay, error } = await lead.from('payments').insert({
+    source: 'manual', method: 'mpesa', mpesa_trans_id: transId, amount: 500,
+    bill_ref: so.invoice_no.toLowerCase().replace('-', ' - '), msisdn: '254799000111',
+  }).select().single()
+  check('lead records a payment', !error, error?.message)
+  const { data: st } = await lead.rpc('match_payment', { p_payment: pay.id })
+  check('payment matches invoice number (case/space insensitive)', st === 'matched', st)
+  const { data: inv2 } = await lead.from('invoices').select('status, amount_paid').eq('id', so.invoice_id).single()
+  check('part payment -> part_paid, balance correct', inv2.status === 'part_paid' && Number(inv2.amount_paid) === 500, JSON.stringify(inv2))
+
+  const { error: dup } = await lead.from('payments').insert({ source: 'mpesa', mpesa_trans_id: transId, amount: 500 })
+  check('duplicate M-Pesa code is rejected', !!dup)
+
+  const { data: p2 } = await lead.from('payments').insert({
+    source: 'manual', method: 'cash', reference: 'CASH-1', amount: 1000, bill_ref: 'nonsense',
+  }).select().single()
+  const { data: st2 } = await lead.rpc('match_payment', { p_payment: p2.id })
+  check('wrong reference -> unmatched', st2 === 'unmatched', st2)
+  await lead.rpc('apply_payment', { p_payment: p2.id, p_invoice: so.invoice_id })
+  const { data: inv3 } = await lead.from('invoices').select('status').eq('id', so.invoice_id).single()
+  check('manual match pays the invoice', inv3.status === 'paid', inv3.status)
+  const { data: credit } = await lead.from('v_customer_balance').select('credit_available').eq('customer_id', cust.id).single()
+  check('overpayment becomes customer credit (300)', Number(credit.credit_available) === 300, JSON.stringify(credit))
+
+  const { data: so2 } = await lead.rpc('create_sales_order', {
+    p: { customer_id: cust.id, lines: [{ product_id: tonic.id, qty: 1 }] },
+  })
+  const { data: inv4 } = await lead.from('invoices').select('amount_paid, status').eq('id', so2.invoice_id).single()
+  check('credit applies to the next invoice', Number(inv4.amount_paid) === 300 && inv4.status === 'part_paid', JSON.stringify(inv4))
+}
+
+// --- Delivery lowers stock and releases reservation
+{
+  const before = (await lead.from('v_stock').select('on_hand').eq('product_id', tonic.id).single()).data
+  const { error } = await lead.rpc('deliver_so', { p_so: so.so_id })
+  const after = (await lead.from('v_stock').select('on_hand, reserved').eq('product_id', tonic.id).single()).data
+  check('delivery lowers on hand by 2', !error && Number(before.on_hand) - Number(after.on_hand) === 2, error?.message)
+}
+
+// --- Admin void keeps numbering gapless
+{
+  const { data: c2 } = await admin.from('customers').insert({ full_name: 'Void Test', phone: '0711000222' }).select().single()
+  const { data: a } = await admin.rpc('create_sales_order', { p: { customer_id: c2.id, lines: [{ product_id: tonic.id, qty: 1 }] } })
+  const { error } = await admin.rpc('void_invoice', { p_invoice: a.invoice_id, p_reason: 'test void' })
+  check('admin voids an unpaid invoice', !error, error?.message)
+  const { data: b } = await admin.rpc('create_sales_order', { p: { customer_id: c2.id, lines: [{ product_id: tonic.id, qty: 1 }] } })
+  const n = (no) => Number(no.split('-').pop())
+  check('invoice numbers stay gapless after a void', n(b.invoice_no) === n(a.invoice_no) + 1, `${a.invoice_no} -> ${b.invoice_no}`)
+  const { error: bad } = await lead.rpc('create_sales_order', { p: { customer_id: c2.id, lines: [{ product_id: tonic.id, qty: 0 }] } })
+  const { data: c } = await admin.rpc('create_sales_order', { p: { customer_id: c2.id, lines: [{ product_id: tonic.id, qty: 1 }] } })
+  check('a failed order does not consume a number', !!bad && n(c.invoice_no) === n(b.invoice_no) + 1, `${b.invoice_no} -> ${c.invoice_no}`)
+}
+
+// --- Procure to pay: PO -> supplier accepts -> GRN -> supplier invoice -> approve -> pay
+{
+  const { data: po } = await lead.from('purchase_orders')
+    .insert({ supplier_id: '11111111-1111-1111-1111-111111111111' }).select().single()
+  await lead.from('po_lines').insert({ po_id: po.id, product_id: tonic.id, description: 'Tonic Tea 100 g', qty: 10, unit_cost: 350 })
+  const { data: hidden } = await supplier.from('purchase_orders').select('id').eq('id', po.id)
+  check('supplier cannot see a draft PO', (hidden ?? []).length === 0)
+  await lead.rpc('set_po_status', { p_po: po.id, p_status: 'submitted' })
+  const { error: e1 } = await supplier.rpc('set_po_status', { p_po: po.id, p_status: 'rejected' })
+  check('supplier rejection needs a reason', !!e1)
+  const { error: e2 } = await supplier.rpc('set_po_status', { p_po: po.id, p_status: 'accepted' })
+  check('supplier accepts the PO', !e2, e2?.message)
+  const { error: e3 } = await supplier.from('purchase_orders').update({ total: 1 }).eq('id', po.id).select()
+  const { data: same } = await lead.from('purchase_orders').select('total').eq('id', po.id).single()
+  check('supplier cannot edit PO fields directly', Number(same.total) === 3500, `${e3?.message} total=${same.total}`)
+
+  const { data: lines } = await lead.from('po_lines').select('id').eq('po_id', po.id)
+  const onHand = async () => Number((await lead.from('v_stock').select('on_hand').eq('product_id', tonic.id).single()).data.on_hand)
+  const before = await onHand()
+  const { error: g } = await lead.rpc('post_grn', { p: { po_id: po.id, lines: [{ po_line_id: lines[0].id, qty: 10 }] } })
+  check('GRN raises stock by 10', !g && (await onHand()) - before === 10, g?.message)
+
+  const { data: si, error: siErr } = await supplier.from('supplier_invoices')
+    .insert({ po_id: po.id, supplier_ref: 'GTH-001', supplier_id: '11111111-1111-1111-1111-111111111111' }).select().single()
+  check('supplier raises an invoice on its PO', !siErr, siErr?.message)
+  const { error: over } = await supplier.from('supplier_invoice_lines')
+    .insert({ supplier_invoice_id: si.id, po_line_id: lines[0].id, description: 'x', qty: 11, unit_cost: 350 })
+  check('supplier cannot invoice more than ordered', !!over)
+  await supplier.from('supplier_invoice_lines')
+    .insert({ supplier_invoice_id: si.id, po_line_id: lines[0].id, description: 'x', qty: 8, unit_cost: 9999 })
+  const { data: si2 } = await lead.from('supplier_invoices').select('total').eq('id', si.id).single()
+  check('supplier invoice uses PO cost, lower qty (8 x 350)', Number(si2.total) === 2800, si2.total)
+
+  const { error: payEarly } = await lead.from('supplier_payments').insert({ supplier_invoice_id: si.id, amount: 100 })
+  check('cannot pay before approval', !!payEarly)
+  await lead.rpc('set_supplier_invoice_status', { p_id: si.id, p_status: 'approved' })
+  await lead.from('supplier_payments').insert({ supplier_invoice_id: si.id, amount: 1000, reference: 'EFT1' })
+  const { data: si3 } = await supplier.from('supplier_invoices').select('status, amount_paid').eq('id', si.id).single()
+  check('supplier sees part payment', si3?.status === 'part_paid' && Number(si3.amount_paid) === 1000, JSON.stringify(si3))
+}
+
+// --- Audit
+{
+  const { data } = await admin.from('audit_log').select('id').eq('table_name', 'invoices').limit(1)
+  check('audit log records invoice changes', data?.length === 1)
+  const { data: v } = await viewer.from('audit_log').select('id').limit(1)
+  check('viewer cannot read the audit log', (v ?? []).length === 0)
+}
+
+console.log(failures ? `\n${failures} check(s) failed` : '\nAll checks passed')
+process.exit(failures ? 1 : 0)
