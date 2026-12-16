@@ -6,10 +6,10 @@ values ('11111111-1111-1111-1111-111111111111', 'Dr Jack Githae', 'Dr Jack Githa
         'githae@terebra.local', 30, 'Bank details to be confirmed');
 
 -- Settings (paybill is a placeholder until production credentials arrive)
-insert into public.settings (id, company_name, address, phone, email, kra_pin, paybill_no, default_supplier_id, invoice_footer)
-values (1, 'Terebra Agri Services Limited', 'Nairobi, Kenya', '0700000000', 'accounts@terebra.local',
-        'P000000000X', '600000', '11111111-1111-1111-1111-111111111111',
-        'Pay via M-Pesa Paybill. Use the invoice number as the account number.');
+update public.settings set address = 'Nairobi, Kenya', phone = '0700000000', email = 'accounts@terebra.local',
+  kra_pin = 'P000000000X', paybill_no = '600000', default_supplier_id = '11111111-1111-1111-1111-111111111111',
+  invoice_footer = 'Pay via M-Pesa Paybill. Use the invoice number as the account number.'
+where id = 1;
 
 -- Demo users, one per role
 do $$
