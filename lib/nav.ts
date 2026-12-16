@@ -15,7 +15,7 @@ export const NAV: NavGroup[] = [
       { name: 'Customers', href: '/customers', icon: 'Users', roles: STAFF, ready: true },
       { name: 'Sales orders', href: '/sales-orders', icon: 'ShoppingCart', roles: STAFF, ready: true },
       { name: 'Invoices', href: '/invoices', icon: 'FileText', roles: STAFF, ready: true },
-      { name: 'Payments', href: '/payments', icon: 'Wallet', roles: STAFF, ready: false },
+      { name: 'Payments', href: '/payments', icon: 'Wallet', roles: STAFF, ready: true },
       { name: 'Credit notes', href: '/credit-notes', icon: 'Receipt', roles: STAFF, ready: true },
     ],
   },

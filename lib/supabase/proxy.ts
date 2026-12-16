@@ -2,7 +2,7 @@ import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
 
 // Paths reachable without a session.
-const PUBLIC_PREFIXES = ['/login', '/auth', '/api/mpesa', '/api/cron', '/i/']
+const PUBLIC_PREFIXES = ['/login', '/auth', '/api/pay', '/api/cron', '/i/']
 
 export async function updateSession(request: NextRequest) {
   let response = NextResponse.next({ request })
@@ -26,9 +26,10 @@ export async function updateSession(request: NextRequest) {
     }
   )
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
+  // getClaims() verifies the JWT locally against the project's JWKS (no Auth round trip)
+  // and refreshes an expired session. Nothing may run between createServerClient and this.
+  const { data } = await supabase.auth.getClaims()
+  const claims = data?.claims
 
   const path = request.nextUrl.pathname
   const isPublic = PUBLIC_PREFIXES.some((p) => path.startsWith(p))
@@ -39,20 +40,21 @@ export async function updateSession(request: NextRequest) {
     return NextResponse.redirect(url)
   }
 
-  if (!user) return isPublic ? response : redirect('/login')
+  if (!claims?.sub) return isPublic ? response : redirect('/login')
   if (path === '/login') return redirect('/')
-  if (path.startsWith('/api')) return response
+  if (path.startsWith('/api') || path.startsWith('/i/')) return response
 
-  const { data: profile } = await supabase
-    .from('profiles')
-    .select('role')
-    .eq('id', user.id)
-    .single()
+  // Role travels in app_metadata (set by invites and role changes); fall back to the profile row.
+  let role = (claims.app_metadata as { app_role?: string } | undefined)?.app_role
+  if (!role) {
+    const { data: profile } = await supabase.from('profiles').select('role').eq('id', claims.sub).single()
+    role = profile?.role
+  }
 
   // Suppliers live in their own portal; staff never see it.
   const inPortal = path.startsWith('/supplier')
-  if (profile?.role === 'supplier' && !inPortal && !path.startsWith('/auth')) return redirect('/supplier')
-  if (profile?.role !== 'supplier' && inPortal) return redirect('/dashboard')
+  if (role === 'supplier' && !inPortal && !path.startsWith('/auth')) return redirect('/supplier')
+  if (role !== 'supplier' && inPortal) return redirect('/dashboard')
 
   return response
 }

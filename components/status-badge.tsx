@@ -17,6 +17,8 @@ const TONE: Record<string, string> = {
   sent: 'bg-green-100 text-green-800',
   logged: 'bg-sky-100 text-sky-800',
   failed: 'bg-red-100 text-red-700',
+  success: 'bg-green-100 text-green-800',
+  sent_prompt: 'bg-slate-100 text-slate-700',
   low_stock: 'bg-red-100 text-red-700',
   made_to_order: 'bg-violet-100 text-violet-800',
 }

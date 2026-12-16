@@ -6,14 +6,14 @@ import type { Profile, Role } from '@/lib/types'
 // The signed-in user's profile, once per request.
 export const getProfile = cache(async (): Promise<Profile | null> => {
   const supabase = await createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
-  if (!user) return null
+  // Local JWT verification; the profile row stays the source of truth for role and access.
+  const { data: auth } = await supabase.auth.getClaims()
+  const sub = auth?.claims?.sub
+  if (!sub) return null
   const { data } = await supabase
     .from('profiles')
     .select('id, full_name, email, role, supplier_id, active')
-    .eq('id', user.id)
+    .eq('id', sub)
     .single()
   return (data as Profile) ?? null
 })

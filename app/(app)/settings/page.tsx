@@ -1,3 +1,5 @@
+import Link from 'next/link'
+import { buttonVariants } from '@/components/ui/button'
 import { requireRole } from '@/lib/auth'
 import { createClient } from '@/lib/supabase/server'
 import { PageHeader } from '@/components/page-header'
@@ -20,7 +22,9 @@ export default async function SettingsPage() {
 
   return (
     <div className="max-w-4xl">
-      <PageHeader title="Settings" />
+      <PageHeader title="Settings">
+        <Link href="/settings/mpesa" className={buttonVariants({ variant: 'outline' })}>M-Pesa setup</Link>
+      </PageHeader>
       <SettingsForm settings={settings as Settings} suppliers={suppliers ?? []} kinds={docKinds} />
     </div>
   )

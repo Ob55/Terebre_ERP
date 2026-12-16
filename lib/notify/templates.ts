@@ -38,3 +38,21 @@ ${paybill ? `<strong>M-Pesa Paybill:</strong> ${esc(paybill)}<br><strong>Account
 function esc(s: string) {
   return s.replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch]!)
 }
+
+export function paymentReceipt(p: { amount: number; code: string | null; company: string; customer: string },
+  applied: { invoice_no: string; balance: number }[], credit: number) {
+  const parts = [`${p.company}: Hi ${first(p.customer)}, we received ${money(p.amount)}${p.code ? ` (${p.code})` : ''}.`]
+  for (const a of applied) parts.push(`Invoice ${a.invoice_no}: ${a.balance > 0 ? `balance ${money(a.balance)}` : 'paid in full'}.`)
+  if (credit > 0) parts.push(`${money(credit)} is held as credit for your next order.`)
+  parts.push('Thank you!')
+  return parts.join(' ')
+}
+
+export function reminder(kind: 'before' | 'due' | 'overdue', inv: { invoice_no: string; due_date: string },
+  balance: number, customer: string, paybill: string | null, company: string) {
+  const pay = paybill ? `Pay via Paybill ${paybill}, Account ${inv.invoice_no}.` : `Reference ${inv.invoice_no}.`
+  const lead = kind === 'before' ? `invoice ${inv.invoice_no} (${money(balance)}) is due ${date(inv.due_date)}.`
+    : kind === 'due' ? `invoice ${inv.invoice_no} (${money(balance)}) is due today.`
+    : `invoice ${inv.invoice_no} (${money(balance)}) was due ${date(inv.due_date)} and is now overdue.`
+  return `${company}: Hi ${first(customer)}, a reminder that ${lead} ${pay}`
+}

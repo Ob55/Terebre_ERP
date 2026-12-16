@@ -6,15 +6,14 @@ import { Sidebar } from '@/components/layout/sidebar'
 import { Header } from '@/components/layout/header'
 
 export default async function AppLayout({ children }: LayoutProps<'/'>) {
-  const profile = await getProfile()
+  const supabase = await createClient()
+  // Profile and unread count in parallel (RLS returns 0 if signed out).
+  const [profile, { count }] = await Promise.all([
+    getProfile(),
+    supabase.from('notifications').select('id', { count: 'exact', head: true }).is('read_at', null),
+  ])
   if (!profile || !profile.active) redirect('/login')
   if (profile.role === 'supplier') redirect('/supplier')
-
-  const supabase = await createClient()
-  const { count } = await supabase
-    .from('notifications')
-    .select('id', { count: 'exact', head: true })
-    .is('read_at', null)
 
   return (
     <div className="flex h-screen overflow-hidden">

@@ -6,6 +6,8 @@ const URL = process.env.NEXT_PUBLIC_SUPABASE_URL
 const ANON = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
 const PASSWORD = 'Terebra123!'
 let failures = 0
+// Realistic 10-character M-Pesa code
+const code = () => 'T' + Math.random().toString(36).slice(2, 11).toUpperCase().padEnd(9, 'X')
 
 function check(name, ok, detail = '') {
   console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${!ok && detail ? `  -> ${detail}` : ''}`)
@@ -60,6 +62,7 @@ const { data: cust, error: custErr } = await lead
   .from('customers').insert({ full_name: 'Test Customer', phone: '0799000111' }).select().single()
 check('lead creates a customer with CUS- number', !custErr && /^CUS-\d{4}$/.test(cust?.customer_no), custErr?.message)
 
+const stockBefore = (await lead.from('v_stock').select('*').eq('product_id', tonic.id).single()).data
 const { data: so, error: soErr } = await lead.rpc('create_sales_order', {
   p: { customer_id: cust.id, lines: [{ product_id: tonic.id, qty: 2 }] },
 })
@@ -71,7 +74,7 @@ check('invoice total = 2 x sell price', Number(inv1.total) === 2 * Number(tonic.
 
 const { data: stock } = await lead.from('v_stock').select('*').eq('product_id', tonic.id).single()
 check('stock reserved, available = on hand - reserved',
-  Number(stock.reserved) === 2 && Number(stock.available) === Number(stock.on_hand) - 2, JSON.stringify(stock))
+  Number(stock.reserved) - Number(stockBefore.reserved) === 2 && Number(stock.available) === Number(stock.on_hand) - Number(stock.reserved), JSON.stringify(stock))
 
 // --- Lead cannot do Admin things
 {
@@ -91,7 +94,7 @@ check('stock reserved, available = on hand - reserved',
 
 // --- Payments: exact match, duplicate guard, part payment, unmatched
 {
-  const transId = 'TEST' + Date.now()
+  const transId = code()
   const { data: pay, error } = await lead.from('payments').insert({
     source: 'manual', method: 'mpesa', mpesa_trans_id: transId, amount: 500,
     bill_ref: so.invoice_no.toLowerCase().replace('-', ' - '), msisdn: '254799000111',
@@ -106,8 +109,12 @@ check('stock reserved, available = on hand - reserved',
   check('duplicate M-Pesa code is rejected', !!dup)
 
   const { data: p2 } = await lead.from('payments').insert({
-    source: 'manual', method: 'cash', reference: 'CASH-1', amount: 1000, bill_ref: 'nonsense',
+    source: 'manual', method: 'bank', reference: 'EFT-1', amount: 1000, bill_ref: 'nonsense',
   }).select().single()
+  const { error: cashErr } = await lead.from('payments').insert({ source: 'manual', method: 'cash', reference: 'R1', amount: 10 })
+  check('lead cannot record cash (SOP: Admin approval)', !!cashErr)
+  const { error: allocErr } = await lead.from('payment_allocations').insert({ payment_id: p2.id, invoice_id: so.invoice_id, amount: 1 })
+  check('lead cannot write allocations directly', !!allocErr)
   const { data: st2 } = await lead.rpc('match_payment', { p_payment: p2.id })
   check('wrong reference -> unmatched', st2 === 'unmatched', st2)
   await lead.rpc('apply_payment', { p_payment: p2.id, p_invoice: so.invoice_id })
@@ -188,6 +195,7 @@ check('stock reserved, available = on hand - reserved',
 
 // --- Milestone 2 rules
 {
+  const mixName = `Test Mix ${Date.now()}`
   const { data: c3, error: phoneErr } = await lead.from('customers')
     .insert({ full_name: 'Phone Format', phone: '0722 333 444' }).select().single()
   check('phone stored in M-Pesa format (2547…)', !phoneErr && c3?.phone === '254722333444', phoneErr?.message ?? c3?.phone)
@@ -208,20 +216,20 @@ check('stock reserved, available = on hand - reserved',
   const { data: withMix, error: mixErr } = await lead.rpc('create_sales_order', {
     p: { customer_id: c3.id, notes: 'loyal customer', lines: [
       { product_id: tonic.id, qty: 1, discount: 50 },
-      { new_mix: { name: 'Test Mix', recipe_text: 'ginger 50g' }, qty: 2, unit_price: 800 },
+      { new_mix: { name: mixName, recipe_text: 'ginger 50g' }, qty: 2, unit_price: 800 },
     ] },
   })
   check('order with discount + new custom mix', !mixErr, mixErr?.message)
-  const { data: mixRow } = await lead.from('custom_mixes').select('customer_id').eq('name', 'Test Mix').single()
+  const { data: mixRow } = await lead.from('custom_mixes').select('customer_id').eq('name', mixName).single()
   check('new custom mix is linked to the customer', mixRow?.customer_id === c3.id)
   const { data: poLine } = await lead.from('po_lines').select('id, purchase_orders(status)').not('so_line_id', 'is', null)
-    .ilike('description', '%Test Mix%').maybeSingle()
+    .ilike('description', `%${mixName}%`).maybeSingle()
   check('custom mix lands on a draft PO to Githae', poLine?.purchase_orders?.status === 'draft', JSON.stringify(poLine))
   const { data: inv5 } = await lead.from('invoices').select('total').eq('id', withMix.invoice_id).single()
   check('invoice total = 600 - 50 + 2 x 800', Number(inv5.total) === 2150, inv5.total)
 
   const { data: pay } = await lead.from('payments').insert({
-    source: 'manual', method: 'mpesa', mpesa_trans_id: 'DASH' + Date.now(), amount: 100,
+    source: 'manual', method: 'mpesa', mpesa_trans_id: code(), amount: 100,
     bill_ref: withMix.invoice_no.replace(/-/g, ''),
   }).select().single()
   const { data: st } = await lead.rpc('match_payment', { p_payment: pay.id })

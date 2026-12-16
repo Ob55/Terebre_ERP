@@ -9,8 +9,11 @@
     "lint": "eslint",
     "db:start": "supabase start",
     "db:reset": "supabase db reset",
-    "test:rls": "node --env-file=.env.local scripts/test-rls.mjs",
-    "test:flows": "node --env-file=.env.local scripts/test-flows.mjs"
+    "test:rls": "node --env-file=.env.test.local scripts/test-rls.mjs",
+    "test:pages": "node --env-file=.env.test.local scripts/smoke-pages.mjs",
+    "db:push": "supabase db push --dry-run --db-url \"postgresql://postgres.$SUPABASE_PROJECT_REF:$SUPABASE_DB_PASSWORD@aws-1-eu-central-1.pooler.supabase.com:5432/postgres\"",
+    "test:collect": "node --env-file=.env.test.local scripts/test-collect.mjs",
+    "dev:test": "env $(grep -v \"^#\" .env.test.local | xargs) next dev -p 3010"
   },
   "dependencies": {
     "@base-ui/react": "^1.7.0",

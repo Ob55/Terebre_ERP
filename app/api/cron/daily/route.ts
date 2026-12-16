@@ -1,0 +1,75 @@
+import { timingSafeEqual } from 'node:crypto'
+import { createAdminClient } from '@/lib/supabase/admin'
+import { notify } from '@/lib/notify'
+import { reminder } from '@/lib/notify/templates'
+import { money } from '@/lib/format'
+
+export const maxDuration = 60
+
+function authorized(req: Request) {
+  const expected = `Bearer ${process.env.CRON_SECRET ?? ''}`
+  const got = req.headers.get('authorization') ?? ''
+  return !!process.env.CRON_SECRET && got.length === expected.length && timingSafeEqual(Buffer.from(got), Buffer.from(expected))
+}
+
+const today = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Nairobi' }).format(new Date())
+const addDays = (iso: string, n: number) => {
+  const d = new Date(iso + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10)
+}
+
+// Vercel Cron, once a day (vercel.json): overdue flags, SMS reminders, unmatched-payment digest.
+export async function GET(req: Request) {
+  if (!authorized(req)) return new Response('Unauthorized', { status: 401 })
+  const db = createAdminClient()
+  const t = today()
+  const summary: Record<string, unknown> = { date: t }
+
+  // 1. Overdue
+  const { data: overdue, error: oErr } = await db.rpc('mark_overdue')
+  summary.marked_overdue = oErr ? `error: ${oErr.message}` : overdue
+
+  // 2. Reminders: settings.reminder_days are offsets from the due date (-2 = day 5, 0 = due day, 3 = day 10).
+  const { data: st } = await db.from('settings').select('company_name, paybill_no, reminder_days').eq('id', 1).single()
+  const offsets: number[] = st?.reminder_days ?? [-2, 0, 3]
+  const dueDates = offsets.map((o) => ({ o, due: addDays(t, -o) }))
+  const { data: open } = await db.from('v_invoice_balance')
+    .select('id, invoice_no, due_date, balance, customer_name, phone, status')
+    .in('status', ['unpaid', 'part_paid', 'overdue'])
+    .in('due_date', dueDates.map((d) => d.due))
+    .gt('balance', 0)
+  let sent = 0
+  for (const inv of open ?? []) {
+    const o = dueDates.find((d) => d.due === inv.due_date)!.o
+    const type = `due${o >= 0 ? '+' : ''}${o}`
+    // Insert first: the unique (invoice, type, channel) row guarantees one reminder even if cron runs twice.
+    const { data: claimed } = await db.from('reminders')
+      .upsert({ invoice_id: inv.id, type, channel: 'sms' }, { onConflict: 'invoice_id,type,channel', ignoreDuplicates: true })
+      .select('id')
+    if (!claimed?.length) continue
+    const kind = o < 0 ? 'before' : o === 0 ? 'due' : 'overdue'
+    await notify({
+      channel: 'sms', to: inv.phone, template: `reminder_${kind}`, related: { table: 'invoices', id: inv.id },
+      body: reminder(kind, inv, Number(inv.balance), inv.customer_name, st?.paybill_no ?? null, st?.company_name ?? 'Terebra'),
+    })
+    sent++
+  }
+  summary.reminders_sent = sent
+
+  // 3. Unmatched payments older than 24 hours: email digest to Admin and Lead.
+  const cutoff = new Date(Date.now() - 24 * 3600_000).toISOString()
+  const { data: unmatched } = await db.from('payments')
+    .select('mpesa_trans_id, reference, amount, payer_name, bill_ref, received_at')
+    .eq('match_status', 'unmatched').lt('received_at', cutoff).order('received_at')
+  summary.unmatched_over_24h = unmatched?.length ?? 0
+  if (unmatched?.length) {
+    const { data: staff } = await db.from('profiles').select('email').in('role', ['admin', 'lead']).eq('active', true)
+    const threeDays = Date.now() - 3 * 24 * 3600_000
+    const lines = unmatched.map((p) =>
+      `${new Date(p.received_at).getTime() < threeDays ? '[3+ days, Admin] ' : ''}${p.mpesa_trans_id ?? p.reference}  ${money(p.amount)}  ${p.payer_name ?? ''}  ref "${p.bill_ref ?? ''}"`)
+    const body = `${unmatched.length} payment(s) still unmatched after 24 hours:\n\n${lines.join('\n')}\n\nMatch them at ${process.env.NEXT_PUBLIC_SITE_URL}/payments?tab=unmatched`
+    for (const s of staff ?? []) {
+      if (s.email) await notify({ channel: 'email', to: s.email, subject: `${unmatched.length} unmatched payment(s)`, body, template: 'unmatched_digest' })
+    }
+  }
+  return Response.json(summary)
+}

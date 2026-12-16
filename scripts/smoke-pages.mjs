@@ -3,13 +3,13 @@
 import { createServerClient } from '@supabase/ssr'
 
 const BASE = process.env.BASE_URL ?? 'http://localhost:3010'
-const PAGES = ['/dashboard', '/users', '/settings', '/audit', '/notifications', '/supplier']
-const STAFF_PAGES = ['/products', '/custom-mixes', '/customers', '/sales-orders', '/invoices', '/invoices?status=all', '/credit-notes']
+const PAGES = ['/dashboard', '/users', '/settings', '/settings/mpesa', '/audit', '/notifications', '/supplier']
+const STAFF_PAGES = ['/payments', '/payments?tab=unmatched', '/products', '/custom-mixes', '/customers', '/sales-orders', '/invoices', '/invoices?status=all', '/credit-notes']
 const EXPECT = {
-  admin:    { '/dashboard': 200, '/users': 200, '/settings': 200, '/audit': 200, '/notifications': 200, '/supplier': '/dashboard' },
-  lead:     { '/dashboard': 200, '/users': '/dashboard', '/settings': '/dashboard', '/audit': 200, '/notifications': 200, '/supplier': '/dashboard' },
-  viewer:   { '/dashboard': 200, '/users': '/dashboard', '/settings': '/dashboard', '/audit': '/dashboard', '/notifications': 200, '/supplier': '/dashboard' },
-  supplier: { '/dashboard': '/supplier', '/users': '/supplier', '/settings': '/supplier', '/audit': '/supplier', '/notifications': '/supplier', '/supplier': 200 },
+  admin:    { '/dashboard': 200, '/users': 200, '/settings': 200, '/settings/mpesa': 200, '/audit': 200, '/notifications': 200, '/supplier': '/dashboard' },
+  lead:     { '/dashboard': 200, '/users': '/dashboard', '/settings': '/dashboard', '/settings/mpesa': '/dashboard', '/audit': 200, '/notifications': 200, '/supplier': '/dashboard' },
+  viewer:   { '/dashboard': 200, '/users': '/dashboard', '/settings': '/dashboard', '/settings/mpesa': '/dashboard', '/audit': '/dashboard', '/notifications': 200, '/supplier': '/dashboard' },
+  supplier: { '/dashboard': '/supplier', '/users': '/supplier', '/settings': '/supplier', '/settings/mpesa': '/supplier', '/audit': '/supplier', '/notifications': '/supplier', '/supplier': 200 },
   anon:     Object.fromEntries(PAGES.map((p) => [p, '/login'])),
 }
 let failures = 0
@@ -53,7 +53,7 @@ const svc = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL, process.env.SUPAB
 const first = async (t) => (await svc.from(t).select('id').limit(1).single()).data?.id
 const inv = await first('invoices')
 const details = [`/products/${await first('products')}`, `/customers/${await first('customers')}`, `/custom-mixes/${await first('custom_mixes')}`,
-  `/sales-orders/${await first('sales_orders')}`, `/invoices/${inv}`, '/sales-orders/new', '/customers/new', '/custom-mixes/new', '/products/new']
+  `/sales-orders/${await first('sales_orders')}`, `/invoices/${inv}`, `/payments/${await first('payments')}`, '/payments/new', '/sales-orders/new', '/customers/new', '/custom-mixes/new', '/products/new']
 const expectSell = { admin: 200, lead: 200, viewer: 200, supplier: '/supplier' }
 for (const role of Object.keys(expectSell)) {
   const cookie = await cookiesFor(role)

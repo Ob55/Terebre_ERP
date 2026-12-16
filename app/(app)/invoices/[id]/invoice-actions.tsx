@@ -1,8 +1,8 @@
 'use client'
 
 import { useActionState, useState } from 'react'
-import { Ban, FileDown, ReceiptText, Send, ShieldAlert } from 'lucide-react'
-import { issueCreditNote, overrideStatus, resendInvoice, voidInvoice } from '../actions'
+import { Ban, FileDown, ReceiptText, Send, ShieldAlert, Smartphone } from 'lucide-react'
+import { issueCreditNote, overrideStatus, resendInvoice, sendStkPrompt, voidInvoice } from '../actions'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -93,5 +93,20 @@ export function AdminActions({ invoiceId, status, balance, paid, overridden }: {
         </form>
       )}
     </div>
+  )
+}
+
+export function StkForm({ invoiceId, phone, balance }: { invoiceId: string; phone: string; balance: number }) {
+  const [state, action, pending] = useActionState(sendStkPrompt, null)
+  return (
+    <form action={action} className="flex flex-wrap items-end gap-3">
+      <input type="hidden" name="invoice_id" value={invoiceId} />
+      <div className="space-y-1.5">
+        <Label htmlFor="stk_phone">Phone to prompt</Label>
+        <Input id="stk_phone" name="phone" type="tel" defaultValue={phone.replace(/^254/, '0')} className="w-44" required />
+      </div>
+      <Button type="submit" variant="outline" disabled={pending || balance < 1}><Smartphone /> {pending ? 'Sending…' : `Send M-Pesa prompt (${money(Math.ceil(balance))})`}</Button>
+      <FormMessage state={state} />
+    </form>
   )
 }
