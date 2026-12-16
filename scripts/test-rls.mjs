@@ -186,6 +186,57 @@ check('stock reserved, available = on hand - reserved',
   check('supplier sees part payment', si3?.status === 'part_paid' && Number(si3.amount_paid) === 1000, JSON.stringify(si3))
 }
 
+// --- Milestone 2 rules
+{
+  const { data: c3, error: phoneErr } = await lead.from('customers')
+    .insert({ full_name: 'Phone Format', phone: '0722 333 444' }).select().single()
+  check('phone stored in M-Pesa format (2547…)', !phoneErr && c3?.phone === '254722333444', phoneErr?.message ?? c3?.phone)
+  const { error: badPhone } = await lead.from('customers').insert({ full_name: 'Bad', phone: '12345' })
+  check('non-Kenyan phone is rejected', !!badPhone)
+  const { error: del } = await admin.from('customers').delete().eq('id', c3.id).select()
+  const { data: still } = await admin.from('customers').select('id').eq('id', c3.id)
+  check('customers cannot be deleted (even by Admin)', still?.length === 1, del?.message)
+
+  const { error: price } = await lead.rpc('create_sales_order', {
+    p: { customer_id: c3.id, lines: [{ product_id: tonic.id, qty: 1, unit_price: 1 }] },
+  })
+  check('lead cannot change a catalogue price on an order', !!price)
+  const { error: noReason } = await lead.rpc('create_sales_order', {
+    p: { customer_id: c3.id, lines: [{ product_id: tonic.id, qty: 1, discount: 50 }] },
+  })
+  check('a discount needs a reason in the notes', !!noReason)
+  const { data: withMix, error: mixErr } = await lead.rpc('create_sales_order', {
+    p: { customer_id: c3.id, notes: 'loyal customer', lines: [
+      { product_id: tonic.id, qty: 1, discount: 50 },
+      { new_mix: { name: 'Test Mix', recipe_text: 'ginger 50g' }, qty: 2, unit_price: 800 },
+    ] },
+  })
+  check('order with discount + new custom mix', !mixErr, mixErr?.message)
+  const { data: mixRow } = await lead.from('custom_mixes').select('customer_id').eq('name', 'Test Mix').single()
+  check('new custom mix is linked to the customer', mixRow?.customer_id === c3.id)
+  const { data: poLine } = await lead.from('po_lines').select('id, purchase_orders(status)').not('so_line_id', 'is', null)
+    .ilike('description', '%Test Mix%').maybeSingle()
+  check('custom mix lands on a draft PO to Githae', poLine?.purchase_orders?.status === 'draft', JSON.stringify(poLine))
+  const { data: inv5 } = await lead.from('invoices').select('total').eq('id', withMix.invoice_id).single()
+  check('invoice total = 600 - 50 + 2 x 800', Number(inv5.total) === 2150, inv5.total)
+
+  const { data: pay } = await lead.from('payments').insert({
+    source: 'manual', method: 'mpesa', mpesa_trans_id: 'DASH' + Date.now(), amount: 100,
+    bill_ref: withMix.invoice_no.replace(/-/g, ''),
+  }).select().single()
+  const { data: st } = await lead.rpc('match_payment', { p_payment: pay.id })
+  check('account number without dashes still matches', st === 'matched', st)
+
+  const { error: cnLead } = await lead.rpc('create_credit_note', { p_invoice: withMix.invoice_id, p_amount: 10, p_reason: 'x' })
+  check('lead cannot issue a credit note', !!cnLead)
+  const { data: cn, error: cnErr } = await admin.rpc('create_credit_note', { p_invoice: withMix.invoice_id, p_amount: 50, p_reason: 'damaged pack' })
+  const { data: inv6 } = await admin.from('invoices').select('credited, status').eq('id', withMix.invoice_id).single()
+  check('admin credit note reduces the balance', !cnErr && /^CN-\d{4}-\d{4}$/.test(cn?.cn_no) && Number(inv6.credited) === 50, cnErr?.message)
+  const { data: ledger } = await lead.from('v_customer_ledger').select('kind').eq('customer_id', c3.id)
+  const kinds = new Set((ledger ?? []).map((l) => l.kind))
+  check('statement ledger has invoices, payments and credit notes', kinds.has('invoice') && kinds.has('payment') && kinds.has('credit_note'))
+}
+
 // --- Audit
 {
   const { data } = await admin.from('audit_log').select('id').eq('table_name', 'invoices').limit(1)

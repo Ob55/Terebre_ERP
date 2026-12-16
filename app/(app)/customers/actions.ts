@@ -1,0 +1,77 @@
+'use server'
+
+import { revalidatePath } from 'next/cache'
+import { redirect } from 'next/navigation'
+import { assertRole } from '@/lib/auth'
+import { createClient } from '@/lib/supabase/server'
+import { friendly } from '@/lib/errors'
+import { readManual } from '@/lib/manual'
+import { isKenyanMobile, normalizePhone } from '@/lib/phone'
+import type { ActionState } from '@/lib/types'
+
+const TYPES = ['individual', 'retailer', 'clinic', 'other']
+
+function fields(f: FormData) {
+  const type = String(f.get('type') ?? 'individual')
+  return {
+    full_name: String(f.get('full_name') ?? '').trim().replace(/\s+/g, ' '),
+    phone: normalizePhone(String(f.get('phone') ?? '')),
+    email: String(f.get('email') ?? '').trim() || null,
+    location: String(f.get('location') ?? '').trim() || null,
+    type: TYPES.includes(type) ? type : 'individual',
+    notes: String(f.get('notes') ?? '').trim() || null,
+  }
+}
+
+function validate(c: ReturnType<typeof fields>) {
+  if (!c.full_name) return 'Enter the customer’s full name.'
+  if (!isKenyanMobile(c.phone)) return 'Enter the M-Pesa phone number, e.g. 0712 345 678.'
+  if (c.email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(c.email)) return 'That email address does not look right.'
+  return null
+}
+
+export async function createCustomer(_: ActionState, f: FormData): Promise<ActionState> {
+  const me = await assertRole('admin', 'lead')
+  if (typeof me === 'string') return { error: me }
+  const c = fields(f)
+  const err = validate(c)
+  if (err) return { error: err }
+
+  const supabase = await createClient()
+  // SOP: search by phone first to avoid duplicate accounts.
+  if (f.get('allow_duplicate') !== 'on') {
+    const { data: dup } = await supabase.from('customers').select('id, full_name, customer_no')
+      .eq('phone', c.phone).limit(1).maybeSingle()
+    if (dup) {
+      return {
+        error: 'A customer with this phone number already exists.',
+        dup: { id: dup.id, label: `${dup.full_name} (${dup.customer_no})` },
+      }
+    }
+  }
+
+  const m = readManual(f)
+  const { data, error } = await supabase.from('customers')
+    .insert({ ...c, is_manual: m.is_manual, manual_reason: m.manual_reason, ...(m.txn_date && { txn_date: m.txn_date }) })
+    .select('id').single()
+  if (error) return { error: friendly(error) }
+
+  revalidatePath('/customers')
+  redirect(f.get('return_to') === 'order' ? `/sales-orders/new?customer=${data.id}` : `/customers/${data.id}?created=1`)
+}
+
+export async function updateCustomer(_: ActionState, f: FormData): Promise<ActionState> {
+  const me = await assertRole('admin', 'lead')
+  if (typeof me === 'string') return { error: me }
+  const id = String(f.get('id'))
+  const c = fields(f)
+  const err = validate(c)
+  if (err) return { error: err }
+
+  const supabase = await createClient()
+  const { error } = await supabase.from('customers').update({ ...c, active: f.get('active') === 'on' }).eq('id', id)
+  if (error) return { error: friendly(error) }
+  revalidatePath(`/customers/${id}`)
+  revalidatePath('/customers')
+  return { ok: 'Saved.' }
+}

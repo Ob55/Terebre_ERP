@@ -1,0 +1,98 @@
+'use client'
+
+import { useMemo, useState } from 'react'
+import Link from 'next/link'
+import { Download, Search } from 'lucide-react'
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import { Input } from '@/components/ui/input'
+import { Button } from '@/components/ui/button'
+import { StatusBadge, statusLabel } from '@/components/status-badge'
+import { money, date } from '@/lib/format'
+import { cn } from '@/lib/utils'
+
+export type Column = { key: string; header: string; kind?: 'text' | 'money' | 'date' | 'status' | 'number' }
+export type Row = Record<string, string | number | boolean | null> & { _href?: string | null }
+
+const numeric = (k?: Column['kind']) => k === 'money' || k === 'number'
+
+function display(v: Row[string], kind: Column['kind']) {
+  if (v === null || v === undefined || v === '') return ''
+  if (kind === 'money') return money(v as number)
+  if (kind === 'date') return date(String(v))
+  if (kind === 'number') return Number(v).toLocaleString('en-KE')
+  return String(v)
+}
+
+function toCsv(columns: Column[], rows: Row[]) {
+  const cell = (v: unknown) => {
+    const s = v === null || v === undefined ? '' : String(v)
+    return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s
+  }
+  const lines = [columns.map((c) => cell(c.header)).join(',')]
+  for (const r of rows) {
+    lines.push(columns.map((c) => cell(c.kind === 'status' && r[c.key] ? statusLabel(String(r[c.key])) : r[c.key])).join(','))
+  }
+  return lines.join('\n')
+}
+
+// Client-side search and CSV export over rows prepared by a server component.
+export function DataTable({ columns, rows, filename, searchPlaceholder = 'Search…', empty = 'Nothing here yet.' }: {
+  columns: Column[]; rows: Row[]; filename: string; searchPlaceholder?: string; empty?: string
+}) {
+  const [q, setQ] = useState('')
+  const filtered = useMemo(() => {
+    const needle = q.trim().toLowerCase().replace(/\s+/g, '')
+    if (!needle) return rows
+    return rows.filter((r) =>
+      columns.some((c) => String(r[c.key] ?? '').toLowerCase().replace(/\s+/g, '').includes(needle))
+    )
+  }, [q, rows, columns])
+
+  function exportCsv() {
+    const blob = new Blob([toCsv(columns, filtered)], { type: 'text/csv;charset=utf-8' })
+    const a = document.createElement('a')
+    a.href = URL.createObjectURL(blob)
+    a.download = `${filename}-${new Date().toISOString().slice(0, 10)}.csv`
+    a.click()
+    URL.revokeObjectURL(a.href)
+  }
+
+  return (
+    <div className="rounded-xl border bg-card">
+      <div className="flex items-center gap-2 border-b p-3">
+        <div className="relative flex-1 max-w-sm">
+          <Search className="absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+          <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder={searchPlaceholder} className="pl-8" aria-label="Search" />
+        </div>
+        <span className="text-sm text-muted-foreground">{filtered.length} of {rows.length}</span>
+        <Button variant="outline" size="sm" className="ml-auto" onClick={exportCsv} disabled={!filtered.length}>
+          <Download /> CSV
+        </Button>
+      </div>
+      <Table>
+        <TableHeader>
+          <TableRow>
+            {columns.map((c) => <TableHead key={c.key} className={cn(numeric(c.kind) && 'text-right')}>{c.header}</TableHead>)}
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {filtered.length === 0 && (
+            <TableRow><TableCell colSpan={columns.length} className="py-8 text-center text-muted-foreground">{empty}</TableCell></TableRow>
+          )}
+          {filtered.map((r, i) => (
+            <TableRow key={String(r.id ?? i)}>
+              {columns.map((c, ci) => {
+                const content = c.kind === 'status' && r[c.key] ? <StatusBadge status={String(r[c.key])} /> : display(r[c.key], c.kind)
+                return (
+                  <TableCell key={c.key} className={cn(numeric(c.kind) && 'text-right tabular-nums', ci === 0 && 'font-medium')}>
+                    {ci === 0 && r._href ? <Link href={r._href} className="hover:underline">{content}</Link> : content}
+                  </TableCell>
+                )
+              })}
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
+    </div>
+  )
+}

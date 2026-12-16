@@ -537,18 +537,19 @@ begin
   if not found then raise exception 'Payment not found'; end if;
   if pay.match_status <> 'unmatched' then return pay.match_status; end if;
 
-  v_ref := upper(regexp_replace(coalesce(pay.bill_ref, ''), '\s', '', 'g'));
+  -- Customers type the account number on a phone: ignore case, spaces, dashes and other punctuation.
+  v_ref := upper(regexp_replace(coalesce(pay.bill_ref, ''), '[^A-Za-z0-9]', '', 'g'));
   if v_ref <> '' then
     select id into v_inv from public.invoices
-     where upper(regexp_replace(invoice_no, '\s', '', 'g')) = v_ref and status <> 'void';
+     where upper(regexp_replace(invoice_no, '[^A-Za-z0-9]', '', 'g')) = v_ref and status <> 'void';
     if v_inv is not null then
       perform public.apply_payment(p_payment, v_inv);
       return (select match_status from public.payments where id = p_payment);
     end if;
 
     select id into v_cust from public.customers
-     where upper(customer_no) = v_ref
-        or (v_ref ~ '^\+?[0-9]{9,12}$' and public.normalize_phone(phone) = public.normalize_phone(v_ref))
+     where upper(regexp_replace(customer_no, '[^A-Za-z0-9]', '', 'g')) = v_ref
+        or (v_ref ~ '^[0-9]{9,12}$' and public.normalize_phone(phone) = public.normalize_phone(v_ref))
      order by created_at limit 1;
     if v_cust is not null then
       select id into v_inv from public.invoices
@@ -567,7 +568,7 @@ end $$;
 
 -- Sales order + instant invoice, in one transaction.
 -- p: {customer_id, notes, order_discount, is_manual, manual_reason, txn_date,
---     lines: [{product_id | custom_mix_id, description?, qty, unit_price?, discount?}]}
+--     lines: [{product_id | custom_mix_id | new_mix: {name, recipe_text}, description?, qty, unit_price?, discount?}]}
 create or replace function public.create_sales_order(p jsonb) returns jsonb
 language plpgsql security definer set search_path = public as $$
 declare
@@ -604,6 +605,11 @@ begin
       select * into prod from public.products where id = (l ->> 'product_id')::uuid and active;
       if not found then raise exception 'Product not found or inactive'; end if;
       v_price := coalesce(nullif(l ->> 'unit_price', '')::numeric, prod.sell_price);
+      -- Catalogue prices are Admin's; others adjust with a discount instead.
+      if v_price <> prod.sell_price and not (public.is_admin() or public.is_trusted()) then
+        raise exception 'Only Admin can change the price of "%". Use a discount with a reason instead.', prod.name
+          using errcode = '42501';
+      end if;
       v_desc := coalesce(nullif(l ->> 'description', ''), prod.name);
       insert into public.so_lines (so_id, product_id, description, qty, unit_price, discount)
       values (v_so, prod.id, v_desc, v_qty, v_price, v_disc) returning id into v_line;
@@ -611,8 +617,19 @@ begin
         insert into public.stock_reservations (product_id, so_line_id, qty) values (prod.id, v_line, v_qty);
       end if;
     else
-      select * into mix from public.custom_mixes where id = nullif(l ->> 'custom_mix_id', '')::uuid and active;
-      if not found then raise exception 'Each line needs a product or a custom mix'; end if;
+      if l ? 'new_mix' then
+        -- A new custom mix recorded on the order, linked to this customer.
+        if coalesce(trim(l -> 'new_mix' ->> 'name'), '') = '' then
+          raise exception 'A new custom mix needs a name';
+        end if;
+        insert into public.custom_mixes (name, recipe_text, customer_id, default_price)
+        values (trim(l -> 'new_mix' ->> 'name'), nullif(l -> 'new_mix' ->> 'recipe_text', ''), v_cust,
+                nullif(l ->> 'unit_price', '')::numeric)
+        returning * into mix;
+      else
+        select * into mix from public.custom_mixes where id = nullif(l ->> 'custom_mix_id', '')::uuid and active;
+        if not found then raise exception 'Each line needs a product or a custom mix'; end if;
+      end if;
       v_price := coalesce(nullif(l ->> 'unit_price', '')::numeric, mix.default_price);
       if v_price is null then raise exception 'Custom mix "%" needs a unit price', mix.name; end if;
       v_desc := coalesce(nullif(l ->> 'description', ''), 'Custom mix: ' || mix.name);
@@ -641,6 +658,9 @@ begin
 
   v_disc_total := v_disc_total + coalesce((p ->> 'order_discount')::numeric, 0);
   if v_disc_total > v_sub then raise exception 'Discounts are larger than the order value'; end if;
+  if v_disc_total > 0 and coalesce(trim(p ->> 'notes'), '') = '' then
+    raise exception 'A discount needs a reason in the notes';
+  end if;
 
   insert into public.invoices (so_id, customer_id, invoice_date, due_date, subtotal, discount, total,
                                is_manual, manual_reason, txn_date)

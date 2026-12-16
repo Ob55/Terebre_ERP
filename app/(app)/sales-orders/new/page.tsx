@@ -1,0 +1,32 @@
+import { requireRole } from '@/lib/auth'
+import { createClient } from '@/lib/supabase/server'
+import { customerOptions } from '@/lib/data/lookups'
+import { PageHeader } from '@/components/page-header'
+import { OrderForm } from '../order-form'
+
+export default async function NewOrderPage(props: PageProps<'/sales-orders/new'>) {
+  const me = await requireRole('admin', 'lead')
+  const sp = await props.searchParams
+  const supabase = await createClient()
+  const [customers, { data: products }, { data: stock }, { data: mixes }, { data: settings }] = await Promise.all([
+    customerOptions(supabase),
+    supabase.from('products').select('id, name, sku, sell_price, type').eq('active', true).order('line').order('name'),
+    supabase.from('v_stock').select('product_id, available'),
+    supabase.from('custom_mixes').select('id, name, customer_id, default_price').eq('active', true).order('name'),
+    supabase.from('settings').select('paybill_no').eq('id', 1).single(),
+  ])
+  const avail = new Map((stock ?? []).map((s) => [s.product_id, Number(s.available)]))
+  return (
+    <div className="max-w-5xl">
+      <PageHeader title="New sales order" />
+      <OrderForm
+        customers={customers}
+        products={(products ?? []).map((p) => ({ ...p, sell_price: Number(p.sell_price), available: avail.get(p.id) ?? null }))}
+        mixes={(mixes ?? []).map((m) => ({ ...m, default_price: m.default_price === null ? null : Number(m.default_price) }))}
+        defaultCustomer={typeof sp.customer === 'string' ? sp.customer : undefined}
+        isAdmin={me.role === 'admin'}
+        paybill={settings?.paybill_no ?? null}
+      />
+    </div>
+  )
+}

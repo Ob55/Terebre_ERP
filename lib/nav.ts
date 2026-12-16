@@ -12,18 +12,18 @@ export const NAV: NavGroup[] = [
   {
     label: 'Sell',
     items: [
-      { name: 'Customers', href: '/customers', icon: 'Users', roles: STAFF, ready: false },
-      { name: 'Sales orders', href: '/sales-orders', icon: 'ShoppingCart', roles: STAFF, ready: false },
-      { name: 'Invoices', href: '/invoices', icon: 'FileText', roles: STAFF, ready: false },
+      { name: 'Customers', href: '/customers', icon: 'Users', roles: STAFF, ready: true },
+      { name: 'Sales orders', href: '/sales-orders', icon: 'ShoppingCart', roles: STAFF, ready: true },
+      { name: 'Invoices', href: '/invoices', icon: 'FileText', roles: STAFF, ready: true },
       { name: 'Payments', href: '/payments', icon: 'Wallet', roles: STAFF, ready: false },
-      { name: 'Credit notes', href: '/credit-notes', icon: 'Receipt', roles: STAFF, ready: false },
+      { name: 'Credit notes', href: '/credit-notes', icon: 'Receipt', roles: STAFF, ready: true },
     ],
   },
   {
     label: 'Catalogue',
     items: [
-      { name: 'Products', href: '/products', icon: 'Package', roles: STAFF, ready: false },
-      { name: 'Custom mixes', href: '/custom-mixes', icon: 'FlaskConical', roles: STAFF, ready: false },
+      { name: 'Products', href: '/products', icon: 'Package', roles: STAFF, ready: true },
+      { name: 'Custom mixes', href: '/custom-mixes', icon: 'FlaskConical', roles: STAFF, ready: true },
       { name: 'Inventory', href: '/inventory', icon: 'Warehouse', roles: STAFF, ready: false },
     ],
   },

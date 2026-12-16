@@ -16,4 +16,4 @@ export type Profile = {
   active: boolean
 }
 
-export type ActionState = { ok?: string; error?: string } | null
+export type ActionState = { ok?: string; error?: string; dup?: { id: string; label: string } } | null
