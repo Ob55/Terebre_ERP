@@ -1,20 +1,58 @@
+import Image from 'next/image'
+import { FileText, PackageCheck, Smartphone } from 'lucide-react'
+import logoWhite from '@/public/brand/logo-white.png'
+import markWhite from '@/public/brand/mark-white.png'
+
+const POINTS = [
+  { icon: PackageCheck, title: 'Purchasing and stock', body: 'Orders to suppliers, goods received and stock for every product line.' },
+  { icon: FileText, title: 'Sales and invoices', body: 'Sales orders, invoices and statements your customers can open on their phones.' },
+  { icon: Smartphone, title: 'M-Pesa collections', body: 'Paybill payments matched to invoices automatically, with receipts by SMS.' },
+]
+
 export default function AuthLayout({ children }: LayoutProps<'/'>) {
   return (
-    <div className="flex min-h-screen">
-      <div className="hidden lg:flex lg:w-1/2 bg-sidebar items-center justify-center p-12">
-        <div className="max-w-md">
-          <div className="mb-6 flex items-center gap-3">
-            <span className="size-10 rounded-lg bg-primary text-primary-foreground grid place-items-center text-xl font-bold">T</span>
-            <span className="text-2xl font-semibold text-white">Terebra ERP</span>
-          </div>
-          <p className="text-lg leading-relaxed text-white/60">
-            Purchase orders, stock, invoices and M-Pesa collections for Terebra Agri Services in one place.
-          </p>
+    <div className="grid min-h-dvh lg:grid-cols-[1.05fr_1fr]">
+      {/* Brand panel */}
+      <aside className="relative hidden overflow-hidden bg-sidebar lg:flex lg:flex-col lg:justify-between lg:p-12 xl:p-16">
+        <Image
+          src={markWhite}
+          alt=""
+          aria-hidden
+          className="pointer-events-none absolute -bottom-24 -right-28 w-[520px] max-w-none opacity-[0.05]"
+        />
+        <div
+          aria-hidden
+          className="pointer-events-none absolute -left-40 -top-40 size-[480px] rounded-full bg-primary/15 blur-[120px]"
+        />
+        <Image src={logoWhite} alt="Terebra Agri Services" priority className="relative h-10 w-auto self-start" />
+
+        <div className="relative max-w-lg">
+          <h2 className="text-4xl font-semibold leading-[1.1] tracking-tight text-white xl:text-[2.75rem]">
+            The whole business,<br />
+            <span className="text-primary">in one place.</span>
+          </h2>
+          <ul className="mt-10 space-y-6">
+            {POINTS.map(({ icon: Icon, title, body }) => (
+              <li key={title} className="flex gap-4">
+                <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-white/[0.06] ring-1 ring-white/10">
+                  <Icon className="size-5 text-primary" />
+                </span>
+                <div>
+                  <p className="font-medium text-white">{title}</p>
+                  <p className="mt-0.5 text-sm leading-relaxed text-white/55">{body}</p>
+                </div>
+              </li>
+            ))}
+          </ul>
         </div>
-      </div>
-      <div className="flex w-full lg:w-1/2 items-center justify-center p-6">
-        <div className="w-full max-w-sm">{children}</div>
-      </div>
+
+        <p className="relative text-xs text-white/35">© {new Date().getFullYear()} Terebra Agri Services Limited · Nairobi, Kenya</p>
+      </aside>
+
+      {/* Form */}
+      <main className="flex items-center justify-center bg-background px-5 py-10 sm:px-8">
+        <div className="w-full max-w-[400px] animate-rise">{children}</div>
+      </main>
     </div>
   )
 }

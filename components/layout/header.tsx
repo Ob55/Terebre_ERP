@@ -1,24 +1,52 @@
+import Image from 'next/image'
 import Link from 'next/link'
 import { Bell, LogOut } from 'lucide-react'
 import { ROLE_LABEL, type Profile } from '@/lib/types'
+import type { NavGroup } from '@/lib/nav'
+import { MobileNav } from '@/components/layout/mobile-nav'
+import mark from '@/public/brand/mark.png'
 
-export function Header({ profile, unread }: { profile: Profile; unread: number }) {
+export function initials(name: string) {
+  const parts = name.trim().split(/\s+/).filter(Boolean)
+  return ((parts[0]?.[0] ?? '') + (parts.length > 1 ? parts[parts.length - 1][0] : '')).toUpperCase() || '?'
+}
+
+export function Header({ profile, unread, groups }: { profile: Profile; unread: number; groups: NavGroup[] }) {
+  const name = profile.full_name || profile.email || "User"
   return (
-    <header className="flex h-16 shrink-0 items-center justify-end gap-4 border-b bg-white px-6">
-      <Link href="/notifications" className="relative rounded-md p-2 hover:bg-muted" aria-label={`Notifications (${unread} unread)`}>
+    <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center gap-3 border-b bg-white/85 px-4 backdrop-blur md:px-8">
+      <MobileNav groups={groups} />
+      <Link href="/dashboard" className="md:hidden" aria-label="Dashboard">
+        <Image src={mark} alt="" className="size-7" />
+      </Link>
+      <div className="flex-1" />
+      <Link
+        href="/notifications"
+        className="relative grid size-10 place-items-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+        aria-label={`Notifications (${unread} unread)`}
+      >
         <Bell className="size-5" />
         {unread > 0 && (
-          <span className="absolute -right-0.5 -top-0.5 min-w-4 h-4 rounded-full bg-primary px-1 text-[10px] font-semibold leading-4 text-primary-foreground text-center">
+          <span className="absolute right-1.5 top-1.5 h-4 min-w-4 rounded-full bg-primary px-1 text-center text-[10px] font-semibold leading-4 text-primary-foreground ring-2 ring-white">
             {unread > 99 ? '99+' : unread}
           </span>
         )}
       </Link>
-      <div className="text-right leading-tight">
-        <p className="text-sm font-medium">{profile.full_name || profile.email}</p>
-        <p className="text-xs text-muted-foreground">{ROLE_LABEL[profile.role]}</p>
+      <div className="flex items-center gap-3 border-l pl-3">
+        <span className="grid size-9 place-items-center rounded-full bg-sidebar text-xs font-semibold text-primary" aria-hidden>
+          {initials(name)}
+        </span>
+        <div className="hidden leading-tight sm:block">
+          <p className="max-w-[12rem] truncate text-sm font-medium">{name}</p>
+          <p className="text-xs text-muted-foreground">{ROLE_LABEL[profile.role]}</p>
+        </div>
       </div>
       <form action="/auth/signout" method="post">
-        <button className="rounded-md p-2 hover:bg-muted" aria-label="Sign out" title="Sign out">
+        <button
+          className="grid size-10 place-items-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+          aria-label="Sign out"
+          title="Sign out"
+        >
           <LogOut className="size-5" />
         </button>
       </form>

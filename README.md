@@ -92,7 +92,7 @@ npm run test:buy                  # POs, supplier portal, GRN, supplier invoices
 
 ## Deploying (Vercel)
 
-1. Live: https://erp-system-three-jade.vercel.app (Vercel project `erp-system`, deploys on every push to `main`). To set it up again, import the repository in Vercel and add every variable from `.env.example` (production values).
+1. Live: https://erp-system.terebra.africa (Vercel project `erp-system`, deploys on every push to `main`). To set it up again, import the repository in Vercel and add every variable from `.env.example` (production values).
 2. `vercel.json` pins functions to `fra1` (next to the Supabase database in eu-central-1) and schedules the daily job at 05:00 UTC (08:00 Nairobi).
 3. In Supabase → Authentication → URL configuration, set the Site URL to the Vercel URL and add `<url>/auth/confirm` to the redirect URLs.
 4. Register the M-Pesa callback URLs again from **Settings → M-Pesa**.
