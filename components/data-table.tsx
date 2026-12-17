@@ -1,6 +1,7 @@
 'use client'
 
 import { useMemo, useState } from 'react'
+import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { Download, Search } from 'lucide-react'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
@@ -14,6 +15,8 @@ export type Column = { key: string; header: string; kind?: 'text' | 'money' | 'd
 export type Row = Record<string, string | number | boolean | null> & { _href?: string | null }
 
 const numeric = (k?: Column['kind']) => k === 'money' || k === 'number'
+// Rows drawn at once; search and CSV export always cover every row.
+const PAGE = 100
 
 function display(v: Row[string], kind: Column['kind']) {
   if (v === null || v === undefined || v === '') return ''
@@ -39,7 +42,9 @@ function toCsv(columns: Column[], rows: Row[]) {
 export function DataTable({ columns, rows, filename, searchPlaceholder = 'Search…', empty = 'Nothing here yet.' }: {
   columns: Column[]; rows: Row[]; filename: string; searchPlaceholder?: string; empty?: string
 }) {
+  const router = useRouter()
   const [q, setQ] = useState('')
+  const [limit, setLimit] = useState(PAGE)
   const filtered = useMemo(() => {
     const needle = q.trim().toLowerCase().replace(/\s+/g, '')
     if (!needle) return rows
@@ -62,7 +67,7 @@ export function DataTable({ columns, rows, filename, searchPlaceholder = 'Search
       <div className="flex items-center gap-2 border-b p-3">
         <div className="relative flex-1 max-w-sm">
           <Search className="absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-          <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder={searchPlaceholder} className="pl-8" aria-label="Search" />
+          <Input value={q} onChange={(e) => { setQ(e.target.value); setLimit(PAGE) }} placeholder={searchPlaceholder} className="pl-8" aria-label="Search" />
         </div>
         <span className="text-sm text-muted-foreground">{filtered.length} of {rows.length}</span>
         <Button variant="outline" size="sm" className="ml-auto" onClick={exportCsv} disabled={!filtered.length}>
@@ -79,13 +84,17 @@ export function DataTable({ columns, rows, filename, searchPlaceholder = 'Search
           {filtered.length === 0 && (
             <TableRow><TableCell colSpan={columns.length} className="py-8 text-center text-muted-foreground">{empty}</TableCell></TableRow>
           )}
-          {filtered.map((r, i) => (
-            <TableRow key={String(r.id ?? i)}>
+          {filtered.slice(0, limit).map((r, i) => (
+            <TableRow key={String(r.id ?? i)}
+              className={r._href ? 'cursor-pointer' : undefined}
+              // Prefetch on hover (not on scroll: a long table would fire a request per row).
+              onMouseEnter={r._href ? () => router.prefetch(r._href!) : undefined}
+              onClick={r._href ? (e) => { if (!(e.target as HTMLElement).closest('a,button')) router.push(r._href!) } : undefined}>
               {columns.map((c, ci) => {
                 const content = c.kind === 'status' && r[c.key] ? <StatusBadge status={String(r[c.key])} /> : display(r[c.key], c.kind)
                 return (
                   <TableCell key={c.key} className={cn(numeric(c.kind) && 'text-right tabular-nums', ci === 0 && 'font-medium')}>
-                    {ci === 0 && r._href ? <Link href={r._href} className="hover:underline">{content}</Link> : content}
+                    {ci === 0 && r._href ? <Link href={r._href} prefetch={false} className="hover:underline">{content}</Link> : content}
                   </TableCell>
                 )
               })}
@@ -93,6 +102,13 @@ export function DataTable({ columns, rows, filename, searchPlaceholder = 'Search
           ))}
         </TableBody>
       </Table>
+      {filtered.length > limit && (
+        <div className="border-t p-3 text-center">
+          <Button variant="ghost" size="sm" onClick={() => setLimit((l) => l + PAGE * 2)}>
+            Show more ({filtered.length - limit} not shown)
+          </Button>
+        </div>
+      )}
     </div>
   )
 }

@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { usePathname } from 'next/navigation'
+import { usePathname, useRouter } from 'next/navigation'
 import {
   BarChart3, ClipboardList, Factory, FileInput, FileText, FlaskConical, LayoutDashboard, Package,
   PackageCheck, Receipt, ScrollText, Settings, ShoppingCart, UserCog, Users, Wallet, Warehouse,
@@ -17,6 +17,7 @@ const ICONS: Record<string, LucideIcon> = {
 
 export function Sidebar({ groups }: { groups: NavGroup[] }) {
   const pathname = usePathname()
+  const router = useRouter()
   return (
     <aside className="hidden md:flex w-60 shrink-0 flex-col bg-sidebar text-white/80">
       <div className="flex h-16 items-center gap-2 px-5 border-b border-white/10">
@@ -51,6 +52,10 @@ export function Sidebar({ groups }: { groups: NavGroup[] }) {
                   <li key={item.href}>
                     <Link
                       href={item.href}
+                      // Start loading the page's data on hover/touch (~200 ms before the click lands).
+                      onMouseEnter={() => router.prefetch(item.href)}
+                      onFocus={() => router.prefetch(item.href)}
+                      onTouchStart={() => router.prefetch(item.href)}
                       className={cn(
                         'flex items-center gap-2.5 rounded-md px-2 py-1.5 text-sm transition-colors',
                         active ? 'bg-primary text-primary-foreground font-medium' : 'hover:bg-white/10 hover:text-white'
