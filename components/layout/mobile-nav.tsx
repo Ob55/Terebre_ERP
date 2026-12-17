@@ -16,9 +16,9 @@ export function MobileNav({ groups }: { groups: NavGroup[] }) {
       >
         <Menu className="size-5" />
       </SheetTrigger>
-      <SheetContent side="left" className="w-72 max-w-[85vw] gap-0 border-none bg-sidebar p-0 text-white">
+      <SheetContent side="left" className="w-72 max-w-[85vw] gap-0 border-none bg-white p-0">
         <SheetTitle className="sr-only">Menu</SheetTitle>
-        <div className="flex h-16 items-center px-5">
+        <div className="flex h-[72px] items-center px-6">
           <BrandLogo />
         </div>
         <div className="flex-1 overflow-y-auto px-3 pb-8 pt-2">

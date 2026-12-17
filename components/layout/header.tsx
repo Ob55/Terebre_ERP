@@ -14,7 +14,7 @@ export function initials(name: string) {
 export function Header({ profile, unread, groups }: { profile: Profile; unread: number; groups: NavGroup[] }) {
   const name = profile.full_name || profile.email || "User"
   return (
-    <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center gap-3 border-b bg-white/85 px-4 backdrop-blur md:px-8">
+    <header className="z-30 flex h-16 shrink-0 items-center gap-3 border-b bg-white px-4 md:h-[72px] md:rounded-2xl md:border-0 md:px-6 md:shadow-sm md:ring-1 md:ring-black/[0.04]">
       <MobileNav groups={groups} />
       <Link href="/dashboard" className="md:hidden" aria-label="Dashboard">
         <Image src={mark} alt="" className="size-7" />

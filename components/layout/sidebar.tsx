@@ -10,7 +10,7 @@ import {
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import type { NavGroup } from '@/lib/nav'
-import logoWhite from '@/public/brand/logo-white.png'
+import logo from '@/public/brand/logo.png'
 
 const ICONS: Record<string, LucideIcon> = {
   BarChart3, ClipboardList, Factory, FileInput, FileText, FlaskConical, LayoutDashboard, Package,
@@ -20,7 +20,7 @@ const ICONS: Record<string, LucideIcon> = {
 export function BrandLogo({ className }: { className?: string }) {
   return (
     <Link href="/dashboard" aria-label="Terebra Agri Services, dashboard" className={cn('block', className)}>
-      <Image src={logoWhite} alt="Terebra Agri Services" priority className="h-8 w-auto" />
+      <Image src={logo} alt="Terebra Agri Services" priority className="h-8 w-auto" />
     </Link>
   )
 }
@@ -34,7 +34,7 @@ export function NavLinks({ groups, onNavigate }: { groups: NavGroup[]; onNavigat
       {groups.map((g, gi) => (
         <div key={g.label ?? gi}>
           {g.label && (
-            <p className="px-3 pb-2 text-[11px] font-semibold uppercase tracking-[0.12em] text-white/35">{g.label}</p>
+            <p className="px-3 pb-2 text-[11px] font-semibold uppercase tracking-[0.12em] text-foreground/40">{g.label}</p>
           )}
           <ul className="space-y-0.5">
             {g.items.filter((i) => i.ready).map((item) => {
@@ -51,20 +51,13 @@ export function NavLinks({ groups, onNavigate }: { groups: NavGroup[]; onNavigat
                     onClick={onNavigate}
                     aria-current={active ? 'page' : undefined}
                     className={cn(
-                      'group relative flex items-center gap-3 rounded-lg px-3 py-2 text-sm transition-colors',
+                      'group flex items-center gap-3 rounded-xl px-3 py-2.5 text-[15px] font-medium transition-colors',
                       active
-                        ? 'bg-white/[0.08] font-medium text-white'
-                        : 'text-white/65 hover:bg-white/[0.05] hover:text-white'
+                        ? 'bg-foreground text-white shadow-sm'
+                        : 'text-foreground/70 hover:bg-background hover:text-foreground'
                     )}
                   >
-                    <span
-                      aria-hidden
-                      className={cn(
-                        'absolute left-0 top-1/2 h-5 w-[3px] -translate-y-1/2 rounded-r-full bg-primary transition-opacity',
-                        active ? 'opacity-100' : 'opacity-0'
-                      )}
-                    />
-                    <Icon className={cn('size-[18px] shrink-0', active ? 'text-primary' : 'text-white/45 group-hover:text-white/80')} />
+                    <Icon className={cn('size-[18px] shrink-0', active ? 'text-primary' : 'text-foreground/45 group-hover:text-foreground')} />
                     {item.name}
                   </Link>
                 </li>
@@ -79,14 +72,14 @@ export function NavLinks({ groups, onNavigate }: { groups: NavGroup[]; onNavigat
 
 export function Sidebar({ groups }: { groups: NavGroup[] }) {
   return (
-    <aside className="hidden w-64 shrink-0 flex-col bg-sidebar md:flex">
-      <div className="flex h-16 items-center px-5">
+    <aside className="hidden w-64 shrink-0 flex-col rounded-2xl bg-white shadow-sm ring-1 ring-black/[0.04] md:flex">
+      <div className="flex h-[72px] items-center px-6">
         <BrandLogo />
       </div>
-      <div className="flex-1 overflow-y-auto px-3 pb-6 pt-2 [scrollbar-width:thin]">
+      <div className="flex-1 overflow-y-auto px-3 pb-6 pt-1 [scrollbar-width:thin]">
         <NavLinks groups={groups} />
       </div>
-      <p className="border-t border-white/[0.06] px-5 py-4 text-[11px] text-white/30">Terebra ERP · Nairobi</p>
+      <p className="border-t px-6 py-4 text-xs text-muted-foreground">Terebra ERP · Nairobi</p>
     </aside>
   )
 }

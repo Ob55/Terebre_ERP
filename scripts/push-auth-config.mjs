@@ -14,11 +14,14 @@ if (!token) {
 const body = {
   site_url: site,
   uri_allow_list: [`${site}/**`, 'http://localhost:3010/**'].join(','),
+}
+// Custom email templates need a custom SMTP provider on the free plan: pass --templates once one is set up.
+if (process.argv.includes('--templates')) Object.assign(body, {
   mailer_subjects_invite: "You're invited to Terebra ERP",
   mailer_templates_invite_content: readFileSync('supabase/templates/invite.html', 'utf8'),
   mailer_subjects_recovery: 'Reset your Terebra ERP password',
   mailer_templates_recovery_content: readFileSync('supabase/templates/recovery.html', 'utf8'),
-}
+})
 
 const res = await fetch(`https://api.supabase.com/v1/projects/${ref}/config/auth`, {
   method: 'PATCH',

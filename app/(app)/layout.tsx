@@ -18,14 +18,12 @@ export default async function AppLayout({ children }: LayoutProps<'/'>) {
   const groups = navFor(profile.role)
 
   return (
-    <div className="flex h-dvh overflow-hidden">
+    <div className="flex h-dvh gap-3 overflow-hidden md:p-3">
       <SessionGuard />
       <Sidebar groups={groups} />
-      <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
+      <div className="flex min-w-0 flex-1 flex-col gap-3 overflow-hidden">
         <Header profile={profile} unread={count ?? 0} groups={groups} />
-        <main className="flex-1 overflow-y-auto px-4 py-5 md:px-8 md:py-7">
-          <div className="mx-auto w-full max-w-[1400px]">{children}</div>
-        </main>
+        <main className="flex-1 overflow-y-auto px-4 pb-6 pt-2 md:px-3 md:pb-8 md:pt-4">{children}</main>
       </div>
     </div>
   )
