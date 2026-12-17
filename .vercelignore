@@ -1,0 +1,9 @@
+# Never upload local secrets or build output
+.env*
+!.env.example
+.vercel
+.next
+node_modules
+.github/modernize
+supabase/.temp
+supabase/.branches
