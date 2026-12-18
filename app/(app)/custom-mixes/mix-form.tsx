@@ -1,8 +1,9 @@
 'use client'
 
-import { useActionState, useState } from 'react'
+import { useState } from 'react'
 import { Plus, X } from 'lucide-react'
 import { saveMix } from './actions'
+import { useFormAction } from '@/lib/use-form-action'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -18,10 +19,13 @@ export type Mix = {
 export function MixForm({ mix, customers, canEdit, defaultCustomer }: {
   mix?: Mix; customers: { id: string; label: string }[]; canEdit: boolean; defaultCustomer?: string
 }) {
-  const [state, action, pending] = useActionState(saveMix, null)
-  const [lines, setLines] = useState(mix?.recipe_lines?.length ? mix.recipe_lines : [{ ingredient: '', qty: '', unit: 'g' }])
+  const [state, action, pending] = useFormAction(saveMix)
+  // Each row keeps a stable key, so removing one row removes that row (not the last one on screen).
+  const [nextKey, setNextKey] = useState(1000)
+  const [lines, setLines] = useState(() =>
+    (mix?.recipe_lines?.length ? mix.recipe_lines : [{ ingredient: '', qty: '', unit: 'g' }]).map((l, i) => ({ ...l, key: i })))
   return (
-    <form action={action} className="space-y-4">
+    <form onSubmit={action} className="space-y-4">
       {mix?.id && <input type="hidden" name="id" value={mix.id} />}
       <fieldset disabled={!canEdit} className="space-y-4">
         <div className="grid gap-4 sm:grid-cols-2">
@@ -42,16 +46,16 @@ export function MixForm({ mix, customers, canEdit, defaultCustomer }: {
         </div>
         <div className="space-y-2">
           <Label>Ingredients (optional)</Label>
-          {lines.map((l, i) => (
-            <div key={i} className="flex gap-2">
+          {lines.map((l) => (
+            <div key={l.key} className="flex gap-2">
               <Input name="ing_name" aria-label="Ingredient" placeholder="Ingredient" defaultValue={l.ingredient} className="flex-1" />
               <Input name="ing_qty" aria-label="Quantity" placeholder="Qty" defaultValue={l.qty} className="w-24" />
               <Input name="ing_unit" aria-label="Unit" placeholder="Unit" defaultValue={l.unit} className="w-20" />
               <Button type="button" variant="ghost" size="icon" aria-label="Remove ingredient"
-                      onClick={() => setLines(lines.filter((_, j) => j !== i))}><X /></Button>
+                      onClick={() => setLines(lines.filter((x) => x.key !== l.key))}><X /></Button>
             </div>
           ))}
-          <Button type="button" variant="outline" size="sm" onClick={() => setLines([...lines, { ingredient: '', qty: '', unit: 'g' }])}>
+          <Button type="button" variant="outline" size="sm" onClick={() => { setLines([...lines, { ingredient: '', qty: '', unit: 'g', key: nextKey }]); setNextKey(nextKey + 1) }}>
             <Plus /> Ingredient
           </Button>
         </div>

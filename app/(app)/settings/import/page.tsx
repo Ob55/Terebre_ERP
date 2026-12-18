@@ -11,7 +11,7 @@ export default async function ImportPage() {
       <Card><CardContent className="pt-6"><ImportForm /></CardContent></Card>
       <p className="text-sm text-muted-foreground">
         Import customers first, then their invoices (match by customer number or phone). Every row is checked first; if any row has a problem, nothing is saved.
-        Imported records are marked as manual entries with the reason &quot;Opening balance&quot; and appear in the audit log.
+        Imported records are marked as manual entries with the reason &quot;Opening import&quot; (balances: &quot;Opening balance&quot;) and appear in the audit log.
       </p>
     </div>
   )

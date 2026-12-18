@@ -1,6 +1,7 @@
 import { Document, Page, Text, View, renderToBuffer } from '@react-pdf/renderer'
 import type { InvoiceDoc } from '@/lib/data/invoice'
 import { s, kes, day } from './styles'
+import { Brand } from './brand'
 
 const STATUS: Record<string, string> = { unpaid: 'Unpaid', part_paid: 'Part paid', paid: 'Paid', overdue: 'Overdue', void: 'Void' }
 
@@ -14,7 +15,7 @@ function InvoicePdf({ d }: { d: InvoiceDoc }) {
         {i.status === 'paid' && <Text style={{ ...s.stamp, color: '#16A34A' }}>PAID</Text>}
         <View style={s.header}>
           <View>
-            <View style={s.brandRow}><Text style={s.logo}>T</Text><Text style={s.company}>{st.company_name}</Text></View>
+            <Brand st={st} />
             <View style={{ marginTop: 6 }}>
               {st.address && <Text style={s.muted}>{st.address}</Text>}
               {(st.phone || st.email) && <Text style={s.muted}>{[st.phone, st.email].filter(Boolean).join('  ·  ')}</Text>}

@@ -1,6 +1,6 @@
 'use client'
 
-import { useActionState } from 'react'
+import { useFormAction } from '@/lib/use-form-action'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -16,10 +16,10 @@ type Line = { id: string; description: string; qty: number; invoiced: number; un
 export function SupplierInvoiceForm({ poId, lines, action: serverAction, isAdmin = false }: {
   poId: string; lines: Line[]; action: (s: ActionState, f: FormData) => Promise<ActionState>; isAdmin?: boolean
 }) {
-  const [state, action, pending] = useActionState(serverAction, null)
+  const [state, action, pending] = useFormAction(serverAction)
   const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Nairobi' }).format(new Date())
   return (
-    <form action={action} className="space-y-4">
+    <form onSubmit={action} className="space-y-4">
       <input type="hidden" name="po_id" value={poId} />
       <div className="grid gap-4 sm:grid-cols-3">
         <div className="space-y-1.5"><Label htmlFor="supplier_ref">Supplier invoice number</Label><Input id="supplier_ref" name="supplier_ref" required /></div>

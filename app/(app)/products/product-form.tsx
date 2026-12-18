@@ -1,7 +1,7 @@
 'use client'
 
-import { useActionState } from 'react'
 import { saveProduct } from './actions'
+import { useFormAction } from '@/lib/use-form-action'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -15,11 +15,11 @@ export type Product = {
 const LINES = ['Herbal teas', 'Cashew', 'Flours']
 
 export function ProductForm({ product, canEdit, lines }: { product?: Product; canEdit: boolean; lines: string[] }) {
-  const [state, action, pending] = useActionState(saveProduct, null)
+  const [state, action, pending] = useFormAction(saveProduct)
   const p = product
   const allLines = [...new Set([...LINES, ...lines])]
   return (
-    <form action={action} className="space-y-4">
+    <form onSubmit={action} className="space-y-4">
       {p?.id && <input type="hidden" name="id" value={p.id} />}
       <fieldset disabled={!canEdit} className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 disabled:opacity-90">
         <div className="space-y-1.5"><Label htmlFor="sku">SKU</Label><Input id="sku" name="sku" defaultValue={p?.sku} required /></div>

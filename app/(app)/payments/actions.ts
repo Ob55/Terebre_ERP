@@ -55,7 +55,8 @@ export async function recordPayment(_: ActionState, f: FormData): Promise<Action
   const { data: status, error: mErr } = invoiceId
     ? await supabase.rpc('apply_payment', { p_payment: pay.id, p_invoice: invoiceId }).then((r) => ({ data: r.error ? null : 'matched', error: r.error }))
     : await supabase.rpc('match_payment', { p_payment: pay.id })
-  if (mErr) return { error: `Payment saved but not matched: ${friendly(mErr)}` }
+  // The payment row already exists: never return to the form (a resubmit would record it twice).
+  if (mErr) { refreshAll(); redirect(`/payments/${pay.id}?recorded=unmatched`) }
   if (status !== 'unmatched') await sendReceipt(supabase, pay.id)
 
   refreshAll()
@@ -87,4 +88,14 @@ export async function unmatchPayment(_: ActionState, f: FormData): Promise<Actio
   if (error) return { error: friendly(error) }
   refreshAll(id)
   return { ok: 'Unmatched. It is back in the queue.' }
+}
+
+export async function voidPayment(_: ActionState, f: FormData): Promise<ActionState> {
+  const me = await assertRole('admin')
+  if (typeof me === 'string') return { error: me }
+  const id = String(f.get('id'))
+  const { error } = await (await createClient()).rpc('void_payment', { p_payment: id, p_reason: String(f.get('reason') ?? '') })
+  if (error) return { error: friendly(error) }
+  refreshAll(id)
+  return { ok: 'Payment voided. It no longer counts anywhere, and its M-Pesa code can be recorded again.' }
 }

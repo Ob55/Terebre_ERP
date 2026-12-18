@@ -25,7 +25,7 @@ export default async function NotificationsPage() {
             <div key={n.id} className={`flex gap-3 p-4 ${n.read_at ? '' : 'bg-accent/50'}`}>
               {!n.read_at && <span className="mt-1.5 size-2 shrink-0 rounded-full bg-primary" aria-label="Unread" />}
               <div className="min-w-0 flex-1">
-                {n.link ? <Link href={n.link} className="font-medium hover:underline">{n.title}</Link> : <p className="font-medium">{n.title}</p>}
+                {n.link ? <Link href={`/notifications/${n.id}`} prefetch={false} className="font-medium hover:underline">{n.title}</Link> : <p className="font-medium">{n.title}</p>}
                 {n.body && <p className="text-sm text-muted-foreground">{n.body}</p>}
               </div>
               <span className="shrink-0 text-xs text-muted-foreground">{dateTime(n.created_at)}</span>

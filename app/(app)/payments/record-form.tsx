@@ -1,7 +1,8 @@
 'use client'
 
-import { useActionState, useState } from 'react'
+import { useState } from 'react'
 import { recordPayment } from './actions'
+import { useFormAction } from '@/lib/use-form-action'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -12,13 +13,13 @@ import { money } from '@/lib/format'
 type OpenInvoice = { id: string; invoice_no: string; customer: string; balance: number }
 
 export function RecordPaymentForm({ invoices, isAdmin, defaultInvoice }: { invoices: OpenInvoice[]; isAdmin: boolean; defaultInvoice?: string }) {
-  const [state, action, pending] = useActionState(recordPayment, null)
+  const [state, action, pending] = useFormAction(recordPayment)
   const [method, setMethod] = useState('mpesa')
   const [invoice, setInvoice] = useState(defaultInvoice ?? '')
   const inv = invoices.find((i) => i.id === invoice)
   const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Nairobi' }).format(new Date())
   return (
-    <form action={action} className="space-y-4">
+    <form onSubmit={action} className="space-y-4">
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="space-y-1.5">
           <Label htmlFor="method">Paid by</Label>

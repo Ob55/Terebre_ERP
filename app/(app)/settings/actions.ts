@@ -23,8 +23,33 @@ export async function saveSettings(_: ActionState, f: FormData): Promise<ActionS
   const paybill = text(f, 'paybill_no')
   if (paybill && !/^\d{5,7}$/.test(paybill)) return { error: 'The paybill number should be 5 to 7 digits.' }
 
+  // Check every prefix before writing anything, so a bad one never leaves a half-saved page.
+  const prefixes: [string, string][] = []
+  for (const [key, value] of f.entries()) {
+    if (!key.startsWith('prefix:')) continue
+    const prefix = String(value).trim().toUpperCase()
+    if (!/^[A-Z]{1,6}$/.test(prefix)) return { error: `Prefix "${prefix}" must be 1 to 6 letters.` }
+    prefixes.push([key.slice(7), prefix])
+  }
+
   const supabase = await createClient()
+
+  // Logo: upload a new one, keep the current one, or remove it.
+  let logo: { logo_url?: string | null } = {}
+  const file = f.get('logo')
+  if (file instanceof File && file.size > 0) {
+    if (!['image/png', 'image/jpeg'].includes(file.type)) return { error: 'The logo must be a PNG or JPG image.' }
+    if (file.size > 1024 * 1024) return { error: 'The logo must be under 1 MB.' }
+    const path = `logo-${Date.now()}.${file.type === 'image/png' ? 'png' : 'jpg'}`
+    const { error: upErr } = await supabase.storage.from('branding').upload(path, file, { contentType: file.type })
+    if (upErr) return { error: `Logo upload failed: ${upErr.message}` }
+    logo = { logo_url: supabase.storage.from('branding').getPublicUrl(path).data.publicUrl }
+  } else if (f.get('remove_logo') === 'on') {
+    logo = { logo_url: null }
+  }
+
   const { error } = await supabase.from('settings').update({
+    ...logo,
     company_name: text(f, 'company_name') ?? 'Terebra Agri Services Limited',
     address: text(f, 'address'),
     phone: text(f, 'phone'),
@@ -40,12 +65,8 @@ export async function saveSettings(_: ActionState, f: FormData): Promise<ActionS
   }).eq('id', 1)
   if (error) return { error: error.message }
 
-  // Document prefixes
-  for (const [key, value] of f.entries()) {
-    if (!key.startsWith('prefix:')) continue
-    const prefix = String(value).trim().toUpperCase()
-    if (!/^[A-Z]{1,6}$/.test(prefix)) return { error: `Prefix "${prefix}" must be 1 to 6 letters.` }
-    const { error: e } = await supabase.from('doc_kinds').update({ prefix }).eq('kind', key.slice(7))
+  for (const [kind, prefix] of prefixes) {
+    const { error: e } = await supabase.from('doc_kinds').update({ prefix }).eq('kind', kind)
     if (e) return { error: e.message }
   }
 

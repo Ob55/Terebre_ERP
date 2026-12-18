@@ -1,7 +1,8 @@
 'use client'
 
-import { useActionState, useState } from 'react'
-import { inviteUser, updateUser } from './actions'
+import { useState } from 'react'
+import { inviteUser, resendInvite, updateUser } from './actions'
+import { useFormAction } from '@/lib/use-form-action'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -38,9 +39,9 @@ function RoleFields({ suppliers, role: initialRole, supplierId, compact }: {
 }
 
 export function InviteForm({ suppliers }: { suppliers: Supplier[] }) {
-  const [state, action, pending] = useActionState(inviteUser, null)
+  const [state, action, pending] = useFormAction(inviteUser, { resetOnOk: true })
   return (
-    <form action={action} className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5 items-end">
+    <form onSubmit={action} className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5 items-end">
       <div className="space-y-1.5">
         <Label htmlFor="full_name">Full name</Label>
         <Input id="full_name" name="full_name" required />
@@ -56,17 +57,37 @@ export function InviteForm({ suppliers }: { suppliers: Supplier[] }) {
   )
 }
 
-export function UserRow({ user, suppliers }: { user: Profile; suppliers: Supplier[] }) {
-  const [state, action, pending] = useActionState(updateUser, null)
+// Name and phone sit in the Name column but belong to the row's form (HTML form attribute).
+export function UserNameFields({ user }: { user: Profile & { phone?: string | null } }) {
   return (
-    <form action={action} className="flex flex-wrap items-center gap-2">
-      <input type="hidden" name="id" value={user.id} />
-      <div className="w-36"><RoleFields compact suppliers={suppliers} role={user.role} supplierId={user.supplier_id} /></div>
-      <label className="flex items-center gap-1.5 text-sm">
-        <input type="checkbox" name="active" defaultChecked={user.active} /> Active
-      </label>
-      <Button type="submit" size="sm" variant="outline" disabled={pending}>{pending ? 'Saving…' : 'Save'}</Button>
+    <div className="flex flex-col gap-1.5">
+      <Input form={`user-${user.id}`} name="full_name" aria-label="Full name" defaultValue={user.full_name} required className="h-8" />
+      <Input form={`user-${user.id}`} name="phone" aria-label="Phone" type="tel" placeholder="Phone" defaultValue={user.phone ?? ''} className="h-8" />
+    </div>
+  )
+}
+
+export function UserRow({ user, suppliers, invited }: { user: Profile; suppliers: Supplier[]; invited: boolean }) {
+  const [state, action, pending] = useFormAction(updateUser)
+  const [rState, rAction, rPending] = useFormAction(resendInvite)
+  return (
+    <div className="space-y-1">
+      <form id={`user-${user.id}`} onSubmit={action} className="flex flex-wrap items-center gap-2">
+        <input type="hidden" name="id" value={user.id} />
+        <div className="w-36"><RoleFields compact suppliers={suppliers} role={user.role} supplierId={user.supplier_id} /></div>
+        <label className="flex items-center gap-1.5 text-sm">
+          <input type="checkbox" name="active" defaultChecked={user.active} /> Active
+        </label>
+        <Button type="submit" size="sm" variant="outline" disabled={pending}>{pending ? 'Saving…' : 'Save'}</Button>
+      </form>
+      <form onSubmit={rAction}>
+        <input type="hidden" name="id" value={user.id} />
+        <Button type="submit" size="sm" variant="link" className="h-auto px-0" disabled={rPending}>
+          {rPending ? 'Sending…' : invited ? 'Resend invite' : 'Send password link'}
+        </Button>
+      </form>
       <FormMessage state={state} />
-    </form>
+      <FormMessage state={rState} />
+    </div>
   )
 }

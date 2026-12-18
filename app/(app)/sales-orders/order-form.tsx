@@ -1,9 +1,10 @@
 'use client'
 
 import Link from 'next/link'
-import { useActionState, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Plus, X } from 'lucide-react'
 import { createSalesOrder } from './actions'
+import { useFormAction } from '@/lib/use-form-action'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -27,7 +28,7 @@ export function OrderForm({ customers, products, mixes, defaultCustomer, isAdmin
   customers: { id: string; label: string }[]; products: Product[]; mixes: Mix[]
   defaultCustomer?: string; isAdmin: boolean; paybill: string | null
 }) {
-  const [state, action, pending] = useActionState(createSalesOrder, null)
+  const [state, action, pending] = useFormAction(createSalesOrder)
   const [customer, setCustomer] = useState(defaultCustomer ?? '')
   const [lines, setLines] = useState<Line[]>([blank()])
   const [orderDiscount, setOrderDiscount] = useState('')
@@ -48,7 +49,7 @@ export function OrderForm({ customers, products, mixes, defaultCustomer, isAdmin
   const total = Math.max(0, subtotal - discounts)
 
   return (
-    <form action={action} className="space-y-6">
+    <form onSubmit={action} className="space-y-6">
       <input type="hidden" name="lines" value={JSON.stringify(lines)} />
       <Card>
         <CardHeader><CardTitle>Customer</CardTitle></CardHeader>

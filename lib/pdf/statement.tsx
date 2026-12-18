@@ -1,6 +1,7 @@
 import { Document, Page, Text, View, renderToBuffer } from '@react-pdf/renderer'
 import type { Statement } from '@/lib/data/statement'
 import { s, kes, day } from './styles'
+import { Brand } from './brand'
 
 const KIND: Record<string, string> = { invoice: 'Invoice', payment: 'Payment', credit_note: 'Credit note' }
 
@@ -12,7 +13,7 @@ function StatementPdf({ d }: { d: Statement }) {
       <Page size="A4" style={s.page}>
         <View style={s.header}>
           <View>
-            <View style={s.brandRow}><Text style={s.logo}>T</Text><Text style={s.company}>{st.company_name}</Text></View>
+            <Brand st={st} />
             <View style={{ marginTop: 6 }}>
               {st.address && <Text style={s.muted}>{st.address}</Text>}
               {(st.phone || st.email) && <Text style={s.muted}>{[st.phone, st.email].filter(Boolean).join('  ·  ')}</Text>}

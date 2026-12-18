@@ -1,7 +1,7 @@
 'use client'
 
-import { useActionState } from 'react'
 import { postGrn } from './actions'
+import { useFormAction } from '@/lib/use-form-action'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -12,9 +12,9 @@ import { ManualEntryFields } from '@/components/manual-entry-fields'
 type Line = { id: string; description: string; qty: number; received: number; stock: boolean }
 
 export function GrnForm({ poId, lines, isAdmin }: { poId: string; lines: Line[]; isAdmin: boolean }) {
-  const [state, action, pending] = useActionState(postGrn, null)
+  const [state, action, pending] = useFormAction(postGrn)
   return (
-    <form action={action} className="space-y-4">
+    <form onSubmit={action} className="space-y-4">
       <input type="hidden" name="po_id" value={poId} />
       <div className="divide-y rounded-lg border">
         {lines.map((l) => {

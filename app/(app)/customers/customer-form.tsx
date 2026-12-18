@@ -1,8 +1,8 @@
 'use client'
 
 import Link from 'next/link'
-import { useActionState } from 'react'
 import { createCustomer, updateCustomer } from './actions'
+import { useFormAction } from '@/lib/use-form-action'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -19,10 +19,10 @@ export type Customer = {
 export function CustomerForm({ customer, canEdit = true, isAdmin = false, returnTo }: {
   customer?: Customer; canEdit?: boolean; isAdmin?: boolean; returnTo?: string
 }) {
-  const [state, action, pending] = useActionState(customer ? updateCustomer : createCustomer, null)
+  const [state, action, pending] = useFormAction(customer ? updateCustomer : createCustomer)
   const c = customer
   return (
-    <form action={action} className="space-y-4">
+    <form onSubmit={action} className="space-y-4">
       {c && <input type="hidden" name="id" value={c.id} />}
       {returnTo && <input type="hidden" name="return_to" value={returnTo} />}
       <fieldset disabled={!canEdit} className="grid gap-4 sm:grid-cols-2">

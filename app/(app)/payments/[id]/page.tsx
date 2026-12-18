@@ -7,6 +7,8 @@ import { displayPhone, normalizePhone } from '@/lib/phone'
 import { PageHeader } from '@/components/page-header'
 import { StatusBadge } from '@/components/status-badge'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { ReasonForm } from '@/components/reason-form'
+import { voidPayment } from '../actions'
 import { MatchForm, UnmatchForm } from './match-forms'
 
 const alnum = (s: string | null) => (s ?? '').toUpperCase().replace(/[^A-Z0-9]/g, '')
@@ -69,7 +71,7 @@ export default async function PaymentPage(props: PageProps<'/payments/[id]'>) {
 
       {sp.recorded && (
         <div role="status" className="rounded-lg border border-primary bg-accent p-4 text-sm">
-          Payment recorded{sp.recorded === 'unmatched' ? ' but it did not match any invoice. Match it below.' : ' and matched. A receipt SMS has been sent.'}
+          Payment recorded{sp.recorded === 'unmatched' ? ' but it is not matched to an invoice yet. Match it below.' : ' and matched. A receipt SMS has been sent.'}
         </div>
       )}
 
@@ -96,10 +98,17 @@ export default async function PaymentPage(props: PageProps<'/payments/[id]'>) {
           <CardContent><MatchForm paymentId={p.id} suggestions={suggestions} invoices={invoiceOptions} customers={customerOptions} /></CardContent>
         </Card>
       )}
-      {p.match_status !== 'unmatched' && me.role === 'admin' && (
+      {p.match_status === 'void' && (
+        <div role="alert" className="rounded-lg border border-destructive/40 bg-destructive/5 p-4 text-sm">Void: {p.void_reason}</div>
+      )}
+      {p.match_status !== 'void' && me.role === 'admin' && (
         <Card>
           <CardHeader><CardTitle>Admin</CardTitle></CardHeader>
-          <CardContent><UnmatchForm paymentId={p.id} amount={Number(p.amount)} /></CardContent>
+          <CardContent className="space-y-4">
+            {p.match_status !== 'unmatched' && <UnmatchForm paymentId={p.id} amount={Number(p.amount)} />}
+            <ReasonForm action={voidPayment} id={p.id} button="Void payment"
+              explain="For a payment recorded by mistake (wrong amount, duplicate, never received). It is unmatched, kept for the record, and left out of every total." />
+          </CardContent>
         </Card>
       )}
       <Link href={`/audit?table=payments&record=${p.id}`} className="block text-xs underline">History</Link>

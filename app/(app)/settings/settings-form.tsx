@@ -1,7 +1,7 @@
 'use client'
 
-import { useActionState } from 'react'
 import { saveSettings } from './actions'
+import { useFormAction } from '@/lib/use-form-action'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -13,7 +13,7 @@ export type Settings = {
   company_name: string; address: string | null; phone: string | null; email: string | null
   kra_pin: string | null; paybill_no: string | null; customer_terms_days: number
   supplier_terms_days: number; reminder_days: number[]; default_supplier_id: string | null
-  invoice_footer: string | null; vat_registered: boolean
+  invoice_footer: string | null; vat_registered: boolean; logo_url: string | null
 }
 export type DocKind = { kind: string; prefix: string; per_year: boolean; pad: number; last_no: number }
 
@@ -37,10 +37,10 @@ function Field({ label, name, defaultValue, type = 'text', hint }: {
 export function SettingsForm({ settings: s, suppliers, kinds }: {
   settings: Settings; suppliers: { id: string; name: string }[]; kinds: DocKind[]
 }) {
-  const [state, action, pending] = useActionState(saveSettings, null)
+  const [state, action, pending] = useFormAction(saveSettings)
   const year = new Date().getFullYear()
   return (
-    <form action={action} className="space-y-6">
+    <form onSubmit={action} className="space-y-6">
       <Card>
         <CardHeader><CardTitle>Company</CardTitle><CardDescription>Printed on invoices, POs and statements.</CardDescription></CardHeader>
         <CardContent className="grid gap-4 sm:grid-cols-2">
@@ -49,7 +49,17 @@ export function SettingsForm({ settings: s, suppliers, kinds }: {
           <Field label="Phone" name="phone" defaultValue={s.phone} />
           <Field label="Email" name="email" type="email" defaultValue={s.email} />
           <div className="sm:col-span-2"><Field label="Address" name="address" defaultValue={s.address} /></div>
-          <label className="flex items-center gap-2 text-sm">
+          <div className="space-y-1.5">
+            <Label htmlFor="logo">Logo (PNG or JPG, under 1 MB)</Label>
+            <div className="flex items-center gap-3">
+              {/* eslint-disable-next-line @next/next/no-img-element -- storage URL, tiny preview */}
+              {s.logo_url && <img src={s.logo_url} alt="Current logo" className="h-10 w-auto rounded border bg-white p-1" />}
+              <Input id="logo" name="logo" type="file" accept="image/png,image/jpeg" />
+            </div>
+            {s.logo_url && <label className="flex items-center gap-2 text-xs"><input type="checkbox" name="remove_logo" /> Remove logo</label>}
+            <p className="text-xs text-muted-foreground">Printed on invoices, POs and statements.</p>
+          </div>
+          <label className="flex items-center gap-2 self-end pb-2 text-sm">
             <input type="checkbox" name="vat_registered" defaultChecked={s.vat_registered} /> VAT registered
           </label>
         </CardContent>

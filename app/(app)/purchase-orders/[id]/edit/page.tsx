@@ -10,8 +10,11 @@ export default async function EditPoPage(props: PageProps<'/purchase-orders/[id]
   const me = await requireRole('admin', 'lead')
   const { id } = await props.params
   const supabase = await createClient()
-  const [doc, opts] = await Promise.all([loadPo(supabase, id), poFormOptions(supabase)])
+  const doc = await loadPo(supabase, id)
   if (!doc) notFound()
+  const opts = await poFormOptions(supabase, {
+    supplier: doc.po.supplier_id, products: doc.lines.map((l) => l.product_id), mixes: doc.lines.map((l) => l.custom_mix_id),
+  })
   if (doc.po.status !== 'draft') redirect(`/purchase-orders/${id}`)
   return (
     <div className="max-w-5xl">

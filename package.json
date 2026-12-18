@@ -15,7 +15,8 @@
     "test:collect": "node --env-file=.env.test.local scripts/test-collect.mjs",
     "dev:test": "env $(grep -v \"^#\" .env.test.local | xargs) next dev -p 3010",
     "preview": "next build && next start -p 3010",
-    "test:buy": "node --env-file=.env.test.local scripts/test-buy.mjs"
+    "test:buy": "node --env-file=.env.test.local scripts/test-buy.mjs",
+    "test:corrections": "node --env-file=.env.test.local scripts/test-corrections.mjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.7.0",

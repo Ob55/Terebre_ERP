@@ -13,12 +13,12 @@ export default async function MixPage(props: PageProps<'/custom-mixes/[id]'>) {
   const me = await requireRole('admin', 'lead', 'viewer')
   const { id } = await props.params
   const supabase = await createClient()
-  const [{ data: mix }, customers, { data: orders }] = await Promise.all([
+  const [{ data: mix }, { data: orders }] = await Promise.all([
     supabase.from('custom_mixes').select('*').eq('id', id).maybeSingle(),
-    customerOptions(supabase),
     supabase.from('so_lines').select('qty, unit_price, sales_orders(id, so_no, txn_date, customers(full_name))').eq('custom_mix_id', id),
   ])
   if (!mix) notFound()
+  const customers = await customerOptions(supabase, mix.customer_id)
 
   return (
     <div className="max-w-3xl space-y-6">

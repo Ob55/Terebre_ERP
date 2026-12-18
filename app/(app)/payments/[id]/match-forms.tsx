@@ -1,7 +1,8 @@
 'use client'
 
-import { useActionState, useState } from 'react'
+import { useState } from 'react'
 import { matchPayment, unmatchPayment } from '../actions'
+import { useFormAction } from '@/lib/use-form-action'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -13,11 +14,11 @@ type Option = { value: string; label: string; hint?: string }
 export function MatchForm({ paymentId, suggestions, invoices, customers }: {
   paymentId: string; suggestions: (Option & { why: string })[]; invoices: Option[]; customers: Option[]
 }) {
-  const [state, action, pending] = useActionState(matchPayment, null)
+  const [state, action, pending] = useFormAction(matchPayment)
   const [target, setTarget] = useState(suggestions[0]?.value ?? '')
   const isSuggestion = suggestions.some((s) => s.value === target)
   return (
-    <form action={action} className="space-y-4">
+    <form onSubmit={action} className="space-y-4">
       <input type="hidden" name="payment_id" value={paymentId} />
       <input type="hidden" name="target" value={target} />
       {suggestions.length > 0 && (
@@ -59,9 +60,9 @@ export function MatchForm({ paymentId, suggestions, invoices, customers }: {
 }
 
 export function UnmatchForm({ paymentId, amount }: { paymentId: string; amount: number }) {
-  const [state, action, pending] = useActionState(unmatchPayment, null)
+  const [state, action, pending] = useFormAction(unmatchPayment)
   return (
-    <form action={action} className="flex flex-wrap items-end gap-3">
+    <form onSubmit={action} className="flex flex-wrap items-end gap-3">
       <input type="hidden" name="payment_id" value={paymentId} />
       <div className="min-w-64 flex-1 space-y-1.5">
         <Label htmlFor="unmatch_reason">Undo this match ({money(amount)}). Reason</Label>

@@ -146,7 +146,7 @@ export default async function InvoicePage(props: PageProps<'/invoices/[id]'>) {
         <Card>
           <CardHeader><CardTitle>Admin corrections</CardTitle></CardHeader>
           <CardContent>
-            <AdminActions invoiceId={i.id} status={i.status} balance={doc.balance} paid={Number(i.amount_paid)} overridden={!!i.status_override_reason} />
+            <AdminActions invoiceId={i.id} status={i.status} balance={doc.balance} paid={Number(i.amount_paid)} creditable={Number(i.total) - Number(i.credited)} overridden={!!i.status_override_reason} />
           </CardContent>
         </Card>
       )}

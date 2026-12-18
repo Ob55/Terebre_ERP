@@ -8,6 +8,8 @@ import { StatusBadge } from '@/components/status-badge'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { DeliverButton } from './deliver-button'
+import { ReasonForm } from '@/components/reason-form'
+import { cancelOrder } from '../actions'
 
 export default async function SalesOrderPage(props: PageProps<'/sales-orders/[id]'>) {
   const me = await requireRole('admin', 'lead', 'viewer')
@@ -50,8 +52,12 @@ export default async function SalesOrderPage(props: PageProps<'/sales-orders/[id
         <Card><CardContent className="pt-5 text-sm space-y-2">
           <p className="text-muted-foreground">Delivery</p>
           {so.status === 'delivered' && <p>Delivered {dateTime(so.delivered_at)}</p>}
-          {so.status === 'cancelled' && <p>Cancelled (invoice voided)</p>}
+          {so.status === 'cancelled' && <p>Cancelled (invoice voided){so.cancel_reason ? `: ${so.cancel_reason}` : ''}</p>}
           {so.status === 'open' && me.role !== 'viewer' && <DeliverButton soId={so.id} unpaid={!!inv && inv.status !== 'paid'} />}
+          {so.status === 'open' && me.role !== 'viewer' && (
+            <ReasonForm action={cancelOrder} id={so.id} button="Cancel order"
+              explain="Before delivery only. The invoice is voided (its number stays used) and reserved stock is released. If money was paid, unmatch it first." />
+          )}
           {so.status === 'open' && me.role === 'viewer' && <p>Not yet delivered</p>}
         </CardContent></Card>
       </div>

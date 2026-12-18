@@ -2,6 +2,7 @@
 
 import { useActionState, useState } from 'react'
 import { recordSupplierPayment, setSupplierInvoiceStatus } from '../actions'
+import { useFormAction } from '@/lib/use-form-action'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -36,10 +37,10 @@ export function ApproveDispute({ id, canApprove, canDispute }: { id: string; can
 }
 
 export function SupplierPaymentForm({ id, balance, isAdmin }: { id: string; balance: number; isAdmin: boolean }) {
-  const [state, action, pending] = useActionState(recordSupplierPayment, null)
+  const [state, action, pending] = useFormAction(recordSupplierPayment, { resetOnOk: true })
   const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Nairobi' }).format(new Date())
   return (
-    <form action={action} className="space-y-3">
+    <form onSubmit={action} className="space-y-3">
       <input type="hidden" name="id" value={id} />
       <div className="grid gap-3 sm:grid-cols-4">
         <div className="space-y-1.5"><Label htmlFor="amount">Amount</Label><Input id="amount" name="amount" type="number" min="1" max={balance} step="0.01" defaultValue={balance} required /></div>

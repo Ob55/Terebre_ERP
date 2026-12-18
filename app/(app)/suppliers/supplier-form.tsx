@@ -1,7 +1,7 @@
 'use client'
 
-import { useActionState } from 'react'
 import { saveSupplier } from './actions'
+import { useFormAction } from '@/lib/use-form-action'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -14,7 +14,7 @@ type Supplier = {
 }
 
 export function SupplierForm({ supplier, readOnly }: { supplier?: Supplier; readOnly?: boolean }) {
-  const [state, action, pending] = useActionState(saveSupplier, null)
+  const [state, action, pending] = useFormAction(saveSupplier)
   const field = (name: keyof Supplier, label: string, props: React.ComponentProps<typeof Input> = {}) => (
     <div className="space-y-1.5">
       <Label htmlFor={name}>{label}</Label>
@@ -22,7 +22,7 @@ export function SupplierForm({ supplier, readOnly }: { supplier?: Supplier; read
     </div>
   )
   return (
-    <form action={action} className="space-y-4">
+    <form onSubmit={action} className="space-y-4">
       {supplier && <input type="hidden" name="id" value={supplier.id} />}
       <div className="grid gap-4 sm:grid-cols-2">
         {field('name', 'Name', { required: true })}

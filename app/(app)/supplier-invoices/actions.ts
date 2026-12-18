@@ -73,3 +73,13 @@ export async function recordSupplierPayment(_: ActionState, f: FormData): Promis
   refresh(id)
   return { ok: 'Payment recorded and the supplier has been sent a payment advice.' }
 }
+
+export async function voidSupplierInvoice(_: ActionState, f: FormData): Promise<ActionState> {
+  const me = await assertRole('admin')
+  if (typeof me === 'string') return { error: me }
+  const id = String(f.get('id'))
+  const { error } = await (await createClient()).rpc('void_supplier_invoice', { p_id: id, p_reason: String(f.get('reason') ?? '') })
+  if (error) return { error: friendly(error) }
+  refresh(id)
+  return { ok: 'Supplier invoice voided. It no longer counts as owed, and the PO quantities can be invoiced again.' }
+}

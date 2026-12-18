@@ -109,11 +109,11 @@ for (const role of Object.keys(expectSell)) {
   const GITHAE = '11111111-1111-1111-1111-111111111111'
   const ownPo = (await svc.from('purchase_orders').select('id').eq('supplier_id', GITHAE).neq('status', 'draft').limit(1).single()).data?.id
   const otherPo = (await svc.from('purchase_orders').select('id').neq('supplier_id', GITHAE).neq('status', 'draft').limit(1).single()).data?.id
-  const read = ['/suppliers', '/purchase-orders', '/purchase-orders?tab=all', '/grn', '/supplier-invoices', '/supplier-invoices?tab=all',
+  const read = ['/suppliers', '/purchase-orders', '/purchase-orders?tab=all', '/grn', '/supplier-invoices', '/supplier-invoices?tab=all', '/supplier-invoices?tab=void',
     '/inventory', '/inventory?tab=ledger', '/reports', '/reports?tab=payables', '/reports?tab=sales', '/reports?tab=collections',
     `/suppliers/${GITHAE}`, `/purchase-orders/${ownPo}`, `/grn/${await first('goods_received')}`, `/supplier-invoices/${await first('supplier_invoices')}`]
   const write = ['/suppliers/new', '/purchase-orders/new', '/grn/new', `/grn/new?po=${ownPo}`]
-  const adminOnly = ['/settings/import', `/supplier-invoices/new?po=${ownPo}`]
+  const adminOnly = ['/settings/import', '/supplier-invoices/new', `/supplier-invoices/new?po=${ownPo}`]
   const want = (role, page) => {
     if (page.startsWith('/supplier/')) return role === 'supplier' ? 200 : '/dashboard'
     if (role === 'supplier') return '/supplier'

@@ -12,7 +12,7 @@ export type PoDoc = {
   }
   supplier: { id: string; name: string; contact_person: string | null; phone: string | null; email: string | null; address: string | null; kra_pin: string | null }
   lines: PoLine[]
-  settings: { company_name: string; address: string | null; phone: string | null; email: string | null; kra_pin: string | null }
+  settings: { company_name: string; logo_url: string | null; address: string | null; phone: string | null; email: string | null; kra_pin: string | null }
 }
 
 // RLS applies: a supplier only loads their own non-draft POs.
@@ -23,7 +23,7 @@ export async function loadPo(db: SupabaseClient, id: string): Promise<PoDoc | nu
     db.from('po_lines').select('id, product_id, custom_mix_id, description, recipe_text, qty, unit_cost, line_total, so_line_id, grn_lines(qty), supplier_invoice_lines(qty, supplier_invoices(status))')
       .eq('po_id', id).order('created_at'),
     db.from('suppliers').select('id, name, contact_person, phone, email, address, kra_pin').eq('id', po.supplier_id).single(),
-    db.from('settings').select('company_name, address, phone, email, kra_pin').eq('id', 1).single(),
+    db.from('settings').select('company_name, logo_url, address, phone, email, kra_pin').eq('id', 1).single(),
   ])
   type Raw = Omit<PoLine, 'received' | 'invoiced'> & {
     grn_lines: { qty: number }[] | null
@@ -34,7 +34,7 @@ export async function loadPo(db: SupabaseClient, id: string): Promise<PoDoc | nu
     lines: ((lines ?? []) as unknown as Raw[]).map(({ grn_lines, supplier_invoice_lines, ...l }) => ({
       ...l,
       received: (grn_lines ?? []).reduce((s, g) => s + Number(g.qty), 0),
-      invoiced: (supplier_invoice_lines ?? []).filter((x) => x.supplier_invoices?.status !== 'disputed').reduce((s, x) => s + Number(x.qty), 0),
+      invoiced: (supplier_invoice_lines ?? []).filter((x) => !['disputed', 'void'].includes(x.supplier_invoices?.status ?? '')).reduce((s, x) => s + Number(x.qty), 0),
     })),
   }
 }

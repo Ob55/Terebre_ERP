@@ -60,7 +60,7 @@ export default async function ReportsPage(props: PageProps<'/reports'>) {
         { key: 'qty', header: 'Units', kind: 'number' }, { key: 'value', header: 'Value', kind: 'money' },
       ]} /></>
   } else {
-    const { data } = await supabase.from('payments').select('received_at, amount, source, method, match_status')
+    const { data } = await supabase.from('payments').select('received_at, amount, source, method, match_status').neq('match_status', 'void')
       .gte('received_at', `${from}T00:00:00+03:00`).lte('received_at', `${to}T23:59:59+03:00`).limit(20000)
     const day = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Nairobi' })
     const agg = new Map<string, { date: string; auto: number; manual: number; unmatched: number; count: number; total: number }>()

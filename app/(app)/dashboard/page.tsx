@@ -156,7 +156,7 @@ export default async function DashboardPage() {
   const [dash, inv, pay, ageing, recentInv, recentPay, low, top, overdueCount, siToApprove] = await Promise.all([
     supabase.from('v_dashboard').select('*').single(),
     supabase.from('invoices').select('invoice_date, total').neq('status', 'void').gte('invoice_date', iso(from)),
-    supabase.from('payments').select('received_at, amount').gte('received_at', iso(from) + 'T00:00:00+03:00'),
+    supabase.from('payments').select('received_at, amount').neq('match_status', 'void').gte('received_at', iso(from) + 'T00:00:00+03:00'),
     supabase.from('v_receivables_ageing').select('not_due, d1_7, d8_30, d30_plus, total'),
     supabase.from('v_invoice_balance').select('id, invoice_no, customer_name, invoice_date, total, balance, status')
       .order('invoice_no', { ascending: false }).limit(6),

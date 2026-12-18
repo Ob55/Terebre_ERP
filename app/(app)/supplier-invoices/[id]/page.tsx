@@ -11,6 +11,8 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { buttonVariants } from '@/components/ui/button'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { ApproveDispute, SupplierPaymentForm } from './si-actions'
+import { ReasonForm } from '@/components/reason-form'
+import { voidSupplierInvoice } from '../actions'
 
 export default async function SupplierInvoicePage(props: PageProps<'/supplier-invoices/[id]'>) {
   const me = await requireRole('admin', 'lead', 'viewer')
@@ -36,6 +38,7 @@ export default async function SupplierInvoicePage(props: PageProps<'/supplier-in
         <StatusBadge status={si.status} className="text-sm" />
         {docUrl && <a href={docUrl} target="_blank" rel="noreferrer" className={buttonVariants({ variant: 'outline' })}><Paperclip /> Invoice document</a>}
       </PageHeader>
+      {si.status === 'void' && <div role="alert" className="rounded-lg border border-destructive/40 bg-destructive/5 p-4 text-sm">Void: {si.void_reason}</div>}
       {si.status === 'disputed' && si.dispute_reason && <div role="alert" className="rounded-lg border border-destructive/40 bg-destructive/5 p-4 text-sm">Disputed: {si.dispute_reason}</div>}
 
       <div className="grid gap-4 sm:grid-cols-4">
@@ -98,6 +101,10 @@ export default async function SupplierInvoicePage(props: PageProps<'/supplier-in
         </CardContent>
       </Card>
       <Link href={`/audit?table=supplier_invoices&record=${id}`} className="block text-xs underline">History</Link>
+      {me.role === 'admin' && si.status !== 'void' && Number(si.amount_paid) === 0 && (
+        <ReasonForm action={voidSupplierInvoice} id={id} button="Void supplier invoice"
+          explain="For an invoice entered by mistake or replaced by a corrected one. Only possible while nothing has been paid on it." />
+      )}
     </div>
   )
 }

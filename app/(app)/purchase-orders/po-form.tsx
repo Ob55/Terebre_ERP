@@ -1,8 +1,9 @@
 'use client'
 
-import { useActionState, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Plus, X } from 'lucide-react'
 import { savePo } from './actions'
+import { useFormAction } from '@/lib/use-form-action'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -24,7 +25,7 @@ export function PoForm({ suppliers, products, mixes, po, defaultSupplier, defaul
   suppliers: { id: string; name: string }[]; products: Product[]; mixes: Mix[]; po?: Po
   defaultSupplier?: string; defaultProduct?: string; isAdmin: boolean
 }) {
-  const [state, action, pending] = useActionState(savePo, null)
+  const [state, action, pending] = useFormAction(savePo)
   const [lines, setLines] = useState<PoFormLine[]>(po?.lines.length ? po.lines : [{ ...blank(), product_id: defaultProduct ?? '' }])
   const byId = useMemo(() => new Map(products.map((p) => [p.id, p])), [products])
   const set = (key: number, patch: Partial<PoFormLine>) => setLines((ls) => ls.map((l) => (l.key === key ? { ...l, ...patch } : l)))
@@ -32,7 +33,7 @@ export function PoForm({ suppliers, products, mixes, po, defaultSupplier, defaul
   const total = lines.reduce((s, l) => s + Number(l.qty || 0) * costOf(l), 0)
 
   return (
-    <form action={action} className="space-y-6">
+    <form onSubmit={action} className="space-y-6">
       {po && <input type="hidden" name="id" value={po.id} />}
       <input type="hidden" name="lines" value={JSON.stringify(lines)} />
       <Card>

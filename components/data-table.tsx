@@ -48,8 +48,15 @@ export function DataTable({ columns, rows, filename, searchPlaceholder = 'Search
   const filtered = useMemo(() => {
     const needle = q.trim().toLowerCase().replace(/\s+/g, '')
     if (!needle) return rows
+    // Match both the stored value and what is on screen ("part_paid" and "Part paid", ISO date and "17 Dec 2026").
+    const norm = (s: string) => s.toLowerCase().replace(/\s+/g, '')
     return rows.filter((r) =>
-      columns.some((c) => String(r[c.key] ?? '').toLowerCase().replace(/\s+/g, '').includes(needle))
+      columns.some((c) => {
+        const v = r[c.key]
+        if (v === null || v === undefined) return false
+        const shown = c.kind === 'status' ? statusLabel(String(v)) : display(v, c.kind)
+        return norm(String(v)).includes(needle) || norm(shown).includes(needle)
+      })
     )
   }, [q, rows, columns])
 

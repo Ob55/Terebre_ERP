@@ -133,7 +133,7 @@ check('admin adjusts stock with a reason', !adj && (await stockOf(tea.id)) === s
 // --- Opening balance import
 const phone = '0722' + String(Date.now()).slice(-6)
 const { data: dry } = await admin.rpc('import_opening', { p_kind: 'customers', p_rows: [{ full_name: 'Import One', phone }], p_dry_run: true })
-const { count: afterDry } = await admin.from('customers').select('id', { count: 'exact', head: true }).eq('full_name', 'Import One')
+const { count: afterDry } = await admin.from('customers').select('id', { count: 'exact', head: true }).eq('phone', '254' + phone.slice(1))
 check('import check saves nothing', dry?.ok === 1 && !dry.saved && afterDry === 0, JSON.stringify(dry))
 const { data: bad } = await admin.rpc('import_opening', { p_kind: 'customers', p_rows: [{ full_name: 'Import Two', phone: '0733' + String(Date.now()).slice(-6) }, { full_name: 'Bad', phone: '123' }], p_dry_run: false })
 const { count: afterBad } = await admin.from('customers').select('id', { count: 'exact', head: true }).eq('full_name', 'Import Two')

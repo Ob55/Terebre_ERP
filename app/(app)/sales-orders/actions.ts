@@ -65,3 +65,13 @@ export async function deliverOrder(_: ActionState, f: FormData): Promise<ActionS
   revalidatePath('/sales-orders')
   return { ok: 'Marked delivered. Stock has been reduced.' }
 }
+
+export async function cancelOrder(_: ActionState, f: FormData): Promise<ActionState> {
+  const me = await assertRole('admin', 'lead')
+  if (typeof me === 'string') return { error: me }
+  const id = String(f.get('id'))
+  const { error } = await (await createClient()).rpc('cancel_sales_order', { p_so: id, p_reason: String(f.get('reason') ?? '') })
+  if (error) return { error: friendly(error) }
+  revalidatePath(`/sales-orders/${id}`); revalidatePath('/sales-orders'); revalidatePath('/invoices'); revalidatePath('/inventory')
+  return { ok: 'Order cancelled. The invoice is void and the reserved stock is free again.' }
+}

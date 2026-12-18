@@ -27,3 +27,13 @@ export async function postGrn(_: ActionState, f: FormData): Promise<ActionState>
   revalidatePath('/inventory')
   redirect(`/grn/${data.grn_id}?new=1`)
 }
+
+export async function reverseGrn(_: ActionState, f: FormData): Promise<ActionState> {
+  const me = await assertRole('admin')
+  if (typeof me === 'string') return { error: me }
+  const id = String(f.get('id'))
+  const { error } = await (await createClient()).rpc('reverse_grn', { p_grn: id, p_reason: String(f.get('reason') ?? '') })
+  if (error) return { error: friendly(error) }
+  revalidatePath(`/grn/${id}`); revalidatePath('/grn'); revalidatePath('/inventory'); revalidatePath('/purchase-orders')
+  return { ok: 'Reversed. The stock has been taken back out and the PO lines are open again.' }
+}

@@ -1,6 +1,7 @@
 import { Document, Page, Text, View, renderToBuffer } from '@react-pdf/renderer'
 import type { PoDoc } from '@/lib/data/po'
 import { s, kes, day } from './styles'
+import { Brand } from './brand'
 
 function PoPdf({ d }: { d: PoDoc }) {
   const { po, supplier: sup, settings: st } = d
@@ -12,7 +13,7 @@ function PoPdf({ d }: { d: PoDoc }) {
         {po.status === 'draft' && <Text style={{ ...s.stamp, color: '#6B7280' }}>DRAFT</Text>}
         <View style={s.header}>
           <View>
-            <View style={s.brandRow}><Text style={s.logo}>T</Text><Text style={s.company}>{st.company_name}</Text></View>
+            <Brand st={st} />
             <View style={{ marginTop: 6 }}>
               {st.address && <Text style={s.muted}>{st.address}</Text>}
               {(st.phone || st.email) && <Text style={s.muted}>{[st.phone, st.email].filter(Boolean).join('  ·  ')}</Text>}

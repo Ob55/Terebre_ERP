@@ -1,16 +1,16 @@
 'use client'
 
-import { useActionState } from 'react'
 import { adjustStock } from './actions'
+import { useFormAction } from '@/lib/use-form-action'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { FormMessage, selectClass } from '@/components/form-message'
 
 export function AdjustForm({ products }: { products: { id: string; label: string }[] }) {
-  const [state, action, pending] = useActionState(adjustStock, null)
+  const [state, action, pending] = useFormAction(adjustStock, { resetOnOk: true })
   return (
-    <form action={action} className="space-y-3">
+    <form onSubmit={action} className="space-y-3">
       <div className="grid gap-3 sm:grid-cols-12">
         <div className="space-y-1.5 sm:col-span-4"><Label htmlFor="adj_product">Product</Label>
           <select id="adj_product" name="product_id" required defaultValue="" className={selectClass}>

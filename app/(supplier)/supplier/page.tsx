@@ -15,7 +15,7 @@ export default async function SupplierHome(props: PageProps<'/supplier'>) {
     supabase.from('supplier_payments').select('id, paid_at, amount, method, reference, supplier_invoices(inv_no, supplier_ref)').order('paid_at', { ascending: false }),
   ])
   const todo = (pos ?? []).filter((p) => p.status === 'submitted').length
-  const owed = (invs ?? []).filter((i) => i.status !== 'disputed').reduce((s, i) => s + Number(i.total) - Number(i.amount_paid), 0)
+  const owed = (invs ?? []).filter((i) => !['disputed', 'void'].includes(i.status)).reduce((s, i) => s + Number(i.total) - Number(i.amount_paid), 0)
   return (
     <div className="space-y-6">
       <PageHeader title="Supplier portal" description="Your orders from Terebra, your invoices and the payments made to you." />

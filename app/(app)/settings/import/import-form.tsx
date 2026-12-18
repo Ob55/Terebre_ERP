@@ -1,6 +1,7 @@
 'use client'
 
-import { useActionState, useState } from 'react'
+import { useState } from 'react'
+import { useFormAction } from '@/lib/use-form-action'
 import { runImport, type ImportResult } from './actions'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -15,7 +16,7 @@ export const TEMPLATES: Record<string, { label: string; columns: string; example
 }
 
 export function ImportForm() {
-  const [state, action, pending] = useActionState<ImportResult, FormData>(runImport, null)
+  const [state, action, pending] = useFormAction<ImportResult>(runImport)
   const [kind, setKind] = useState('customers')
   const t = TEMPLATES[kind]
   const download = () => {
@@ -23,7 +24,7 @@ export function ImportForm() {
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `${kind}-template.csv`; a.click()
   }
   return (
-    <form action={action} className="space-y-4">
+    <form onSubmit={action} className="space-y-4">
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="space-y-1.5"><Label htmlFor="kind">What are you importing?</Label>
           <select id="kind" name="kind" value={kind} onChange={(e) => setKind(e.target.value)} className={selectClass}>
