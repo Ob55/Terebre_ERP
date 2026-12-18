@@ -1,80 +1,23 @@
 'use client'
 
-import { useEffect, useRef, useState, useTransition } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { CheckCircle2, Loader2, RefreshCw, Smartphone, XCircle } from 'lucide-react'
-import { orderForPayment, sendStkPrompt, stkProgress, type OrderForPayment, type StkProgress } from './stk-actions'
-import { RecordPaymentForm } from './record-form'
+import { sendStkPrompt, stkProgress, type OrderForPayment, type StkProgress } from './stk-actions'
 import { useFormAction } from '@/lib/use-form-action'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { FormMessage, selectClass } from '@/components/form-message'
+import { FormMessage } from '@/components/form-message'
 import { money } from '@/lib/format'
 import { displayPhone } from '@/lib/phone'
-import { cn } from '@/lib/utils'
-
-export type OpenOrder = { id: string; label: string; invoice_no: string; customer: string; balance: number }
 
 const POLL_MS = 3000
 const ASK_AFTER_MS = 20_000   // then also ask Safaricom directly (callback may not reach localhost)
 const GIVE_UP_MS = 3 * 60_000
 
-// Process payment for an order: pick the order, see what was bought and what is owed,
-// then prompt the customer's phone (M-Pesa paybill STK push) or enter a code for money already paid.
-export function TakePayment({ orders, isAdmin, defaultInvoice }: { orders: OpenOrder[]; isAdmin: boolean; defaultInvoice?: string }) {
-  const [invoiceId, setInvoiceId] = useState(defaultInvoice && orders.some((o) => o.id === defaultInvoice) ? defaultInvoice : '')
-  const [order, setOrder] = useState<OrderForPayment | null>(null)
-  const [loadError, setLoadError] = useState<string | null>(null)
-  const [loading, startLoading] = useTransition()
-  const [mode, setMode] = useState<'prompt' | 'code'>('prompt')
-
-  useEffect(() => {
-    if (!invoiceId) return
-    startLoading(async () => {
-      const r = await orderForPayment(invoiceId)
-      if ('error' in r) { setLoadError(r.error); setOrder(null) } else { setLoadError(null); setOrder(r) }
-    })
-  }, [invoiceId])
-
-  const shown = invoiceId ? order : null
-  return (
-    <div className="space-y-5">
-      <div className="space-y-1.5">
-        <Label htmlFor="order">Order</Label>
-        <select id="order" value={invoiceId} onChange={(e) => setInvoiceId(e.target.value)} className={selectClass}>
-          <option value="">{orders.length ? 'Choose the order being paid…' : 'No orders are waiting for payment'}</option>
-          {orders.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}
-        </select>
-        {loadError && <p className="text-sm text-destructive">{loadError}</p>}
-      </div>
-
-      {invoiceId && (loading && !shown ? (
-        <p className="flex items-center gap-2 text-sm text-muted-foreground"><Loader2 className="size-4 animate-spin" /> Loading the order…</p>
-      ) : shown && <OrderSummary order={shown} />)}
-
-      <div className="inline-flex rounded-lg bg-muted p-1 text-sm">
-        {([['prompt', 'Pay now · M-Pesa prompt'], ['code', 'Already paid · enter code']] as const).map(([m, label]) => (
-          <button key={m} type="button" onClick={() => setMode(m)}
-            className={cn('rounded-md px-3 py-1.5 font-medium transition-colors', mode === m ? 'bg-background shadow-sm' : 'text-muted-foreground hover:text-foreground')}>
-            {label}
-          </button>
-        ))}
-      </div>
-
-      {mode === 'prompt' ? (
-        shown ? <PromptPay key={shown.invoiceId} order={shown} />
-          : <p className="text-sm text-muted-foreground">Choose the order first: the prompt asks for what is still owed on it.</p>
-      ) : (
-        <RecordPaymentForm isAdmin={isAdmin} key={invoiceId}
-          invoices={orders.map((o) => ({ id: o.id, invoice_no: o.invoice_no, customer: o.customer, balance: o.balance }))}
-          defaultInvoice={invoiceId || undefined} hideInvoice={!!invoiceId} />
-      )}
-    </div>
-  )
-}
-
-function OrderSummary({ order }: { order: OrderForPayment }) {
+// Pieces of the payment popup: what an order contains, the M-Pesa prompt form, and the wait for confirmation.
+export function OrderSummary({ order }: { order: OrderForPayment }) {
   return (
     <div className="overflow-hidden rounded-xl border">
       <div className="flex flex-wrap items-baseline justify-between gap-2 bg-muted/50 px-4 py-2.5 text-sm">
@@ -110,7 +53,7 @@ function OrderSummary({ order }: { order: OrderForPayment }) {
   )
 }
 
-function PromptPay({ order }: { order: OrderForPayment }) {
+export function PromptPay({ order }: { order: OrderForPayment }) {
   const [state, action, pending] = useFormAction(sendStkPrompt)
   // The prompt just sent is watched until "Try again" dismisses it.
   const [dismissed, setDismissed] = useState<string | null>(null)
@@ -145,7 +88,7 @@ function PromptPay({ order }: { order: OrderForPayment }) {
   )
 }
 
-function Waiting({ stkId, onRetry }: { stkId: string; onRetry: () => void }) {
+export function Waiting({ stkId, onRetry }: { stkId: string; onRetry: () => void }) {
   const [p, setP] = useState<StkProgress | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [gaveUp, setGaveUp] = useState(false)

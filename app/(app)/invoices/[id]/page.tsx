@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { requireRole } from '@/lib/auth'
+import { ProcessPaymentButton } from '@/components/process-payment'
 import { createClient } from '@/lib/supabase/server'
 import { loadInvoice } from '@/lib/data/invoice'
 import { date, dateTime, money } from '@/lib/format'
@@ -34,7 +35,7 @@ export default async function InvoicePage(props: PageProps<'/invoices/[id]'>) {
     <div className="max-w-5xl space-y-6">
       <PageHeader title={`Invoice ${i.invoice_no}`} description={`${c.full_name} · ${c.customer_no}`}>
         <StatusBadge status={i.status} className="text-sm" />
-        {canWrite && doc.balance > 0 && <Link href={`/payments/new?invoice=${i.id}`} className="text-sm underline">Process payment</Link>}
+        {canWrite && doc.balance > 0 && <ProcessPaymentButton invoiceId={i.id} isAdmin={me.role === 'admin'} variant="outline" />}
       </PageHeader>
 
       {sp.new && (

@@ -39,8 +39,9 @@ function toCsv(columns: Column[], rows: Row[]) {
 }
 
 // Client-side search and CSV export over rows prepared by a server component.
-export function DataTable({ columns, rows, filename, searchPlaceholder = 'Search…', empty = 'Nothing here yet.' }: {
-  columns: Column[]; rows: Row[]; filename: string; searchPlaceholder?: string; empty?: string
+// rowAction: optional buttons at the end of each row (only from a client component, as it is a function).
+export function DataTable({ columns, rows, filename, searchPlaceholder = 'Search…', empty = 'Nothing here yet.', rowAction }: {
+  columns: Column[]; rows: Row[]; filename: string; searchPlaceholder?: string; empty?: string; rowAction?: (r: Row) => React.ReactNode
 }) {
   const router = useRouter()
   const [q, setQ] = useState('')
@@ -85,18 +86,23 @@ export function DataTable({ columns, rows, filename, searchPlaceholder = 'Search
         <TableHeader>
           <TableRow>
             {columns.map((c) => <TableHead key={c.key} className={cn(numeric(c.kind) && 'text-right')}>{c.header}</TableHead>)}
+            {rowAction && <TableHead className="w-0"><span className="sr-only">Actions</span></TableHead>}
           </TableRow>
         </TableHeader>
         <TableBody>
           {filtered.length === 0 && (
-            <TableRow><TableCell colSpan={columns.length} className="py-8 text-center text-muted-foreground">{empty}</TableCell></TableRow>
+            <TableRow><TableCell colSpan={columns.length + (rowAction ? 1 : 0)} className="py-8 text-center text-muted-foreground">{empty}</TableCell></TableRow>
           )}
           {filtered.slice(0, limit).map((r, i) => (
             <TableRow key={String(r.id ?? i)}
               className={r._href ? 'cursor-pointer' : undefined}
               // Prefetch on hover (not on scroll: a long table would fire a request per row).
               onMouseEnter={r._href ? () => router.prefetch(r._href!) : undefined}
-              onClick={r._href ? (e) => { if (!(e.target as HTMLElement).closest('a,button')) router.push(r._href!) } : undefined}>
+              // Clicks inside a popup opened from the row (rendered in a portal) bubble here too: ignore them.
+              onClick={r._href ? (e) => {
+                const t = e.target as HTMLElement
+                if (e.currentTarget.contains(t) && !t.closest('a,button')) router.push(r._href!)
+              } : undefined}>
               {columns.map((c, ci) => {
                 const content = c.kind === 'status' && r[c.key] ? <StatusBadge status={String(r[c.key])} /> : display(r[c.key], c.kind)
                 return (
@@ -105,6 +111,7 @@ export function DataTable({ columns, rows, filename, searchPlaceholder = 'Search
                   </TableCell>
                 )
               })}
+              {rowAction && <TableCell className="whitespace-nowrap text-right">{rowAction(r)}</TableCell>}
             </TableRow>
           ))}
         </TableBody>

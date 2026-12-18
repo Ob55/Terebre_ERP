@@ -7,6 +7,7 @@ import { DataTable, type Row } from '@/components/data-table'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { cn } from '@/lib/utils'
 import { AdjustForm } from './adjust-form'
+import { StockLevels } from './stock-levels'
 
 const REF_LINK: Record<string, (id: string) => string> = {
   goods_received: (id) => `/grn/${id}`,
@@ -69,7 +70,7 @@ export default async function InventoryPage(props: PageProps<'/inventory'>) {
           Low stock: {low.map((l, k) => <span key={l.product_id}>{k > 0 && ', '}<Link href={`/purchase-orders/new?product=${l.product_id}`} className="font-medium underline">{l.name} ({Number(l.available)})</Link></span>)}. Click one to order it.
         </div>
       )}
-      <DataTable filename="stock-levels" searchPlaceholder="Search product or SKU" rows={rows} columns={[
+      <StockLevels canAdd={me.role === 'admin'} rows={rows} columns={[
         { key: 'sku', header: 'SKU' }, { key: 'name', header: 'Product' }, { key: 'line', header: 'Line' }, { key: 'pack', header: 'Pack' },
         { key: 'on_hand', header: 'On hand', kind: 'number' }, { key: 'reserved', header: 'Reserved', kind: 'number' },
         { key: 'available', header: 'Available', kind: 'number' }, { key: 'reorder', header: 'Reorder at', kind: 'number' }, { key: 'status', header: 'Status', kind: 'status' },

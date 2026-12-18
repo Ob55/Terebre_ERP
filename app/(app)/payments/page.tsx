@@ -1,10 +1,9 @@
 import Link from 'next/link'
-import { Plus } from 'lucide-react'
 import { requireRole } from '@/lib/auth'
+import { ProcessPaymentButton } from '@/components/process-payment'
 import { createClient } from '@/lib/supabase/server'
 import { PageHeader } from '@/components/page-header'
 import { DataTable, type Row } from '@/components/data-table'
-import { buttonVariants } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 
 export default async function PaymentsPage(props: PageProps<'/payments'>) {
@@ -33,7 +32,7 @@ export default async function PaymentsPage(props: PageProps<'/payments'>) {
   return (
     <div>
       <PageHeader title="Payments" description="M-Pesa paybill payments post and match themselves. Staff handle the exceptions.">
-        {me.role !== 'viewer' && <Link href="/payments/new" className={buttonVariants()}><Plus /> Process payment</Link>}
+        {me.role !== 'viewer' && <ProcessPaymentButton isAdmin={me.role === 'admin'} />}
       </PageHeader>
       <nav className="mb-4 flex gap-1">
         <Link href="/payments" className={cn('rounded-md px-3 py-1.5 text-sm', tab === 'all' ? 'bg-foreground text-background' : 'hover:bg-muted')}>All</Link>

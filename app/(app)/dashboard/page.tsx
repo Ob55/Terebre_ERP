@@ -1,9 +1,10 @@
 import Link from 'next/link'
 import {
-  ArrowDownRight, ArrowRight, ArrowUpRight, Boxes, ClipboardCheck, FileWarning, PackageCheck, Plus, Smartphone, Wallet,
+  ArrowDownRight, ArrowRight, ArrowUpRight, Boxes, ClipboardCheck, FileWarning, PackageCheck, Plus, Smartphone,
   type LucideIcon,
 } from 'lucide-react'
 import { requireRole } from '@/lib/auth'
+import { ProcessPaymentButton } from '@/components/process-payment'
 import { createClient } from '@/lib/supabase/server'
 import { money } from '@/lib/format'
 import { cn } from '@/lib/utils'
@@ -237,9 +238,7 @@ export default async function DashboardPage() {
         </div>
         {canWrite && (
           <div className="flex w-full gap-2 sm:w-auto">
-            <Link href="/payments/new" className="inline-flex h-10 flex-1 items-center justify-center gap-2 rounded-xl border bg-white px-4 text-sm font-medium transition-colors hover:bg-muted sm:flex-none">
-              <Wallet className="size-4" /> Process payment
-            </Link>
+            <ProcessPaymentButton variant="outline" isAdmin={profile.role === 'admin'} className="h-10 flex-1 rounded-xl bg-white px-4 sm:flex-none" />
             <Link href="/sales-orders/new" className="inline-flex h-10 flex-1 items-center justify-center gap-2 rounded-xl bg-sidebar px-4 text-sm font-medium text-white transition-colors hover:bg-sidebar/90 sm:flex-none">
               <Plus className="size-4" /> New sale
             </Link>
