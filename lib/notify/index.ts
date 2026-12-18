@@ -34,8 +34,10 @@ export async function notify(msg: Message): Promise<SendResult> {
   if (error) return { channel: msg.channel, to: msg.to, status: 'failed', error: error.message }
 
   const configured = msg.channel === 'sms' ? smsConfigured() : emailConfigured()
-  if (!configured) {
-    console.info(`[notify:${msg.channel}] (not sent: provider not configured) to=${msg.to} ${msg.subject ?? ''}\n${msg.body}`)
+  // Never really send from the test setup (NOTIFY_SEND=off), or to test addresses such as admin@terebra.local.
+  const blocked = process.env.NOTIFY_SEND === 'off' || (msg.channel === 'email' && isTestAddress(msg.to))
+  if (!configured || blocked) {
+    console.info(`[notify:${msg.channel}] (not sent: ${blocked ? 'test address or sending off' : 'provider not configured'}) to=${msg.to} ${msg.subject ?? ''}\n${msg.body}`)
     await db.from('notification_outbox').update({ status: 'logged' }).eq('id', row.id)
     return { channel: msg.channel, to: msg.to, status: 'logged' }
   }
@@ -54,3 +56,6 @@ export async function notify(msg: Message): Promise<SendResult> {
     return { channel: msg.channel, to: msg.to, status: 'failed', error: err }
   }
 }
+
+// Reserved test domains (RFC 2606/6761) and the seed users' terebra.local: mail there can only bounce.
+export const isTestAddress = (to: string) => /@([^@]+\.)?(local|test|example|invalid|localhost)$|@example\.(com|org|net)$/i.test(to.trim())
