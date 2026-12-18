@@ -8,7 +8,6 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { FormMessage, selectClass } from '@/components/form-message'
-import { ManualEntryFields } from '@/components/manual-entry-fields'
 import { displayPhone } from '@/lib/phone'
 
 export type Customer = {
@@ -16,8 +15,8 @@ export type Customer = {
   location: string | null; type: string; notes: string | null; active: boolean
 }
 
-export function CustomerForm({ customer, canEdit = true, isAdmin = false, returnTo }: {
-  customer?: Customer; canEdit?: boolean; isAdmin?: boolean; returnTo?: string
+export function CustomerForm({ customer, canEdit = true, returnTo }: {
+  customer?: Customer; canEdit?: boolean; isAdmin?: boolean; returnTo?: string // isAdmin is accepted but unused: new customers are dated the day they are added
 }) {
   const [state, action, pending] = useFormAction(customer ? updateCustomer : createCustomer)
   const c = customer
@@ -43,7 +42,6 @@ export function CustomerForm({ customer, canEdit = true, isAdmin = false, return
         {c && <label className="flex items-center gap-2 self-end pb-2 text-sm"><input type="checkbox" name="active" defaultChecked={c.active} /> Active</label>}
         <div className="space-y-1.5 sm:col-span-2"><Label htmlFor="notes">Notes</Label><Textarea id="notes" name="notes" rows={2} defaultValue={c?.notes ?? ''} /></div>
       </fieldset>
-      {!c && <ManualEntryFields isAdmin={isAdmin} dateLabel="Account opened on" />}
       {state?.dup && (
         <div className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm space-y-2">
           <p>

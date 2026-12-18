@@ -1,7 +1,26 @@
-// Resend transactional email.
-export const emailConfigured = () => Boolean(process.env.RESEND_API_KEY)
+// Transactional email: SMTP (e.g. Google Workspace) when SMTP_* is set, otherwise Resend.
+import nodemailer, { type Transporter } from 'nodemailer'
+
+const smtpConfigured = () => Boolean(process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASS)
+export const emailConfigured = () => smtpConfigured() || Boolean(process.env.RESEND_API_KEY)
+
+let transport: Transporter | null = null
+function smtp() {
+  const port = Number(process.env.SMTP_PORT || 587)
+  transport ??= nodemailer.createTransport({
+    host: process.env.SMTP_HOST,
+    port,
+    secure: port === 465, // 587 upgrades with STARTTLS
+    auth: { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS },
+  })
+  return transport
+}
 
 export async function sendEmail(to: string, subject: string, text: string, html?: string): Promise<string> {
+  if (smtpConfigured()) {
+    const info = await smtp().sendMail({ from: process.env.SMTP_FROM || process.env.EMAIL_FROM || process.env.SMTP_USER, to, subject, text, html })
+    return info.messageId
+  }
   const res = await fetch('https://api.resend.com/emails', {
     method: 'POST',
     headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY}`, 'Content-Type': 'application/json' },

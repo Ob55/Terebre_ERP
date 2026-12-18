@@ -1,6 +1,6 @@
 // Sets hosted Supabase Auth to the live domain: Site URL, allowed redirects, and the invite/recovery emails.
 // Needs SUPABASE_ACCESS_TOKEN (a personal access token) in .env.local:
-//   node --env-file=.env.local scripts/push-auth-config.mjs
+//   node --env-file=.env.local scripts/push-auth-config.mjs [--smtp] [--templates]
 import { readFileSync } from 'node:fs'
 
 const ref = process.env.SUPABASE_PROJECT_REF
@@ -14,6 +14,21 @@ if (!token) {
 const body = {
   site_url: site,
   uri_allow_list: [`${site}/**`, 'http://localhost:3010/**'].join(','),
+}
+// --smtp: send Supabase's login emails (invites, password resets) through the SMTP_* settings in .env.local.
+if (process.argv.includes('--smtp')) {
+  for (const k of ['SMTP_HOST', 'SMTP_USER', 'SMTP_PASS']) if (!process.env[k]) { console.error(`${k} is empty in .env.local`); process.exit(1) }
+  const from = process.env.SMTP_FROM || process.env.SMTP_USER
+  const m = from.match(/^\s*"?([^"<]*?)"?\s*<([^>]+)>\s*$/)
+  Object.assign(body, {
+    smtp_host: process.env.SMTP_HOST,
+    smtp_port: String(process.env.SMTP_PORT || 587),
+    smtp_user: process.env.SMTP_USER,
+    smtp_pass: process.env.SMTP_PASS,
+    smtp_admin_email: m ? m[2] : from,
+    smtp_sender_name: m ? m[1] || 'Terebra ERP' : 'Terebra ERP',
+    rate_limit_email_sent: 30, // per hour; the built-in mailer allows only 2
+  })
 }
 // Custom email templates need a custom SMTP provider on the free plan: pass --templates once one is set up.
 if (process.argv.includes('--templates')) Object.assign(body, {
@@ -33,4 +48,4 @@ if (!res.ok) {
   console.error('Failed:', res.status, out.message ?? JSON.stringify(out).slice(0, 200))
   process.exit(1)
 }
-console.log('Auth settings updated: site_url =', out.site_url, '| redirects =', out.uri_allow_list)
+console.log('Auth settings updated: site_url =', out.site_url, '| redirects =', out.uri_allow_list, '| smtp =', out.smtp_host ? `${out.smtp_host}:${out.smtp_port} as ${out.smtp_admin_email}` : 'built-in')

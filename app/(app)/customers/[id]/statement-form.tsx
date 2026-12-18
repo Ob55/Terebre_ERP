@@ -8,14 +8,14 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { FormMessage } from '@/components/form-message'
 
-export function StatementForm({ customerId, canSend }: { customerId: string; canSend: boolean }) {
+// The statement starts on the day the customer was added (their account date), not at the start of the year.
+export function StatementForm({ customerId, canSend, startDate }: { customerId: string; canSend: boolean; startDate: string }) {
   const [state, action, pending] = useFormAction(sendStatement)
   const today = new Date().toISOString().slice(0, 10)
-  const yearStart = today.slice(0, 4) + '-01-01'
   return (
     <form onSubmit={action} className="flex flex-wrap items-end gap-3">
       <input type="hidden" name="customer_id" value={customerId} />
-      <div className="space-y-1.5"><Label htmlFor="from">From</Label><Input id="from" name="from" type="date" defaultValue={yearStart} /></div>
+      <div className="space-y-1.5"><Label htmlFor="from">From</Label><Input id="from" name="from" type="date" defaultValue={startDate} /></div>
       <div className="space-y-1.5"><Label htmlFor="to">To</Label><Input id="to" name="to" type="date" defaultValue={today} /></div>
       <Button type="button" variant="outline" onClick={(e) => {
         const form = e.currentTarget.form!

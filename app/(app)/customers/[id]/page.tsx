@@ -126,7 +126,7 @@ export default async function CustomerPage(props: PageProps<'/customers/[id]'>) 
 
       <Card>
         <CardHeader><CardTitle>Statement</CardTitle></CardHeader>
-        <CardContent><StatementForm customerId={c.id} canSend={canWrite} /></CardContent>
+        <CardContent><StatementForm customerId={c.id} canSend={canWrite} startDate={c.txn_date} /></CardContent>
       </Card>
 
       <Card>
