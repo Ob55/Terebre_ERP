@@ -1,3 +1,4 @@
+-- !! DO NOT RUN ON HOSTED: the live database was cleared for real data on 2026-12-18. Local demos only.
 -- Terebra ERP demo data for team previews. Run as postgres with:  psql "<db url>" -v admin=<admin user uuid> -f supabase/demo-data.sql
 -- Every row goes through the real business functions (as that Admin), backdated over the last ~10 weeks.
 -- Everything is marked "Demo data" so it can be found and cleared before go-live.
