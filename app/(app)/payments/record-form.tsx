@@ -12,7 +12,8 @@ import { money } from '@/lib/format'
 
 type OpenInvoice = { id: string; invoice_no: string; customer: string; balance: number }
 
-export function RecordPaymentForm({ invoices, isAdmin, defaultInvoice }: { invoices: OpenInvoice[]; isAdmin: boolean; defaultInvoice?: string }) {
+// hideInvoice: the invoice is already chosen (the payment popup), so no invoice picker.
+export function RecordPaymentForm({ invoices, isAdmin, defaultInvoice, hideInvoice }: { invoices: OpenInvoice[]; isAdmin: boolean; defaultInvoice?: string; hideInvoice?: boolean }) {
   const [state, action, pending] = useFormAction(recordPayment)
   const [method, setMethod] = useState('mpesa')
   const [invoice, setInvoice] = useState(defaultInvoice ?? '')
@@ -51,13 +52,13 @@ export function RecordPaymentForm({ invoices, isAdmin, defaultInvoice }: { invoi
           <Label htmlFor="received_on">Date received</Label>
           <Input id="received_on" name="received_on" type="date" max={today} defaultValue={today} required />
         </div>
-        <div className="space-y-1.5 sm:col-span-2">
+        {hideInvoice ? <input type="hidden" name="invoice_id" value={invoice} /> : <div className="space-y-1.5 sm:col-span-2">
           <Label htmlFor="invoice_id">Invoice</Label>
           <select id="invoice_id" name="invoice_id" value={invoice} onChange={(e) => setInvoice(e.target.value)} className={selectClass}>
             <option value="">Match automatically from the account number below</option>
             {invoices.map((i) => <option key={i.id} value={i.id}>{i.invoice_no} · {i.customer} · {money(i.balance)} due</option>)}
           </select>
-        </div>
+        </div>}
         {!invoice && (
           <div className="space-y-1.5">
             <Label htmlFor="bill_ref">Account number the customer used</Label>

@@ -1,7 +1,7 @@
 import { requireRole } from '@/lib/auth'
 import { createClient } from '@/lib/supabase/server'
 import { customerOptions } from '@/lib/data/lookups'
-import { PageHeader } from '@/components/page-header'
+import { FormShell } from '@/components/form-shell'
 import { OrderForm } from '../order-form'
 
 export default async function NewOrderPage(props: PageProps<'/sales-orders/new'>) {
@@ -17,8 +17,7 @@ export default async function NewOrderPage(props: PageProps<'/sales-orders/new'>
   ])
   const avail = new Map((stock ?? []).map((s) => [s.product_id, Number(s.available)]))
   return (
-    <div className="max-w-5xl">
-      <PageHeader title="New sales order" />
+    <FormShell title="New sales order" card={false} className="max-w-5xl">
       <OrderForm
         customers={customers}
         products={(products ?? []).map((p) => ({ ...p, sell_price: Number(p.sell_price), available: avail.get(p.id) ?? null }))}
@@ -27,6 +26,6 @@ export default async function NewOrderPage(props: PageProps<'/sales-orders/new'>
         isAdmin={me.role === 'admin'}
         paybill={settings?.paybill_no ?? null}
       />
-    </div>
+    </FormShell>
   )
 }
