@@ -238,7 +238,7 @@ export default async function DashboardPage() {
         {canWrite && (
           <div className="flex w-full gap-2 sm:w-auto">
             <Link href="/payments/new" className="inline-flex h-10 flex-1 items-center justify-center gap-2 rounded-xl border bg-white px-4 text-sm font-medium transition-colors hover:bg-muted sm:flex-none">
-              <Wallet className="size-4" /> Take payment
+              <Wallet className="size-4" /> Process payment
             </Link>
             <Link href="/sales-orders/new" className="inline-flex h-10 flex-1 items-center justify-center gap-2 rounded-xl bg-sidebar px-4 text-sm font-medium text-white transition-colors hover:bg-sidebar/90 sm:flex-none">
               <Plus className="size-4" /> New sale

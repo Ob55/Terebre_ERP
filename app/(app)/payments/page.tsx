@@ -33,7 +33,7 @@ export default async function PaymentsPage(props: PageProps<'/payments'>) {
   return (
     <div>
       <PageHeader title="Payments" description="M-Pesa paybill payments post and match themselves. Staff handle the exceptions.">
-        {me.role !== 'viewer' && <Link href="/payments/new" className={buttonVariants()}><Plus /> Take payment</Link>}
+        {me.role !== 'viewer' && <Link href="/payments/new" className={buttonVariants()}><Plus /> Process payment</Link>}
       </PageHeader>
       <nav className="mb-4 flex gap-1">
         <Link href="/payments" className={cn('rounded-md px-3 py-1.5 text-sm', tab === 'all' ? 'bg-foreground text-background' : 'hover:bg-muted')}>All</Link>

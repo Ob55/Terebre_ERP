@@ -20,7 +20,7 @@ const POLL_MS = 3000
 const ASK_AFTER_MS = 20_000   // then also ask Safaricom directly (callback may not reach localhost)
 const GIVE_UP_MS = 3 * 60_000
 
-// Take a payment for an order: pick the order, see what was bought and what is owed,
+// Process payment for an order: pick the order, see what was bought and what is owed,
 // then prompt the customer's phone (M-Pesa paybill STK push) or enter a code for money already paid.
 export function TakePayment({ orders, isAdmin, defaultInvoice }: { orders: OpenOrder[]; isAdmin: boolean; defaultInvoice?: string }) {
   const [invoiceId, setInvoiceId] = useState(defaultInvoice && orders.some((o) => o.id === defaultInvoice) ? defaultInvoice : '')

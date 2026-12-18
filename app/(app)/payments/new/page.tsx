@@ -20,7 +20,7 @@ export default async function NewPaymentPage(props: PageProps<'/payments/new'>) 
     label: `${soNo.get(i.id) ?? i.invoice_no} · ${i.customer_name} · ${money(i.balance)} to pay`,
   }))
   return (
-    <FormShell title="Take a payment" description="Choose the order, then send an M-Pesa prompt to the customer's phone or enter the code of a payment already made.">
+    <FormShell title="Process payment" description="Choose the order, then send an M-Pesa prompt to the customer's phone or enter the code of a payment already made.">
       <TakePayment orders={orders} isAdmin={me.role === 'admin'} defaultInvoice={typeof sp.invoice === 'string' ? sp.invoice : undefined} />
     </FormShell>
   )

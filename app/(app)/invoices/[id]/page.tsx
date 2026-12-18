@@ -34,7 +34,7 @@ export default async function InvoicePage(props: PageProps<'/invoices/[id]'>) {
     <div className="max-w-5xl space-y-6">
       <PageHeader title={`Invoice ${i.invoice_no}`} description={`${c.full_name} · ${c.customer_no}`}>
         <StatusBadge status={i.status} className="text-sm" />
-        {canWrite && doc.balance > 0 && <Link href={`/payments/new?invoice=${i.id}`} className="text-sm underline">Take payment</Link>}
+        {canWrite && doc.balance > 0 && <Link href={`/payments/new?invoice=${i.id}`} className="text-sm underline">Process payment</Link>}
       </PageHeader>
 
       {sp.new && (
