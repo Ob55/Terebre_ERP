@@ -328,3 +328,51 @@ create policy "branding: admin update" on storage.objects for update to authenti
   using (bucket_id = 'branding' and public.is_admin());
 create policy "branding: admin delete" on storage.objects for delete to authenticated
   using (bucket_id = 'branding' and public.is_admin());
+
+-- ------------------------------------------------------------ matching by customer number: spread over open invoices
+-- A payment with the customer number (or phone) as account pays their oldest open invoice, then any
+-- remainder (held as credit by apply_payment) is applied to the next oldest, and so on.
+create or replace function public.match_payment(p_payment uuid) returns public.match_status
+language plpgsql security definer set search_path = public as $$
+declare pay public.payments; v_ref text; v_inv uuid; v_cust uuid; r record;
+begin
+  perform public.require_role('admin', 'lead');
+  select * into pay from public.payments where id = p_payment;
+  if not found then raise exception 'Payment not found'; end if;
+  if pay.match_status <> 'unmatched' then return pay.match_status; end if;
+
+  -- Customers type the account number on a phone: ignore case, spaces, dashes and other punctuation.
+  v_ref := upper(regexp_replace(coalesce(pay.bill_ref, ''), '[^A-Za-z0-9]', '', 'g'));
+  if v_ref <> '' then
+    select id into v_inv from public.invoices
+     where upper(regexp_replace(invoice_no, '[^A-Za-z0-9]', '', 'g')) = v_ref and status <> 'void';
+    if v_inv is not null then
+      perform public.apply_payment(p_payment, v_inv);
+      return (select match_status from public.payments where id = p_payment);
+    end if;
+
+    select id into v_cust from public.customers
+     where upper(regexp_replace(customer_no, '[^A-Za-z0-9]', '', 'g')) = v_ref
+        or (v_ref ~ '^[0-9]{9,12}$' and public.normalize_phone(phone) = public.normalize_phone(v_ref))
+     order by created_at limit 1;
+    if v_cust is not null then
+      select id into v_inv from public.invoices
+       where customer_id = v_cust and status in ('unpaid', 'part_paid', 'overdue')
+       order by invoice_date, created_at limit 1;
+      perform public.apply_payment(p_payment, v_inv, v_cust);
+      if v_inv is not null then
+        for r in select id from public.invoices
+                  where customer_id = v_cust and id <> v_inv and status in ('unpaid', 'part_paid', 'overdue')
+                  order by invoice_date, created_at loop
+          exit when public.apply_customer_credit(r.id) = 0;
+        end loop;
+      end if;
+      return (select match_status from public.payments where id = p_payment);
+    end if;
+  end if;
+
+  perform public.notify_staff('Unmatched payment ' || coalesce(pay.mpesa_trans_id, pay.reference, ''),
+                              'KES ' || pay.amount || ' from ' || coalesce(pay.payer_name, pay.msisdn, 'unknown')
+                              || ', reference "' || coalesce(pay.bill_ref, '') || '"', '/payments?tab=unmatched');
+  return 'unmatched';
+end $$;

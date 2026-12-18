@@ -10,6 +10,7 @@ let failures = 0
 const check = (name, ok, detail = '') => { console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${!ok && detail ? `  -> ${detail}` : ''}`); if (!ok) failures++ }
 const code = () => 'S' + Math.random().toString(36).slice(2, 11).toUpperCase().padEnd(9, 'X')
 const wait = (ms) => new Promise((r) => setTimeout(r, ms))
+const plusDays = (n) => { const d = new Date(); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10) }
 const post = (path, body) => fetch(`${BASE}${path}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) })
 
 // A fresh customer + invoice (service role is trusted by the SQL functions)
@@ -74,6 +75,31 @@ await db.from('stk_requests').insert({ invoice_id: so.invoice_id, phone: cust.ph
 await post(`/api/pay/stk/callback/${T}`, { Body: { stkCallback: { MerchantRequestID: 'm2', CheckoutRequestID: checkout2, ResultCode: 1032, ResultDesc: 'Request cancelled by user' } } })
 const { data: sr2 } = await db.from('stk_requests').select('status').eq('checkout_request_id', checkout2).single()
 check('cancelled prompt recorded as cancelled', sr2.status === 'cancelled', sr2.status)
+
+// 6b. Prompt for the customer's whole balance: account = customer number, oldest invoice paid first,
+//     the rest goes to the next one; a repeated callback stores nothing new.
+{
+  const { data: c2 } = await db.from('customers').insert({ full_name: 'Balance Prompt Test', phone: '0712' + String(Date.now()).slice(-6) }).select().single()
+  const { data: older } = await db.rpc('create_sales_order', { p: { customer_id: c2.id, lines: [{ product_id: product.id, qty: 1 }] } })
+  await db.from('invoices').update({ invoice_date: plusDays(-5) }).eq('id', older.invoice_id)
+  const { data: newer } = await db.rpc('create_sales_order', { p: { customer_id: c2.id, lines: [{ product_id: product.id, qty: 1 }] } })
+  const price = Number(product.sell_price)
+  const co = 'ws_CO_b' + Date.now()
+  await db.from('stk_requests').insert({ customer_id: c2.id, account_ref: c2.customer_no, phone: c2.phone, amount: price + 100, checkout_request_id: co })
+  const rc = code()
+  const body = { Body: { stkCallback: { MerchantRequestID: 'm3', CheckoutRequestID: co, ResultCode: 0, ResultDesc: 'ok',
+    CallbackMetadata: { Item: [{ Name: 'Amount', Value: price + 100 }, { Name: 'MpesaReceiptNumber', Value: rc }, { Name: 'PhoneNumber', Value: Number(c2.phone) }] } } } }
+  await post(`/api/pay/stk/callback/${T}`, body)
+  await wait(1500)
+  await post(`/api/pay/stk/callback/${T}`, body)
+  await wait(800)
+  const { data: pays } = await db.from('payments').select('id, bill_ref, match_status').eq('mpesa_trans_id', rc)
+  const { data: link } = await db.from('stk_requests').select('payment_id').eq('checkout_request_id', co).single()
+  check('balance prompt stored once, with the customer number, linked to the prompt', pays?.length === 1 && pays[0].bill_ref === c2.customer_no && link.payment_id === pays[0].id, JSON.stringify({ pays, link }))
+  const { data: invs } = await db.from('v_invoice_balance').select('id, status, amount_paid').in('id', [older.invoice_id, newer.invoice_id])
+  const o = invs.find((x) => x.id === older.invoice_id), n = invs.find((x) => x.id === newer.invoice_id)
+  check('oldest invoice paid first, the extra 100 goes on the next one', o?.status === 'paid' && n?.status === 'part_paid' && Number(n.amount_paid) === 100, JSON.stringify({ invs, pays }))
+}
 
 // 7. Daily cron: auth, overdue, reminders exactly once
 const unauth = await fetch(`${BASE}/api/cron/daily`)

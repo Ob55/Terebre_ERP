@@ -73,8 +73,21 @@ npx supabase db push --db-url "<session pooler URL>"
 ### M-Pesa (Daraja)
 
 1. Create an app on the Safaricom developer portal and put its consumer key and secret in `.env.local`.
-2. Set `MPESA_PUBLIC_URL` to a public https address (the Vercel URL, or an ngrok tunnel locally).
+2. Set `MPESA_PUBLIC_URL` to a public https address (the Vercel URL, or `npm run tunnel` locally).
 3. As Admin, open **Settings → M-Pesa**, press **Register callback URLs**, then use **Simulate paybill payment** (sandbox).
+
+#### Prompting a customer's phone (STK push) from localhost
+
+Sandbox values: `MPESA_ENV=sandbox`, `MPESA_STK_SHORTCODE=174379`, the public sandbox passkey from the Daraja docs, `MPESA_C2B_SHORTCODE=600977`.
+
+```bash
+npm run tunnel   # opens https://<random>.trycloudflare.com -> localhost:3010 and writes MPESA_PUBLIC_URL to .env.local
+npm run dev      # (re)start after the tunnel is up, so the app uses the new address
+```
+
+Then open an invoice (**Send M-Pesa prompt** for its balance) or a customer (**Ask for payment by M-Pesa**: any amount, paid against their oldest invoices first). The phone shows the prompt; after the PIN, Safaricom calls back through the tunnel, the payment is recorded and matched, and the page updates by itself. Without a tunnel, press **Check status** next to the prompt: it asks Safaricom directly and records the payment the same way (the receipt number fills in if the callback arrives later). The tunnel address changes every run.
+
+Production: put the live consumer key/secret, your paybill as `MPESA_STK_SHORTCODE` and `MPESA_C2B_SHORTCODE`, and the live passkey from Safaricom on Vercel with `MPESA_ENV=production`, then press **Register callback URLs** once.
 
 Callbacks arrive at `/api/pay/c2b/confirmation/<token>`, `/api/pay/c2b/validation/<token>` and `/api/pay/stk/callback/<token>`. The path token must equal `MPESA_CALLBACK_TOKEN`. Each M-Pesa transaction code can only be stored once, so retries and STK/C2B duplicates never double-post.
 
@@ -88,7 +101,10 @@ npm run dev:test                  # dev server on the local database, then:
 npm run test:pages                # every page and PDF for every role
 npm run test:collect              # M-Pesa callbacks, duplicates, STK, reminders cron
 npm run test:buy                  # POs, supplier portal, GRN, supplier invoices and payments
+npm run test:corrections          # void payment, cancel order, reverse GRN, void supplier invoice, credit notes (no server needed)
 ```
+
+`supabase/clear-business-data.sql` empties every business table but keeps logins (dry run by default; `-v do_commit=1` to apply).
 
 ## Deploying (Vercel)
 

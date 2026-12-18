@@ -12,18 +12,22 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { CustomerForm, type Customer } from '../customer-form'
 import { StatementForm } from './statement-form'
+import { StkPrompt, type Prompt } from '@/components/stk-prompt'
 
 export default async function CustomerPage(props: PageProps<'/customers/[id]'>) {
   const me = await requireRole('admin', 'lead', 'viewer')
   const { id } = await props.params
   const sp = await props.searchParams
   const supabase = await createClient()
-  const [{ data: c }, { data: bal }, { data: invoices }, { data: payments }, { data: mixes }] = await Promise.all([
+  const [{ data: c }, { data: bal }, { data: invoices }, { data: payments }, { data: mixes }, { data: prompts }] = await Promise.all([
     supabase.from('customers').select('*').eq('id', id).maybeSingle(),
     supabase.from('v_customer_balance').select('balance, overdue, credit_available').eq('customer_id', id).maybeSingle(),
     supabase.from('v_invoice_balance').select('id, invoice_no, invoice_date, due_date, total, balance, status').eq('customer_id', id).order('invoice_date', { ascending: false }),
     supabase.from('payments').select('id, received_at, amount, method, mpesa_trans_id, reference, match_status').eq('customer_id', id).order('received_at', { ascending: false }),
     supabase.from('custom_mixes').select('id, name, default_price').eq('customer_id', id).order('name'),
+    // Prompts for the whole balance (invoice prompts show on their invoice)
+    supabase.from('stk_requests').select('id, phone, amount, status, result_desc, mpesa_receipt, created_at')
+      .eq('customer_id', id).is('invoice_id', null).order('created_at', { ascending: false }).limit(10),
   ])
   if (!c) notFound()
   const canWrite = me.role !== 'viewer'
@@ -47,6 +51,15 @@ export default async function CustomerPage(props: PageProps<'/customers/[id]'>) 
         <Card><CardContent className="pt-5"><p className="text-sm text-muted-foreground">Overdue</p><p className={`text-2xl font-semibold tabular-nums ${Number(bal?.overdue) > 0 ? 'text-destructive' : ''}`}>{money(bal?.overdue)}</p></CardContent></Card>
         <Card><CardContent className="pt-5"><p className="text-sm text-muted-foreground">Credit available</p><p className="text-2xl font-semibold tabular-nums">{money(credit)}</p>{credit > 0 && <p className="text-xs text-muted-foreground">Applied to the next invoice automatically.</p>}</CardContent></Card>
       </div>
+
+      {canWrite && (Number(bal?.balance) > 0 || (prompts ?? []).length > 0) && (
+        <Card>
+          <CardHeader><CardTitle>Ask for payment by M-Pesa</CardTitle></CardHeader>
+          <CardContent>
+            <StkPrompt customerId={c.id} phone={c.phone} owed={Number(bal?.balance ?? 0)} prompts={(prompts ?? []) as Prompt[]} />
+          </CardContent>
+        </Card>
+      )}
 
       <Card>
         <CardHeader><CardTitle>Invoices</CardTitle></CardHeader>

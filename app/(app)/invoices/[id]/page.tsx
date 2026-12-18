@@ -9,7 +9,8 @@ import { PageHeader } from '@/components/page-header'
 import { StatusBadge } from '@/components/status-badge'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
-import { AdminActions, SendButton, StkForm } from './invoice-actions'
+import { AdminActions, SendButton } from './invoice-actions'
+import { StkPrompt, type Prompt } from '@/components/stk-prompt'
 
 export default async function InvoicePage(props: PageProps<'/invoices/[id]'>) {
   const me = await requireRole('admin', 'lead', 'viewer')
@@ -25,7 +26,7 @@ export default async function InvoicePage(props: PageProps<'/invoices/[id]'>) {
     supabase.from('customer_credits').select('amount, created_at, note').eq('invoice_id', id),
     supabase.from('credit_notes').select('cn_no, amount, reason, txn_date').eq('invoice_id', id),
     supabase.from('notification_outbox').select('channel, to_address, status, created_at, error').eq('related_id', id).order('created_at', { ascending: false }),
-    supabase.from('stk_requests').select('phone, amount, status, result_desc, mpesa_receipt, created_at').eq('invoice_id', id).order('created_at', { ascending: false }),
+    supabase.from('stk_requests').select('id, phone, amount, status, result_desc, mpesa_receipt, created_at').eq('invoice_id', id).order('created_at', { ascending: false }).limit(10),
   ])
   const canWrite = me.role !== 'viewer'
 
@@ -58,13 +59,8 @@ export default async function InvoicePage(props: PageProps<'/invoices/[id]'>) {
       {canWrite && i.status !== 'void' && (
         <Card><CardContent className="space-y-4 pt-6">
           <SendButton invoiceId={i.id} sent={!!i.sent_at} />
-          {doc.balance > 0 && <StkForm invoiceId={i.id} phone={c.phone} balance={doc.balance} />}
-          {(prompts ?? []).length > 0 && (
-            <ul className="space-y-1 text-xs text-muted-foreground">
-              {(prompts ?? []).map((pr, k) => (
-                <li key={k}>M-Pesa prompt {dateTime(pr.created_at)} to {displayPhone(pr.phone)} for {money(pr.amount)}: <StatusBadge status={pr.status} />{pr.mpesa_receipt ? ` ${pr.mpesa_receipt}` : ''}{pr.result_desc && pr.status !== 'success' ? ` (${pr.result_desc})` : ''}</li>
-              ))}
-            </ul>
+          {(doc.balance > 0 || (prompts ?? []).length > 0) && (
+            <StkPrompt invoiceId={i.id} phone={c.phone} owed={doc.balance} prompts={(prompts ?? []) as Prompt[]} />
           )}
         </CardContent></Card>
       )}
