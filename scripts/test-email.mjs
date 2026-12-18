@@ -4,7 +4,7 @@ import nodemailer from 'nodemailer'
 
 const to = process.argv[2]
 if (!to) { console.error('Usage: node --env-file=.env.local scripts/test-email.mjs <to>'); process.exit(1) }
-for (const k of ['SMTP_HOST', 'SMTP_USER', 'SMTP_PASS']) if (!process.env[k]) { console.error(`${k} is empty in .env.local`); process.exit(1) }
+for (const k of ['SMTP_HOST', 'SMTP_USER', 'SMTP_PASS', 'SMTP_FROM']) if (!process.env[k]) { console.error(`${k} is empty in .env.local`); process.exit(1) }
 
 const port = Number(process.env.SMTP_PORT || 587)
 const t = nodemailer.createTransport({
@@ -13,7 +13,7 @@ const t = nodemailer.createTransport({
 })
 await t.verify()
 const info = await t.sendMail({
-  from: process.env.SMTP_FROM || process.env.SMTP_USER,
+  from: process.env.SMTP_FROM,
   to,
   subject: 'Terebra ERP: test email',
   text: `This is a test from Terebra ERP, sent ${new Date().toISOString()} through ${process.env.SMTP_HOST}. If you can read this, email works.`,

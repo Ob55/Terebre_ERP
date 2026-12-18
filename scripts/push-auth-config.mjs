@@ -17,8 +17,8 @@ const body = {
 }
 // --smtp: send Supabase's login emails (invites, password resets) through the SMTP_* settings in .env.local.
 if (process.argv.includes('--smtp')) {
-  for (const k of ['SMTP_HOST', 'SMTP_USER', 'SMTP_PASS']) if (!process.env[k]) { console.error(`${k} is empty in .env.local`); process.exit(1) }
-  const from = process.env.SMTP_FROM || process.env.SMTP_USER
+  for (const k of ['SMTP_HOST', 'SMTP_USER', 'SMTP_PASS', 'SMTP_FROM']) if (!process.env[k]) { console.error(`${k} is empty in .env.local`); process.exit(1) }
+  const from = process.env.SMTP_FROM
   const m = from.match(/^\s*"?([^"<]*?)"?\s*<([^>]+)>\s*$/)
   Object.assign(body, {
     smtp_host: process.env.SMTP_HOST,

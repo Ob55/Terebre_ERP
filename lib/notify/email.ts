@@ -18,7 +18,10 @@ function smtp() {
 
 export async function sendEmail(to: string, subject: string, text: string, html?: string): Promise<string> {
   if (smtpConfigured()) {
-    const info = await smtp().sendMail({ from: process.env.SMTP_FROM || process.env.EMAIL_FROM || process.env.SMTP_USER, to, subject, text, html })
+    // Always the public sender (noreply@…), never the mailbox that signs in to the SMTP server.
+    const from = process.env.SMTP_FROM || process.env.EMAIL_FROM
+    if (!from) throw new Error('Set SMTP_FROM (e.g. Terebra Agri Services <noreply@terebra.africa>).')
+    const info = await smtp().sendMail({ from, to, subject, text, html })
     return info.messageId
   }
   const res = await fetch('https://api.resend.com/emails', {
