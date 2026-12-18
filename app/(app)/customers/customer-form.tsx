@@ -28,7 +28,7 @@ export function CustomerForm({ customer, canEdit = true, returnTo }: {
         <div className="space-y-1.5"><Label htmlFor="full_name">Full name</Label><Input id="full_name" name="full_name" defaultValue={c?.full_name} required autoFocus={!c} /></div>
         <div className="space-y-1.5">
           <Label htmlFor="phone">M-Pesa phone number</Label>
-          <Input id="phone" name="phone" type="tel" inputMode="tel" defaultValue={displayPhone(c?.phone)} placeholder="0712 345 678" required />
+          <Input id="phone" name="phone" type="tel" inputMode="tel" defaultValue={displayPhone(c?.phone)} placeholder="07XX XXX XXX" required />
         </div>
         <div className="space-y-1.5"><Label htmlFor="email">Email (optional)</Label><Input id="email" name="email" type="email" defaultValue={c?.email ?? ''} /></div>
         <div className="space-y-1.5"><Label htmlFor="location">Location</Label><Input id="location" name="location" defaultValue={c?.location ?? ''} /></div>

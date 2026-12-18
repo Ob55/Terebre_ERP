@@ -44,7 +44,7 @@ export function StkPrompt({ invoiceId, customerId, phone, owed, prompts }: {
         {customerId && <input type="hidden" name="customer_id" value={customerId} />}
         <div className="space-y-1.5">
           <Label htmlFor="stk_phone">Phone to prompt</Label>
-          <Input id="stk_phone" name="phone" type="tel" defaultValue={displayPhone(phone)} className="w-44" required />
+          <Input id="stk_phone" name="phone" type="tel" placeholder="07XX XXX XXX" title={`Empty = the customer's phone (${displayPhone(phone)})`} className="w-44" />
         </div>
         {customerId && (
           <div className="space-y-1.5">

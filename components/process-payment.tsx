@@ -1,10 +1,10 @@
 'use client'
 
-import { useEffect, useState, useTransition } from 'react'
+import { useEffect, useRef, useState, useTransition } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { CheckCircle2, Loader2, Plus, Smartphone, Trash2, Wallet } from 'lucide-react'
-import { processSale, saleProducts, type SaleProduct, type SaleState } from '@/app/(app)/payments/process-actions'
+import { findCustomer, processSale, saleProducts, type SaleProduct, type SaleState } from '@/app/(app)/payments/process-actions'
 import { orderForPayment, type OrderForPayment } from '@/app/(app)/payments/stk-actions'
 import { OrderSummary, PromptPay, Waiting } from '@/app/(app)/payments/take-payment'
 import { RecordPaymentForm } from '@/app/(app)/payments/record-form'
@@ -56,6 +56,23 @@ export function SaleForm() {
   const [lines, setLines] = useState<Line[]>(() => [blank()])
   const [method, setMethod] = useState<'prompt' | 'code'>('prompt')
   const [phone, setPhone] = useState('')
+  const [name, setName] = useState('')
+  const [email, setEmail] = useState('')
+  const [found, setFound] = useState<string | null>(null)
+  // Name/email filled from an existing customer (so typing a different phone can replace them).
+  const auto = useRef({ name: '', email: '' })
+  useEffect(() => {
+    const t = setTimeout(() => {
+      findCustomer(phone).then((c) => {
+        setFound(c ? `${c.full_name} · ${c.customer_no}` : null)
+        if (!c) return
+        setName((n) => (!n.trim() || n === auto.current.name ? c.full_name : n))
+        setEmail((e) => (!e.trim() || e === auto.current.email ? c.email ?? '' : e))
+        auto.current = { name: c.full_name, email: c.email ?? '' }
+      })
+    }, 350)
+    return () => clearTimeout(t)
+  }, [phone])
   const [state, action, pending] = useFormAction<SaleState>(processSale)
 
   const byId = new Map((products ?? []).map((p) => [p.id, p]))
@@ -72,10 +89,13 @@ export function SaleForm() {
       <input type="hidden" name="method" value={method} />
 
       <section className="grid gap-4 sm:grid-cols-3">
-        <div className="space-y-1.5"><Label htmlFor="ps_name">Customer name</Label><Input id="ps_name" name="full_name" required /></div>
         <div className="space-y-1.5"><Label htmlFor="ps_phone">Phone</Label>
-          <Input id="ps_phone" name="phone" type="tel" required placeholder="0712 345 678" value={phone} onChange={(e) => setPhone(e.target.value)} /></div>
-        <div className="space-y-1.5"><Label htmlFor="ps_email">Email for the receipt (optional)</Label><Input id="ps_email" name="email" type="email" /></div>
+          <Input id="ps_phone" name="phone" type="tel" required autoFocus placeholder="07XX XXX XXX" value={phone} onChange={(e) => setPhone(e.target.value)} />
+          {found && <p className="text-xs text-green-700">Existing customer: {found}</p>}</div>
+        <div className="space-y-1.5"><Label htmlFor="ps_name">Customer name</Label>
+          <Input id="ps_name" name="full_name" required placeholder="Full name" value={name} onChange={(e) => setName(e.target.value)} /></div>
+        <div className="space-y-1.5"><Label htmlFor="ps_email">Email for the receipt (optional)</Label>
+          <Input id="ps_email" name="email" type="email" placeholder="name@example.com" value={email} onChange={(e) => setEmail(e.target.value)} /></div>
       </section>
 
       <section className="space-y-2">
@@ -128,13 +148,13 @@ export function SaleForm() {
         {method === 'prompt' ? (
           <div className="space-y-1.5 sm:w-1/2">
             <Label htmlFor="ps_prompt">M-Pesa number to prompt</Label>
-            <Input id="ps_prompt" name="prompt_phone" type="tel" placeholder={phone || 'Same as the customer’s phone'} />
+            <Input id="ps_prompt" name="prompt_phone" type="tel" placeholder="07XX XXX XXX" />
             <p className="text-xs text-muted-foreground">Leave empty to use the customer’s phone.</p>
           </div>
         ) : (
           <div className="space-y-1.5 sm:w-1/2">
             <Label htmlFor="ps_code">M-Pesa code</Label>
-            <Input id="ps_code" name="mpesa_code" required pattern="[A-Za-z0-9]{10}" maxLength={10} placeholder="TLI4ABC12X" className="uppercase"
+            <Input id="ps_code" name="mpesa_code" required pattern="[A-Za-z0-9]{10}" maxLength={10} placeholder="e.g. TLXXXXXXXX" className="uppercase"
                    title="10 letters and digits from the M-Pesa message" />
           </div>
         )}

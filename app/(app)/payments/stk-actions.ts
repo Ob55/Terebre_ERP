@@ -25,8 +25,9 @@ export async function sendStkPrompt(_: ActionState, f: FormData): Promise<Action
   if (typeof me === 'string') return { error: me }
   if (!mpesaConfigured()) return { error: 'M-Pesa is not set up yet (Daraja keys missing in the environment).' }
 
-  const phone = normalizePhone(String(f.get('phone') ?? ''))
-  if (!isKenyanMobile(phone)) return { error: 'Enter the Safaricom number to prompt, e.g. 0712 345 678.' }
+  // Phone to prompt; left empty = the customer's phone on file (looked up below).
+  let phone = normalizePhone(String(f.get('phone') ?? ''))
+  if (phone && !isKenyanMobile(phone)) return { error: 'Enter the Safaricom number to prompt, e.g. 07XX XXX XXX.' }
   const supabase = await createClient()
   const invoiceId = String(f.get('invoice_id') ?? '') || null
   let customerId = String(f.get('customer_id') ?? '') || null
@@ -55,6 +56,12 @@ export async function sendStkPrompt(_: ActionState, f: FormData): Promise<Action
     accountRef = c.customer_no
   } else {
     return { error: 'Nothing to prompt for.' }
+  }
+
+  if (!phone) {
+    const { data: c } = await supabase.from('customers').select('phone').eq('id', customerId!).single()
+    phone = normalizePhone(c?.phone ?? '')
+    if (!isKenyanMobile(phone)) return { error: 'The customer has no valid phone on file: enter the number to prompt.' }
   }
 
   // Receipt email typed in the payment popup: saved to the customer, so the receipt (and later ones) go there.

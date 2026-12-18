@@ -25,7 +25,7 @@ function fields(f: FormData) {
 
 function validate(c: ReturnType<typeof fields>) {
   if (!c.full_name) return 'Enter the customer’s full name.'
-  if (!isKenyanMobile(c.phone)) return 'Enter the M-Pesa phone number, e.g. 0712 345 678.'
+  if (!isKenyanMobile(c.phone)) return 'Enter the M-Pesa phone number, e.g. 07XX XXX XXX.'
   if (c.email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(c.email)) return 'That email address does not look right.'
   return null
 }

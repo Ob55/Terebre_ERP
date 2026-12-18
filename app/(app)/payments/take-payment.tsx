@@ -67,8 +67,9 @@ export function PromptPay({ order }: { order: OrderForPayment }) {
       <input type="hidden" name="invoice_id" value={order.invoiceId} />
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="space-y-1.5">
-          <Label htmlFor="pp_phone">Customer&apos;s M-Pesa number</Label>
-          <Input id="pp_phone" name="phone" type="tel" required defaultValue={displayPhone(order.phone)} />
+          <Label htmlFor="pp_phone">M-Pesa number to prompt</Label>
+          <Input id="pp_phone" name="phone" type="tel" placeholder="07XX XXX XXX" />
+          <p className="text-xs text-muted-foreground">Leave empty to prompt {order.customer}&apos;s phone on file.</p>
         </div>
         <div className="space-y-1.5">
           <Label htmlFor="pp_amount">Amount (KES)</Label>

@@ -35,7 +35,7 @@ export function RecordPaymentForm({ invoices, isAdmin, defaultInvoice, hideInvoi
         {method === 'mpesa' ? (
           <div className="space-y-1.5">
             <Label htmlFor="mpesa_code">M-Pesa transaction code</Label>
-            <Input id="mpesa_code" name="mpesa_code" required pattern="[A-Za-z0-9]{10}" maxLength={10} placeholder="QK12ABC3DE"
+            <Input id="mpesa_code" name="mpesa_code" required pattern="[A-Za-z0-9]{10}" maxLength={10} placeholder="e.g. TLXXXXXXXX"
                    className="uppercase" title="10 letters and digits from the M-Pesa message" />
           </div>
         ) : (

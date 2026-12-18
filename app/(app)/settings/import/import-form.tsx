@@ -9,7 +9,7 @@ import { Label } from '@/components/ui/label'
 import { selectClass } from '@/components/form-message'
 
 export const TEMPLATES: Record<string, { label: string; columns: string; example: string }> = {
-  customers: { label: 'Customers', columns: 'full_name, phone, email, location, type', example: 'Jane Wanjiru,0712345678,jane@example.com,Nyeri,individual' },
+  customers: { label: 'Customers', columns: 'full_name, phone, email, location, type', example: 'Jane Wanjiru,07XXXXXXXX,jane@example.com,Nyeri,individual' },
   invoices: { label: 'Unpaid customer invoices', columns: 'customer, amount, invoice_date, due_date, reference', example: 'CUS-2026-0001,4500,2026-11-30,2026-12-07,Old inv 113' },
   stock: { label: 'Opening stock', columns: 'sku, qty', example: 'HT-TONIC-100,120' },
   supplier_balances: { label: 'What we owe suppliers', columns: 'supplier, amount, invoice_date, due_date, supplier_ref', example: 'Githae Herbal Products,38000,2026-11-15,2026-12-15,GH-552' },

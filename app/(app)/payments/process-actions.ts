@@ -50,7 +50,7 @@ export async function processSale(_: SaleState, f: FormData): Promise<SaleState>
   lines = lines.filter((l) => l.product_id).map((l) => ({ product_id: l.product_id, qty: Number(l.qty) }))
 
   if (!name) return { error: 'Enter the customer’s name.' }
-  if (!isKenyanMobile(phone)) return { error: 'Enter the customer’s phone number, e.g. 0712 345 678.' }
+  if (!isKenyanMobile(phone)) return { error: 'Enter the customer’s phone number, e.g. 07XX XXX XXX.' }
   if (email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return { error: 'That email address does not look right.' }
   if (!lines.length) return { error: 'Add at least one product.' }
   if (lines.some((l) => !(l.qty > 0))) return { error: 'Every product needs a quantity above 0.' }
@@ -135,4 +135,15 @@ export async function processSale(_: SaleState, f: FormData): Promise<SaleState>
   refresh()
   if (!r?.id) return { error: `The sale was saved (${invoiceNo}), but ${r?.error ?? 'the prompt was not sent'}. Use Try again below.`, kind: 'prompt', soId, invoiceId, total: owed }
   return { ok: r.ok, kind: 'prompt', stkId: r.id, soId, invoiceId, total: owed }
+}
+
+// The customer who already has this phone number, to fill in their name and email as it is typed.
+export async function findCustomer(phoneText: string): Promise<{ full_name: string; email: string | null; customer_no: string } | null> {
+  const me = await assertRole('admin', 'lead')
+  if (typeof me === 'string') return null
+  const phone = normalizePhone(phoneText)
+  if (!isKenyanMobile(phone)) return null
+  const { data } = await (await createClient()).from('customers').select('full_name, email, customer_no')
+    .eq('phone', phone).eq('active', true).order('created_at').limit(1).maybeSingle()
+  return data
 }
