@@ -8,6 +8,7 @@ import { friendly } from '@/lib/errors'
 import { readManual } from '@/lib/manual'
 import { sendInvoice, describeSend } from '@/lib/send-invoice'
 import type { ActionState } from '@/lib/types'
+import { productLabels } from '@/lib/sku'
 
 type LineIn = {
   kind: 'product' | 'mix' | 'new_mix'; product_id?: string; custom_mix_id?: string
@@ -25,13 +26,15 @@ export async function createSalesOrder(_: ActionState, f: FormData): Promise<Act
   if (!lines.length) return { error: 'Add at least one line.' }
 
   const m = readManual(f)
+  const supabase = await createClient()
+  const labels = await productLabels(supabase, lines.map((l) => (l.kind === 'product' ? l.product_id : null)))
   const payload = {
     customer_id,
     notes: String(f.get('notes') ?? '').trim() || null,
     order_discount: Number(f.get('order_discount') || 0),
     ...m,
     lines: lines.map((l) => ({
-      ...(l.kind === 'product' && { product_id: l.product_id }),
+      ...(l.kind === 'product' && { product_id: l.product_id, description: labels.get(l.product_id ?? '') ?? '' }),
       ...(l.kind === 'mix' && { custom_mix_id: l.custom_mix_id }),
       ...(l.kind === 'new_mix' && { new_mix: l.new_mix }),
       qty: Number(l.qty),
@@ -40,7 +43,6 @@ export async function createSalesOrder(_: ActionState, f: FormData): Promise<Act
     })),
   }
 
-  const supabase = await createClient()
   const { data, error } = await supabase.rpc('create_sales_order', { p: payload })
   if (error) return { error: friendly(error) }
 
