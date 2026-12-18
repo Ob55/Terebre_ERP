@@ -1,6 +1,8 @@
 import { createAdminClient } from '@/lib/supabase/admin'
 import { sendSms, smsConfigured } from './sms'
 import { sendEmail, emailConfigured } from './email'
+import { isTestAddress } from './test-address'
+export { isTestAddress }
 
 export type Message = {
   channel: 'sms' | 'email'
@@ -57,5 +59,3 @@ export async function notify(msg: Message): Promise<SendResult> {
   }
 }
 
-// Reserved test domains (RFC 2606/6761) and the seed users' terebra.local: mail there can only bounce.
-export const isTestAddress = (to: string) => /@([^@]+\.)?(local|test|example|invalid|localhost)$|@example\.(com|org|net)$/i.test(to.trim())
