@@ -6,7 +6,6 @@ export type NavGroup = { label?: string; items: NavItem[] }
 const STAFF: Role[] = ['admin', 'lead', 'viewer']
 const WRITERS: Role[] = ['admin', 'lead']
 
-// `ready: true` items show in the sidebar as coming in a later milestone.
 export const NAV: NavGroup[] = [
   { items: [{ name: 'Dashboard', href: '/dashboard', icon: 'LayoutDashboard', roles: STAFF, ready: true }] },
   {
@@ -76,20 +75,11 @@ export const NAV: NavGroup[] = [
     ],
   },
   {
-    label: 'Assets',
-    items: [
-      { name: 'Formulas', href: '/formulas', icon: 'FlaskConical', roles: STAFF, ready: true },
-      { name: 'Sourcing', href: '/sourcing', icon: 'Leaf', roles: STAFF, ready: true },
-      { name: 'Courses', href: '/courses', icon: 'BookOpen', roles: STAFF, ready: true },
-      { name: 'Reviews', href: '/reviews', icon: 'Star', roles: STAFF, ready: true },
-    ],
-  },
-  {
     label: 'Knowledge',
     items: [
-      { name: 'Formulas', href: '/formulas', icon: 'BookOpen', roles: ['admin'], ready: true },
+      { name: 'Formulas', href: '/formulas', icon: 'FlaskConical', roles: ['admin'], ready: true },
       { name: 'Sourcing', href: '/sourcing', icon: 'Leaf', roles: STAFF, ready: true },
-      { name: 'Courses', href: '/courses', icon: 'GraduationCap', roles: STAFF, ready: true },
+      { name: 'Courses', href: '/courses', icon: 'BookOpen', roles: STAFF, ready: true },
       { name: 'Reviews', href: '/reviews', icon: 'Star', roles: STAFF, ready: true },
     ],
   },
@@ -99,6 +89,9 @@ export const NAV: NavGroup[] = [
     items: [
       { name: 'Users', href: '/users', icon: 'UserCog', roles: ['admin'], ready: true },
       { name: 'Settings', href: '/settings', icon: 'Settings', roles: ['admin'], ready: true },
+      { name: 'Delivery zones', href: '/settings/delivery-zones', icon: 'MapPin', roles: ['admin'], ready: true },
+      { name: 'Message templates', href: '/settings/messages', icon: 'MessageCircle', roles: ['admin'], ready: true },
+      { name: 'Accounting periods', href: '/settings/periods', icon: 'Calendar', roles: ['admin'], ready: true },
       { name: 'Lab partners', href: '/settings/labs', icon: 'Microscope', roles: ['admin'], ready: true },
       { name: 'Audit log', href: '/audit', icon: 'ScrollText', roles: WRITERS, ready: true },
     ],

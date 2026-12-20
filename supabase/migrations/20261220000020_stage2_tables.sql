@@ -22,7 +22,7 @@ alter table public.customers add column if not exists notes text;
 alter table public.products add column if not exists product_line text check (product_line in ('herbal_teas','extracts','ointments','cashew','flours','supplements','other'));
 alter table public.products add column if not exists cost_price numeric(12,2) default 0;
 alter table public.products add column if not exists gross_margin numeric(5,2) generated always as (
-  case when cost_price > 0 then round(((price - cost_price) / price) * 100, 2) else 0 end
+  case when cost_price > 0 then round(((sell_price - cost_price) / sell_price) * 100, 2) else 0 end
 ) stored;
 alter table public.products add column if not exists sell_online boolean default false;
 alter table public.products add column if not exists min_order_qty numeric(12,3) default 1;
@@ -94,7 +94,7 @@ create table if not exists public.batches (
   production_date date,
   expiry_date date,
   supplier_id uuid references public.suppliers(id),
-  grn_id uuid references public.grn(id),
+  grn_id uuid references public.goods_received(id),
   qty_received numeric(12,3) not null default 0,
   qty_remaining numeric(12,3) not null default 0,
   status text not null default 'active' check (status in ('active','quarantine','expired','recalled','depleted')),
@@ -108,7 +108,7 @@ alter table public.stock_movements add column if not exists batch_no text;
 create table if not exists public.qc_checks (
   id uuid primary key default gen_random_uuid(),
   created_at timestamptz not null default now(),
-  grn_id uuid not null references public.grn(id),
+  grn_id uuid not null references public.goods_received(id),
   grn_line_id uuid,
   product_id uuid references public.products(id),
   batch_id uuid references public.batches(id),
