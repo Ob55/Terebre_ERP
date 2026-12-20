@@ -23,7 +23,7 @@ create table if not exists public.gift_vouchers (
 
 alter table public.gift_vouchers enable row level security;
 do $$ begin
-  if not exists (select 1 from pg_policies where polname = 'staff_vouchers' and tablename = 'gift_vouchers') then
+  if not exists (select 1 from pg_policies where policyname = 'staff_vouchers' and tablename = 'gift_vouchers') then
     create policy "staff_vouchers" on public.gift_vouchers for all to authenticated
       using (public.is_staff());
   end if;
@@ -47,7 +47,7 @@ create table if not exists public.corporate_voucher_orders (
 
 alter table public.corporate_voucher_orders enable row level security;
 do $$ begin
-  if not exists (select 1 from pg_policies where polname = 'staff_corp_vouchers' and tablename = 'corporate_voucher_orders') then
+  if not exists (select 1 from pg_policies where policyname = 'staff_corp_vouchers' and tablename = 'corporate_voucher_orders') then
     create policy "staff_corp_vouchers" on public.corporate_voucher_orders for all to authenticated
       using (public.is_staff());
   end if;
@@ -72,10 +72,10 @@ create table if not exists public.membership_tiers (
 
 alter table public.membership_tiers enable row level security;
 do $$ begin
-  if not exists (select 1 from pg_policies where polname = 'read_tiers' and tablename = 'membership_tiers') then
+  if not exists (select 1 from pg_policies where policyname = 'read_tiers' and tablename = 'membership_tiers') then
     create policy "read_tiers" on public.membership_tiers for select to authenticated using (true);
   end if;
-  if not exists (select 1 from pg_policies where polname = 'admin_tiers' and tablename = 'membership_tiers') then
+  if not exists (select 1 from pg_policies where policyname = 'admin_tiers' and tablename = 'membership_tiers') then
     create policy "admin_tiers" on public.membership_tiers for all to authenticated
       using (public.is_staff()) with check (public.is_staff());
   end if;
@@ -99,7 +99,7 @@ create table if not exists public.memberships (
 
 alter table public.memberships enable row level security;
 do $$ begin
-  if not exists (select 1 from pg_policies where polname = 'staff_memberships' and tablename = 'memberships') then
+  if not exists (select 1 from pg_policies where policyname = 'staff_memberships' and tablename = 'memberships') then
     create policy "staff_memberships" on public.memberships for all to authenticated
       using (public.is_staff());
   end if;
@@ -123,10 +123,10 @@ create table if not exists public.partner_labs (
 
 alter table public.partner_labs enable row level security;
 do $$ begin
-  if not exists (select 1 from pg_policies where polname = 'read_labs' and tablename = 'partner_labs') then
+  if not exists (select 1 from pg_policies where policyname = 'read_labs' and tablename = 'partner_labs') then
     create policy "read_labs" on public.partner_labs for select to authenticated using (true);
   end if;
-  if not exists (select 1 from pg_policies where polname = 'admin_labs' and tablename = 'partner_labs') then
+  if not exists (select 1 from pg_policies where policyname = 'admin_labs' and tablename = 'partner_labs') then
     create policy "admin_labs" on public.partner_labs for all to authenticated
       using (public.is_staff()) with check (public.is_staff());
   end if;
@@ -149,7 +149,7 @@ create table if not exists public.lab_bookings (
 
 alter table public.lab_bookings enable row level security;
 do $$ begin
-  if not exists (select 1 from pg_policies where polname = 'staff_lab_bookings' and tablename = 'lab_bookings') then
+  if not exists (select 1 from pg_policies where policyname = 'staff_lab_bookings' and tablename = 'lab_bookings') then
     create policy "staff_lab_bookings" on public.lab_bookings for all to authenticated
       using (public.is_staff());
   end if;
@@ -166,7 +166,7 @@ create table if not exists public.lesson_progress (
 
 alter table public.lesson_progress enable row level security;
 do $$ begin
-  if not exists (select 1 from pg_policies where polname = 'staff_lesson_progress' and tablename = 'lesson_progress') then
+  if not exists (select 1 from pg_policies where policyname = 'staff_lesson_progress' and tablename = 'lesson_progress') then
     create policy "staff_lesson_progress" on public.lesson_progress for all to authenticated
       using (public.is_staff());
   end if;
