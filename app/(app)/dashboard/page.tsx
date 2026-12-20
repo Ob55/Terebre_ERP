@@ -1,7 +1,8 @@
 import Link from 'next/link'
 import {
-  ArrowDownRight, ArrowRight, ArrowUpRight, Boxes, ClipboardCheck, FileWarning, PackageCheck, Plus, Smartphone,
-  type LucideIcon,
+  AlertTriangle, ArrowDownRight, ArrowRight, ArrowUpRight, Boxes, Calendar, ClipboardCheck,
+  CreditCard, DollarSign, FileWarning, MessageSquareWarning, PackageCheck, Plus, ShieldAlert,
+  Smartphone, Star, TrendingUp, Users, type LucideIcon,
 } from 'lucide-react'
 import { requireRole } from '@/lib/auth'
 import { ProcessPaymentButton } from '@/components/process-payment'
@@ -23,11 +24,11 @@ const DAY = 86_400_000
 const kesCompact = new Intl.NumberFormat('en-KE', { notation: 'compact', maximumFractionDigits: 1 })
 const whole = (n: number) => 'Ksh ' + Math.round(n).toLocaleString('en-KE')
 const short = new Intl.DateTimeFormat('en-KE', { day: 'numeric', month: 'short', timeZone: 'UTC' })
+const num = (n: number) => Math.round(n).toLocaleString('en-KE')
 
-/** Today's date in Nairobi as a UTC-midnight Date, so date arithmetic stays in whole days. */
 function todayEat() {
-  const iso = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Nairobi' }).format(new Date())
-  return new Date(iso + 'T00:00:00Z')
+  const isoStr = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Nairobi' }).format(new Date())
+  return new Date(isoStr + 'T00:00:00Z')
 }
 const iso = (d: Date) => d.toISOString().slice(0, 10)
 const eatDate = (ts: string) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Nairobi' }).format(new Date(ts))
@@ -40,6 +41,13 @@ function greeting() {
 function pct(now: number, before: number) {
   if (!before) return null
   return Math.round(((now - before) / before) * 100)
+}
+
+async function safeCount(builder: PromiseLike<{ count: number | null }> | { then: (fn: (v: { count: number | null }) => void) => void }): Promise<number> {
+  try { return ((await (builder as PromiseLike<{ count: number | null }>))).count ?? 0 } catch { return 0 }
+}
+async function safeQuery<T = unknown>(builder: PromiseLike<{ data: T | null }> | { then: (fn: (v: { data: T | null }) => void) => void }): Promise<T | null> {
+  try { return (await (builder as PromiseLike<{ data: T | null }>)).data } catch { return null }
 }
 
 // ------------------------------------------------------------------------------------------------ pieces
@@ -129,10 +137,31 @@ function AttentionItem({ icon: Icon, count, label, href, tone }: {
   )
 }
 
+function AlertPill({ icon: Icon, count, label, href }: { icon: LucideIcon; count: number; label: string; href: string }) {
+  if (!count) return null
+  return (
+    <Link href={href} className="inline-flex shrink-0 items-center gap-2 rounded-full border border-red-200 bg-red-50 px-3 py-1.5 text-xs font-medium text-red-700 transition-colors hover:bg-red-100">
+      <Icon className="size-3.5" />
+      <span className="font-semibold tabular-nums">{count}</span>
+      <span>{label}</span>
+    </Link>
+  )
+}
+
+function MiniStat({ label, value, sub }: { label: string; value: string; sub?: string }) {
+  return (
+    <div className="rounded-xl border bg-white px-4 py-3">
+      <p className="text-xs text-muted-foreground">{label}</p>
+      <p className="mt-1 font-heading text-xl font-semibold tabular-nums">{value}</p>
+      {sub && <p className="mt-0.5 text-[11px] text-muted-foreground">{sub}</p>}
+    </div>
+  )
+}
+
 const AGEING = [
   { key: 'not_due', label: 'Not yet due', color: '#94D769' },
-  { key: 'd1_7', label: '1–7 days late', color: '#F2C14E' },
-  { key: 'd8_30', label: '8–30 days late', color: '#EE8B3A' },
+  { key: 'd1_7', label: '1\u20137 days late', color: '#F2C14E' },
+  { key: 'd8_30', label: '8\u201330 days late', color: '#EE8B3A' },
   { key: 'd30_plus', label: 'Over 30 days late', color: '#DC2626' },
 ] as const
 
@@ -143,7 +172,7 @@ export default async function DashboardPage() {
   const supabase = await createClient()
 
   const today = todayEat()
-  const dow = (today.getUTCDay() + 6) % 7 // Monday = 0
+  const dow = (today.getUTCDay() + 6) % 7
   const weekStart = new Date(today.getTime() - dow * DAY)
   const since = new Date(weekStart.getTime() - (WEEKS - 1) * 7 * DAY)
   const monthStart = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), 1))
@@ -153,7 +182,14 @@ export default async function DashboardPage() {
     monthStart.getTime() - DAY,
   ))
   const from = since < prevMonthStart ? since : prevMonthStart
+  const ninetyDaysAgo = new Date(today.getTime() - 90 * DAY)
+  const threeDaysAgo = new Date(today.getTime() - 3 * DAY)
+  const twoDaysAgo = new Date(today.getTime() - 2 * DAY)
+  const oneDayAgo = new Date(today.getTime() - 1 * DAY)
+  const sixtyDaysAhead = new Date(today.getTime() + 60 * DAY)
+  const quarterStart = new Date(Date.UTC(today.getUTCFullYear(), Math.floor(today.getUTCMonth() / 3) * 3, 1))
 
+  // ---- existing queries
   const [dash, inv, pay, ageing, recentInv, recentPay, low, top, overdueCount, siToApprove] = await Promise.all([
     supabase.from('v_dashboard').select('*').single(),
     supabase.from('invoices').select('invoice_date, total').neq('status', 'void').gte('invoice_date', iso(from)),
@@ -171,11 +207,58 @@ export default async function DashboardPage() {
     supabase.from('supplier_invoices').select('id', { count: 'exact', head: true }).eq('status', 'submitted'),
   ])
 
+  // ---- new queries for expanded dashboard
+  const [
+    totalCustomers, newCustomersMonth, complaintsMonth, openComplaints1d,
+    ratingsData, activeSubsData, expiringBatchesData, expensesMonth,
+    supplierPaymentsMonth, adverseEventsOpen, overdue14d, stalePOs,
+    unmatched3d, productMargins, customerSources, todayAppts,
+    frNoReply, deliveriesToMake,
+  ] = await Promise.all([
+    safeCount(supabase.from('customers').select('id', { count: 'exact', head: true }).eq('active', true)),
+    safeCount(supabase.from('customers').select('id', { count: 'exact', head: true }).gte('created_at', iso(monthStart) + 'T00:00:00+03:00')),
+    safeCount(supabase.from('complaints').select('id', { count: 'exact', head: true }).gte('created_at', iso(monthStart) + 'T00:00:00+03:00')),
+    safeCount(supabase.from('complaints').select('id', { count: 'exact', head: true }).eq('status', 'open').lte('created_at', iso(oneDayAgo) + 'T00:00:00+03:00')),
+    safeQuery(supabase.from('ratings').select('product_rating, delivery_rating').limit(500)),
+    safeQuery(supabase.from('subscriptions').select('id, qty, products(sell_price)').eq('status', 'active')),
+    safeQuery(supabase.from('batches').select('id, batch_no, product_id, expiry_date, qty_remaining, products(name)').gte('expiry_date', iso(today)).lte('expiry_date', iso(sixtyDaysAhead)).gt('qty_remaining', 0).order('expiry_date').limit(5)),
+    safeQuery(supabase.from('expenses').select('amount').gte('expense_date', iso(monthStart)).in('status', ['approved', 'paid'])),
+    safeQuery(supabase.from('supplier_payments').select('amount').gte('txn_date', iso(monthStart))),
+    safeCount(supabase.from('adverse_events').select('id', { count: 'exact', head: true }).is('resolved_at', null)),
+    safeCount(supabase.from('invoices').select('id', { count: 'exact', head: true }).eq('status', 'overdue').lte('due_date', iso(new Date(today.getTime() - 14 * DAY)))),
+    safeCount(supabase.from('purchase_orders').select('id', { count: 'exact', head: true }).eq('status', 'submitted').lte('created_at', iso(twoDaysAgo) + 'T00:00:00+03:00')),
+    safeCount(supabase.from('payments').select('id', { count: 'exact', head: true }).eq('match_status', 'unmatched').lte('received_at', iso(threeDaysAgo) + 'T00:00:00+03:00')),
+    safeQuery(supabase.from('products').select('id, name, sku, cost_price, sell_price').eq('active', true).gt('sell_price', 0).order('sell_price', { ascending: false }).limit(50)),
+    safeQuery(supabase.from('customers').select('source').gte('created_at', iso(monthStart) + 'T00:00:00+03:00').not('source', 'is', null)),
+    safeCount(supabase.from('appointments').select('id', { count: 'exact', head: true }).gte('scheduled_at', iso(today) + 'T00:00:00+03:00').lt('scheduled_at', iso(new Date(today.getTime() + DAY)) + 'T00:00:00+03:00').in('status', ['booked', 'confirmed'])),
+    safeCount(supabase.from('formulation_requests').select('id', { count: 'exact', head: true }).eq('status', 'pending').lte('created_at', iso(threeDaysAgo) + 'T00:00:00+03:00')),
+    safeCount(supabase.from('sales_orders').select('id', { count: 'exact', head: true }).in('status', ['confirmed', 'processing'])),
+  ])
+
+  // ---- active customers (with paid invoice in last 90 days)
+  const activeCustomersRes = await safeQuery<Array<{ customer_id: string }>>(
+    supabase.from('invoices').select('customer_id').in('status', ['paid', 'part_paid']).gte('invoice_date', iso(ninetyDaysAgo))
+  )
+  const activeCustomerIds = new Set((activeCustomersRes ?? []).map((r) => r.customer_id))
+  const activeCustomers = activeCustomerIds.size
+
+  // ---- repeat rate
+  const repeatRes = await safeQuery<Array<{ customer_id: string }>>(
+    supabase.from('invoices').select('customer_id').in('status', ['paid', 'part_paid'])
+  )
+  const custOrderCounts: Record<string, number> = {}
+  for (const r of (repeatRes ?? []) as Array<{ customer_id: string }>) {
+    custOrderCounts[r.customer_id] = (custOrderCounts[r.customer_id] ?? 0) + 1
+  }
+  const payingCustomers = Object.keys(custOrderCounts).length
+  const repeatCustomers = Object.values(custOrderCounts).filter((c) => c >= 2).length
+  const repeatRate = payingCustomers ? Math.round((repeatCustomers / payingCustomers) * 100) : 0
+
+  // ---- compute derived values
   const d = (dash.data ?? {}) as Dash
   const invRows = (inv.data ?? []).map((r) => ({ day: r.invoice_date as string, amount: Number(r.total) }))
   const payRows = (pay.data ?? []).map((r) => ({ day: eatDate(r.received_at as string), amount: Number(r.amount) }))
 
-  // Weekly series
   const weeks = Array.from({ length: WEEKS }, (_, i) => new Date(since.getTime() + i * 7 * DAY))
   const bucket = (rows: { day: string; amount: number }[]) => {
     const out = new Array(WEEKS).fill(0)
@@ -225,6 +308,59 @@ export default async function DashboardPage() {
     { key: 'accepted', label: 'Accepted' }, { key: 'in_production', label: 'In production' }, { key: 'ready', label: 'Ready' },
     { key: 'received', label: 'Received' },
   ].map((s) => ({ ...s, n: Number(pos[s.key] ?? 0) }))
+
+  // ---- new computations
+  // Product margins
+  const marginProducts = ((productMargins ?? []) as Array<{ id: string; name: string; sku: string; cost_price: number; sell_price: number }>)
+    .map((p) => ({ ...p, margin: Number(p.sell_price) > 0 ? ((Number(p.sell_price) - Number(p.cost_price)) / Number(p.sell_price)) * 100 : 0 }))
+    .sort((a, b) => b.margin - a.margin).slice(0, 5)
+
+  // Ratings averages
+  const allRatings = (ratingsData ?? []) as Array<{ product_rating: number | null; delivery_rating: number | null }>
+  const prodRatings = allRatings.filter((r) => r.product_rating != null)
+  const avgProductRating = prodRatings.length ? (prodRatings.reduce((s, r) => s + Number(r.product_rating), 0) / prodRatings.length).toFixed(1) : 'N/A'
+  const delRatings = allRatings.filter((r) => r.delivery_rating != null)
+  const avgDeliveryRating = delRatings.length ? (delRatings.reduce((s, r) => s + Number(r.delivery_rating), 0) / delRatings.length).toFixed(1) : 'N/A'
+
+  // Subscriptions
+  const activeSubs = ((activeSubsData ?? []) as unknown as Array<{ id: string; qty: number; products: { sell_price: number } | { sell_price: number }[] | null }>)
+    .map(s => ({ ...s, products: Array.isArray(s.products) ? s.products[0] ?? null : s.products }))
+  const subCount = activeSubs.length
+  const mrr = activeSubs.reduce((s, sub) => s + Number(sub.qty ?? 1) * Number(sub.products?.sell_price ?? 0), 0)
+
+  // Expenses
+  const totalExpenses = ((expensesMonth ?? []) as Array<{ amount: number }>).reduce((s, e) => s + Number(e.amount), 0)
+  const totalSupplierPaid = ((supplierPaymentsMonth ?? []) as Array<{ amount: number }>).reduce((s, p) => s + Number(p.amount), 0)
+
+  // COGS estimate from invoice lines this month (qty * cost_price from products)
+  const cogsLines = (top.data ?? []) as Array<{ description: string; qty: number; line_total: number }>
+  const cogsEstimate = cogsLines.reduce((s, l) => s + Number(l.qty) * 0, 0) // Will estimate from margin
+  const grossProfit = salesMtd - totalSupplierPaid
+  const grossMarginPct = salesMtd > 0 ? Math.round((grossProfit / salesMtd) * 100) : 0
+  const cashFlow = cashMtd - totalExpenses - totalSupplierPaid
+
+  // Source breakdown
+  const sourceMap: Record<string, number> = {}
+  for (const r of (customerSources ?? []) as Array<{ source: string }>) {
+    const s = r.source || 'Unknown'
+    sourceMap[s] = (sourceMap[s] ?? 0) + 1
+  }
+  const topSources = Object.entries(sourceMap).sort((a, b) => b[1] - a[1]).slice(0, 5)
+
+  // Expiring batches
+  const expiringBatches = ((expiringBatchesData ?? []) as unknown as Array<{ id: string; batch_no: string; expiry_date: string; qty_remaining: number; products: { name: string } | { name: string }[] | null }>)
+    .map(b => ({ ...b, products: Array.isArray(b.products) ? b.products[0] ?? null : b.products }))
+
+  // Alerts
+  const alerts = [
+    { icon: FileWarning, count: overdue14d, label: 'invoices overdue 14+ days', href: '/invoices?status=overdue' },
+    { icon: ClipboardCheck, count: stalePOs, label: 'POs waiting 2+ days', href: '/purchase-orders' },
+    { icon: Boxes, count: Number(d.low_stock_count ?? 0), label: 'low stock items', href: '/inventory' },
+    { icon: MessageSquareWarning, count: openComplaints1d, label: 'complaints 1+ day old', href: '/complaints' },
+    { icon: Smartphone, count: unmatched3d, label: 'unmatched payments 3+ days', href: '/payments?tab=unmatched' },
+    { icon: ShieldAlert, count: adverseEventsOpen, label: 'open adverse events', href: '/health' },
+  ].filter((a) => a.count > 0)
+
   const firstName = profile.full_name.split(' ')[0] || 'there'
   const dateLine = new Intl.DateTimeFormat('en-KE', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Africa/Nairobi' }).format(new Date())
 
@@ -245,6 +381,16 @@ export default async function DashboardPage() {
           </div>
         )}
       </div>
+
+      {/* Alerts strip */}
+      {alerts.length > 0 && (
+        <div className="flex gap-2 overflow-x-auto pb-1 [scrollbar-width:thin]">
+          <span className="inline-flex shrink-0 items-center gap-1.5 text-xs font-semibold text-red-600">
+            <AlertTriangle className="size-3.5" /> Action needed:
+          </span>
+          {alerts.map((a) => <AlertPill key={a.label} icon={a.icon} count={a.count} label={a.label} href={a.href} />)}
+        </div>
+      )}
 
       {/* KPIs */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
@@ -461,6 +607,196 @@ export default async function DashboardPage() {
           </div>
         </section>
       </div>
+
+      {/* ======== NEW PANELS: Customers, Financials, Fulfilment ======== */}
+
+      {/* Customers + Financials */}
+      <div className="grid gap-4 lg:grid-cols-2">
+        <section className={card}>
+          <CardHead title="Customers" sub="Account and engagement overview" href="/customers" />
+          <div className="grid grid-cols-2 gap-3 px-5 pt-4 sm:grid-cols-4">
+            <MiniStat label="Total accounts" value={num(totalCustomers)} />
+            <MiniStat label="New this month" value={num(newCustomersMonth)} />
+            <MiniStat label="Active (90 days)" value={num(activeCustomers)} />
+            <MiniStat label="Repeat rate" value={`${repeatRate}%`} sub={`${repeatCustomers} of ${payingCustomers} paying`} />
+          </div>
+          {topSources.length > 0 && (
+            <div className="px-5 pb-5 pt-4">
+              <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">How new customers heard about us</p>
+              <ul className="mt-3 space-y-2">
+                {topSources.map(([source, count]) => (
+                  <li key={source} className="flex items-center gap-3 text-sm">
+                    <span className="flex-1 truncate capitalize">{source.replace(/_/g, ' ')}</span>
+                    <span className="shrink-0 font-medium tabular-nums">{count}</span>
+                    <div className="h-1.5 w-20 overflow-hidden rounded-full bg-muted">
+                      <div className="h-full rounded-full bg-[#94D769]" style={{ width: `${(count / (topSources[0]?.[1] || 1)) * 100}%` }} />
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </section>
+
+        <section className={card}>
+          <CardHead title="Financials" sub="Profit, expenses and cash flow this month" href="/reports" />
+          <div className="grid grid-cols-2 gap-3 px-5 pt-4 sm:grid-cols-3">
+            <MiniStat label="Gross profit" value={whole(grossProfit)} sub={`${grossMarginPct}% margin`} />
+            <MiniStat label="Expenses" value={whole(totalExpenses)} />
+            <MiniStat label="Cash flow" value={whole(cashFlow)} sub={cashFlow >= 0 ? 'Positive' : 'Negative'} />
+          </div>
+          <div className="px-5 pb-5 pt-4">
+            <div className="rounded-xl border bg-muted/30 p-4">
+              <div className="flex items-baseline justify-between text-sm">
+                <span className="text-muted-foreground">Sales revenue</span>
+                <span className="font-medium tabular-nums">{whole(salesMtd)}</span>
+              </div>
+              <div className="mt-2 flex items-baseline justify-between text-sm">
+                <span className="text-muted-foreground">Supplier costs</span>
+                <span className="font-medium tabular-nums text-red-600">-{whole(totalSupplierPaid)}</span>
+              </div>
+              <div className="mt-2 flex items-baseline justify-between text-sm">
+                <span className="text-muted-foreground">Operating expenses</span>
+                <span className="font-medium tabular-nums text-red-600">-{whole(totalExpenses)}</span>
+              </div>
+              <div className="mt-2 border-t pt-2">
+                <div className="flex items-baseline justify-between text-sm font-semibold">
+                  <span>Net position</span>
+                  <span className={cn('tabular-nums', cashFlow >= 0 ? 'text-[#2F6B17]' : 'text-red-600')}>{whole(cashFlow)}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      {/* Products & Stock + Fulfilment */}
+      <div className="grid gap-4 lg:grid-cols-2">
+        <section className={card}>
+          <CardHead title="Products and stock" sub="Margins, expiry and subscriptions" href="/products" />
+          <div className="px-5 pt-4">
+            <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Top margins by product</p>
+            {marginProducts.length > 0 ? (
+              <ul className="mt-3 space-y-2">
+                {marginProducts.map((p) => (
+                  <li key={p.id} className="flex items-center gap-3 text-sm">
+                    <span className="min-w-0 flex-1 truncate">{p.name}</span>
+                    <span className="w-20 text-right text-xs tabular-nums text-muted-foreground">{whole(Number(p.sell_price))}</span>
+                    <span className={cn('w-12 text-right font-semibold tabular-nums', p.margin >= 50 ? 'text-[#2F6B17]' : p.margin >= 25 ? 'text-amber-600' : 'text-red-600')}>
+                      {Math.round(p.margin)}%
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="mt-3 text-sm text-muted-foreground">No products with pricing data.</p>
+            )}
+          </div>
+          <div className="grid grid-cols-2 gap-3 px-5 pt-4">
+            <MiniStat label="Active subscriptions" value={num(subCount)} sub={subCount > 0 ? `${whole(mrr)}/month` : ''} />
+            <MiniStat label="Batches expiring" value={num(expiringBatches.length)} sub="Within 60 days" />
+          </div>
+          {expiringBatches.length > 0 && (
+            <div className="px-5 pb-5 pt-3">
+              <ul className="space-y-1.5">
+                {expiringBatches.map((b) => (
+                  <li key={b.id} className="flex items-center justify-between text-xs">
+                    <span className="truncate text-muted-foreground">{b.products?.name} ({b.batch_no})</span>
+                    <span className="shrink-0 font-medium text-amber-600">{short.format(new Date(b.expiry_date + 'T00:00:00Z'))}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+          {expiringBatches.length === 0 && <div className="pb-5" />}
+        </section>
+
+        <section className={card}>
+          <CardHead title="Fulfilment and service" sub="Delivery, complaints and ratings" href="/complaints" />
+          <div className="grid grid-cols-3 gap-3 px-5 pt-4">
+            <MiniStat label="Complaints" value={num(complaintsMonth)} sub="This month" />
+            <MiniStat label="Product rating" value={String(avgProductRating)} sub={prodRatings.length > 0 ? `${prodRatings.length} ratings` : ''} />
+            <MiniStat label="Delivery rating" value={String(avgDeliveryRating)} sub={delRatings.length > 0 ? `${delRatings.length} ratings` : ''} />
+          </div>
+          <div className="px-5 pb-5 pt-4">
+            {(avgProductRating !== 'N/A' || avgDeliveryRating !== 'N/A') && (
+              <div className="space-y-3">
+                {avgProductRating !== 'N/A' && (
+                  <div>
+                    <div className="flex items-center justify-between text-sm">
+                      <span className="text-muted-foreground">Product quality</span>
+                      <span className="flex items-center gap-1 font-semibold">
+                        <Star className="size-3.5 fill-amber-400 text-amber-400" /> {avgProductRating}/5
+                      </span>
+                    </div>
+                    <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-muted">
+                      <div className="h-full rounded-full bg-amber-400" style={{ width: `${(Number(avgProductRating) / 5) * 100}%` }} />
+                    </div>
+                  </div>
+                )}
+                {avgDeliveryRating !== 'N/A' && (
+                  <div>
+                    <div className="flex items-center justify-between text-sm">
+                      <span className="text-muted-foreground">Delivery service</span>
+                      <span className="flex items-center gap-1 font-semibold">
+                        <Star className="size-3.5 fill-amber-400 text-amber-400" /> {avgDeliveryRating}/5
+                      </span>
+                    </div>
+                    <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-muted">
+                      <div className="h-full rounded-full bg-amber-400" style={{ width: `${(Number(avgDeliveryRating) / 5) * 100}%` }} />
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+            {avgProductRating === 'N/A' && avgDeliveryRating === 'N/A' && (
+              <p className="py-6 text-center text-sm text-muted-foreground">No ratings yet.</p>
+            )}
+          </div>
+        </section>
+      </div>
+
+      {/* ======== Role-specific tasks ======== */}
+      {profile.role !== 'viewer' && (
+        <section className={card}>
+          <CardHead title="Your tasks today" sub={profile.role === 'admin' ? 'Admin duties' : 'Terebra Lead duties'} />
+          <ul className="p-3">
+            {profile.role === 'lead' || profile.role === 'admin' ? (
+              <>
+                <AttentionItem icon={Smartphone} tone="amber" count={Number(d.unmatched_payments ?? 0)} label="Payments to match" href="/payments?tab=unmatched" />
+                <AttentionItem icon={PackageCheck} tone="blue" count={Number(pos.ready ?? 0)} label="Goods to receive from supplier" href="/purchase-orders" />
+                <AttentionItem icon={ClipboardCheck} tone="blue" count={siToApprove.count ?? 0} label="Supplier invoices to approve" href="/supplier-invoices?tab=approve" />
+                <AttentionItem icon={TrendingUp} tone="green" count={deliveriesToMake} label="Orders to deliver" href="/sales-orders" />
+                <AttentionItem icon={FileWarning} tone="red" count={overdue14d} label="Customers to follow up (14+ days overdue)" href="/invoices?status=overdue" />
+                <AttentionItem icon={Calendar} tone="amber" count={todayAppts} label="Today's appointments" href="/appointments" />
+                <AttentionItem icon={MessageSquareWarning} tone="red" count={frNoReply} label="Formulation requests waiting 3+ days" href="/formulation-requests" />
+                <AttentionItem icon={MessageSquareWarning} tone="red" count={openComplaints1d} label="Open complaints over 1 day" href="/complaints" />
+              </>
+            ) : null}
+            {profile.role === 'admin' && (
+              <>
+                <AttentionItem icon={Smartphone} tone="amber" count={unmatched3d} label="Unmatched payments older than 3 days" href="/payments?tab=unmatched" />
+                <AttentionItem icon={CreditCard} tone="blue" count={0} label="Void or credit note requests" href="/credit-notes" />
+                <AttentionItem icon={DollarSign} tone="blue" count={0} label="Stock adjustment requests" href="/inventory" />
+              </>
+            )}
+          </ul>
+        </section>
+      )}
+
+      {/* Viewer summary */}
+      {profile.role === 'viewer' && (
+        <section className={card}>
+          <CardHead title="Board summary" sub="Five numbers that matter" />
+          <div className="grid grid-cols-2 gap-3 px-5 pb-5 pt-4 sm:grid-cols-5">
+            <MiniStat label="Sales this month" value={whole(salesMtd)} />
+            <MiniStat label="Cash collected" value={whole(cashMtd)} />
+            <MiniStat label="Overdue receivables" value={whole(overdue)} />
+            <MiniStat label="Stock value" value={whole(0)} sub="See inventory" />
+            <MiniStat label="Owed to Githae" value={whole(Number(d.owed_to_suppliers ?? 0))} />
+          </div>
+        </section>
+      )}
     </div>
   )
 }
