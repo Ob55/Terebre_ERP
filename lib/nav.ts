@@ -36,6 +36,9 @@ export const NAV: NavGroup[] = [
     items: [
       { name: 'Formulation requests', href: '/formulation-requests', icon: 'FlaskRound', roles: STAFF, ready: true },
       { name: 'Appointments', href: '/appointments', icon: 'CalendarCheck', roles: STAFF, ready: true },
+      { name: 'Health profiles', href: '/health', icon: 'HeartPulse', roles: STAFF, ready: true },
+      { name: 'Lessons', href: '/lessons', icon: 'GraduationCap', roles: STAFF, ready: true },
+      { name: 'Challenges', href: '/challenges', icon: 'Trophy', roles: STAFF, ready: true },
     ],
   },
   {
@@ -72,12 +75,31 @@ export const NAV: NavGroup[] = [
       { name: 'Offers', href: '/offers', icon: 'Tag', roles: STAFF, ready: true },
     ],
   },
+  {
+    label: 'Assets',
+    items: [
+      { name: 'Formulas', href: '/formulas', icon: 'FlaskConical', roles: STAFF, ready: true },
+      { name: 'Sourcing', href: '/sourcing', icon: 'Leaf', roles: STAFF, ready: true },
+      { name: 'Courses', href: '/courses', icon: 'BookOpen', roles: STAFF, ready: true },
+      { name: 'Reviews', href: '/reviews', icon: 'Star', roles: STAFF, ready: true },
+    ],
+  },
+  {
+    label: 'Knowledge',
+    items: [
+      { name: 'Formulas', href: '/formulas', icon: 'BookOpen', roles: ['admin'], ready: true },
+      { name: 'Sourcing', href: '/sourcing', icon: 'Leaf', roles: STAFF, ready: true },
+      { name: 'Courses', href: '/courses', icon: 'GraduationCap', roles: STAFF, ready: true },
+      { name: 'Reviews', href: '/reviews', icon: 'Star', roles: STAFF, ready: true },
+    ],
+  },
   { label: 'Oversight', items: [{ name: 'Reports', href: '/reports', icon: 'BarChart3', roles: STAFF, ready: true }] },
   {
     label: 'Admin',
     items: [
       { name: 'Users', href: '/users', icon: 'UserCog', roles: ['admin'], ready: true },
       { name: 'Settings', href: '/settings', icon: 'Settings', roles: ['admin'], ready: true },
+      { name: 'Lab partners', href: '/settings/labs', icon: 'Microscope', roles: ['admin'], ready: true },
       { name: 'Audit log', href: '/audit', icon: 'ScrollText', roles: WRITERS, ready: true },
     ],
   },
