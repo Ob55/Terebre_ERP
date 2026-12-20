@@ -27,6 +27,7 @@ export default async function SupplierPage(props: PageProps<'/suppliers/[id]'>) 
   return (
     <div className="space-y-6">
       <PageHeader title={s.name} description={[s.contact_person, s.email].filter(Boolean).join(' · ')}>
+        <a href={`/api/suppliers/${s.id}/statement`} target="_blank" rel="noopener" className={buttonVariants({ variant: 'outline' })}>Statement PDF</a>
         {canWrite && <Link href={`/purchase-orders/new?supplier=${s.id}`} className={buttonVariants()}><Plus /> New PO</Link>}
       </PageHeader>
       <div className="grid gap-4 sm:grid-cols-3">

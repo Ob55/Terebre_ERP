@@ -6,8 +6,8 @@ import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import {
   Banknote, BarChart3, Bell, Bike, BookOpen, Calendar, CalendarCheck, CalendarClock,
-  ChevronDown, ClipboardList, CreditCard, Factory, FileCheck, FileInput, FileText,
-  FlaskConical, FlaskRound, GraduationCap, HandCoins, HeartPulse, LayoutDashboard,
+  ChevronDown, ClipboardList, CreditCard, Crown, Factory, FileCheck, FileInput, FileText,
+  FlaskConical, FlaskRound, Gift, GraduationCap, HandCoins, HeartPulse, LayoutDashboard,
   Layers, Leaf, MapPin, Megaphone, MessageCircle, MessageSquareWarning, Microscope,
   Package, PackageCheck, Receipt, ReceiptText, RefreshCcw, ScrollText, Settings,
   Share2, ShoppingCart, Star, Tag, Target, TrendingUp, Trophy, Truck, UserCheck,
@@ -20,8 +20,8 @@ import logo from '@/public/brand/logo.png'
 
 const ICONS: Record<string, LucideIcon> = {
   Banknote, BarChart3, Bell, Bike, BookOpen, Calendar, CalendarCheck, CalendarClock,
-  ChevronDown, ClipboardList, CreditCard, Factory, FileCheck, FileInput, FileText,
-  FlaskConical, FlaskRound, GraduationCap, HandCoins, HeartPulse, LayoutDashboard,
+  ChevronDown, ClipboardList, CreditCard, Crown, Factory, FileCheck, FileInput, FileText,
+  FlaskConical, FlaskRound, Gift, GraduationCap, HandCoins, HeartPulse, LayoutDashboard,
   Layers, Leaf, MapPin, Megaphone, MessageCircle, MessageSquareWarning, Microscope,
   Package, PackageCheck, Receipt, ReceiptText, RefreshCcw, ScrollText, Settings,
   Share2, ShoppingCart, Star, Tag, Target, TrendingUp, Trophy, Truck, UserCheck,

@@ -43,6 +43,7 @@ export const NAV: NavGroup[] = [
       { name: 'Lessons', href: '/lessons', icon: 'GraduationCap', roles: STAFF, ready: true },
       { name: 'Challenges', href: '/challenges', icon: 'Trophy', roles: STAFF, ready: true },
       { name: 'Food lists', href: '/health/food-lists', icon: 'Leaf', roles: [...STAFF, 'care'], ready: true },
+      { name: 'Lab bookings', href: '/lab-bookings', icon: 'Microscope', roles: [...WRITERS, 'care'], ready: true },
     ],
   },
   {
@@ -80,6 +81,8 @@ export const NAV: NavGroup[] = [
       { name: 'Agents', href: '/agents', icon: 'UserCheck', roles: STAFF, ready: true },
       { name: 'Referrals', href: '/referrals', icon: 'Share2', roles: STAFF, ready: true },
       { name: 'Subscriptions', href: '/subscriptions', icon: 'RefreshCcw', roles: STAFF, ready: true },
+      { name: 'Gift vouchers', href: '/vouchers', icon: 'Gift', roles: FINANCE, ready: true },
+      { name: 'Memberships', href: '/memberships', icon: 'Crown', roles: [...WRITERS, 'care'], ready: true },
       { name: 'Offers', href: '/offers', icon: 'Tag', roles: STAFF, ready: true },
       { name: 'Campaigns', href: '/campaigns', icon: 'Megaphone', roles: WRITERS, ready: true },
     ],
