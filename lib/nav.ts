@@ -13,9 +13,12 @@ export const NAV: NavGroup[] = [
     label: 'Sell',
     items: [
       { name: 'Customers', href: '/customers', icon: 'Users', roles: STAFF, ready: true },
+      { name: 'Quotations', href: '/quotations', icon: 'FileCheck', roles: STAFF, ready: true },
       { name: 'Sales orders', href: '/sales-orders', icon: 'ShoppingCart', roles: STAFF, ready: true },
       { name: 'Invoices', href: '/invoices', icon: 'FileText', roles: STAFF, ready: true },
+      { name: 'Delivery notes', href: '/delivery-notes', icon: 'Truck', roles: STAFF, ready: true },
       { name: 'Payments', href: '/payments', icon: 'Wallet', roles: STAFF, ready: true },
+      { name: 'Receipts', href: '/receipts', icon: 'ReceiptText', roles: STAFF, ready: true },
       { name: 'Credit notes', href: '/credit-notes', icon: 'Receipt', roles: STAFF, ready: true },
     ],
   },

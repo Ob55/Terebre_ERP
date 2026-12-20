@@ -4,6 +4,7 @@ import { Bell, LogOut } from 'lucide-react'
 import { ROLE_LABEL, type Profile } from '@/lib/types'
 import type { NavGroup } from '@/lib/nav'
 import { MobileNav } from '@/components/layout/mobile-nav'
+import { GlobalSearch } from '@/components/layout/global-search'
 import mark from '@/public/brand/mark.png'
 
 export function initials(name: string) {
@@ -19,6 +20,7 @@ export function Header({ profile, unread, groups }: { profile: Profile; unread: 
       <Link href="/dashboard" className="md:hidden" aria-label="Dashboard">
         <Image src={mark} alt="" className="size-7" />
       </Link>
+      <GlobalSearch />
       <div className="flex-1" />
       <Link
         href="/notifications"

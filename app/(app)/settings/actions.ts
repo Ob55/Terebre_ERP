@@ -34,35 +34,61 @@ export async function saveSettings(_: ActionState, f: FormData): Promise<ActionS
 
   const supabase = await createClient()
 
-  // Logo: upload a new one, keep the current one, or remove it.
-  let logo: { logo_url?: string | null } = {}
-  const file = f.get('logo')
-  if (file instanceof File && file.size > 0) {
-    if (!['image/png', 'image/jpeg'].includes(file.type)) return { error: 'The logo must be a PNG or JPG image.' }
-    if (file.size > 1024 * 1024) return { error: 'The logo must be under 1 MB.' }
-    const path = `logo-${Date.now()}.${file.type === 'image/png' ? 'png' : 'jpg'}`
-    const { error: upErr } = await supabase.storage.from('branding').upload(path, file, { contentType: file.type })
-    if (upErr) return { error: `Logo upload failed: ${upErr.message}` }
-    logo = { logo_url: supabase.storage.from('branding').getPublicUrl(path).data.publicUrl }
-  } else if (f.get('remove_logo') === 'on') {
-    logo = { logo_url: null }
+  const quoteValidity = Number(f.get('quote_validity_days') || 14)
+  if (!Number.isInteger(quoteValidity) || quoteValidity < 1) return { error: 'Quote validity must be at least 1 day.' }
+
+  async function uploadImage(fieldName: string, removeField: string, folder: string, currentUrl: string | null) {
+    const file = f.get(fieldName)
+    if (file instanceof File && file.size > 0) {
+      if (!['image/png', 'image/jpeg'].includes(file.type)) return { error: `${fieldName} must be PNG or JPG.` as const }
+      if (file.size > 1024 * 1024) return { error: `${fieldName} must be under 1 MB.` as const }
+      const path = `${fieldName}-${Date.now()}.${file.type === 'image/png' ? 'png' : 'jpg'}`
+      const { error: upErr } = await supabase.storage.from(folder).upload(path, file, { contentType: file.type })
+      if (upErr) return { error: `Upload failed: ${upErr.message}` as const }
+      return { url: supabase.storage.from(folder).getPublicUrl(path).data.publicUrl }
+    }
+    if (f.get(removeField) === 'on') return { url: null }
+    return { url: currentUrl }
   }
 
-  const { error } = await supabase.from('settings').update({
-    ...logo,
+  const logoResult = await uploadImage('logo', 'remove_logo', 'branding', null)
+  if ('error' in logoResult) return { error: logoResult.error }
+  const sigResult = await uploadImage('signature', 'remove_signature', 'branding', null)
+  if ('error' in sigResult) return { error: sigResult.error }
+  const stampResult = await uploadImage('stamp', 'remove_stamp', 'branding', null)
+  if ('error' in stampResult) return { error: stampResult.error }
+
+  const updates: Record<string, unknown> = {
     company_name: text(f, 'company_name') ?? 'Terebra Agri Services Limited',
-    address: text(f, 'address'),
+    postal_address: text(f, 'postal_address'),
+    physical_address: text(f, 'physical_address'),
     phone: text(f, 'phone'),
     email: text(f, 'email'),
+    website: text(f, 'website'),
+    company_reg: text(f, 'company_reg'),
     kra_pin: text(f, 'kra_pin'),
+    tax_status_line: text(f, 'tax_status_line'),
     paybill_no: paybill,
+    mpesa_account_no: text(f, 'mpesa_account_no'),
+    bank_name: text(f, 'bank_name'),
+    bank_branch: text(f, 'bank_branch'),
+    account_name: text(f, 'account_name'),
+    account_number: text(f, 'account_number'),
+    swift_code: text(f, 'swift_code'),
     customer_terms_days: customerTerms,
     supplier_terms_days: supplierTerms,
+    quote_validity_days: quoteValidity,
     reminder_days: reminderDays,
     default_supplier_id: text(f, 'default_supplier_id'),
     invoice_footer: text(f, 'invoice_footer'),
     vat_registered: f.get('vat_registered') === 'on',
-  }).eq('id', 1)
+    address: text(f, 'postal_address') ?? text(f, 'address'),
+  }
+  if (logoResult.url !== undefined) updates.logo_url = logoResult.url
+  if (sigResult.url !== undefined) updates.signature_url = sigResult.url
+  if (stampResult.url !== undefined) updates.stamp_url = stampResult.url
+
+  const { error } = await supabase.from('settings').update(updates).eq('id', 1)
   if (error) return { error: error.message }
 
   for (const [kind, prefix] of prefixes) {

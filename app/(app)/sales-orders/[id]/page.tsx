@@ -8,6 +8,7 @@ import { StatusBadge } from '@/components/status-badge'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { DeliverButton } from './deliver-button'
+import { CreateDnButton } from './create-dn-button'
 import { ReasonForm } from '@/components/reason-form'
 import { cancelOrder } from '../actions'
 
@@ -15,20 +16,29 @@ export default async function SalesOrderPage(props: PageProps<'/sales-orders/[id
   const me = await requireRole('admin', 'lead', 'viewer')
   const { id } = await props.params
   const supabase = await createClient()
-  const [{ data: so }, { data: lines }, { data: invRow }] = await Promise.all([
+  const [{ data: so }, { data: lines }, { data: invRow }, { data: dns }, { data: qtRow }] = await Promise.all([
     supabase.from('sales_orders').select('*, customers(id, full_name, customer_no)').eq('id', id).maybeSingle(),
     supabase.from('so_lines').select('id, description, qty, unit_price, discount, line_total, product_id, custom_mix_id').eq('so_id', id).order('created_at'),
     supabase.from('invoices').select('id, invoice_no, status, total, amount_paid, credited, due_date').eq('so_id', id).maybeSingle(),
+    supabase.from('delivery_notes').select('id, dn_no, delivery_date, status').eq('so_id', id).order('created_at', { ascending: false }),
+    supabase.from('quotations').select('id, quote_no').eq('so_id', id).maybeSingle(),
   ])
   if (!so) notFound()
   const inv = invRow && {
     ...invRow,
     balance: invRow.status === 'void' ? 0 : Number(invRow.total) - Number(invRow.amount_paid) - Number(invRow.credited),
   }
-  const { data: poLines } = await supabase.from('po_lines')
-    .select('so_line_id, purchase_orders(id, po_no, status)').in('so_line_id', (lines ?? []).map((l) => l.id))
+  const lineIds = (lines ?? []).map((l) => l.id)
+  const [{ data: poLines }, { data: dnLines }] = await Promise.all([
+    supabase.from('po_lines').select('so_line_id, purchase_orders(id, po_no, status)').in('so_line_id', lineIds),
+    supabase.from('dn_lines').select('so_line_id, delivered').in('so_line_id', lineIds),
+  ])
   const c = so.customers as unknown as { id: string; full_name: string; customer_no: string }
   const poFor = new Map((poLines ?? []).map((p) => [p.so_line_id, p.purchase_orders as unknown as { id: string; po_no: string; status: string }]))
+  const deliveredFor = new Map<string, number>()
+  for (const dl of dnLines ?? []) {
+    deliveredFor.set(dl.so_line_id, (deliveredFor.get(dl.so_line_id) ?? 0) + Number(dl.delivered))
+  }
 
   return (
     <div className="max-w-5xl space-y-6">
@@ -36,7 +46,7 @@ export default async function SalesOrderPage(props: PageProps<'/sales-orders/[id
         <StatusBadge status={so.status} />
       </PageHeader>
 
-      <div className="grid gap-4 md:grid-cols-3">
+      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
         <Card><CardContent className="pt-5 text-sm space-y-1">
           <p className="text-muted-foreground">Customer</p>
           <Link href={`/customers/${c.id}`} className="font-medium hover:underline">{c.full_name}</Link>
@@ -48,6 +58,10 @@ export default async function SalesOrderPage(props: PageProps<'/sales-orders/[id
             <Link href={`/invoices/${inv.id}`} className="font-medium hover:underline">{inv.invoice_no}</Link>
             <div className="flex items-center gap-2"><StatusBadge status={inv.status} /><span className="tabular-nums">{money(inv.balance)} due {date(inv.due_date)}</span></div>
           </>) : <p>—</p>}
+        </CardContent></Card>
+        <Card><CardContent className="pt-5 text-sm space-y-1">
+          <p className="text-muted-foreground">Source</p>
+          {qtRow ? <Link href={`/quotations/${qtRow.id}`} className="hover:underline">From {qtRow.quote_no}</Link> : <p>Direct order</p>}
         </CardContent></Card>
         <Card><CardContent className="pt-5 text-sm space-y-2">
           <p className="text-muted-foreground">Delivery</p>
@@ -90,6 +104,32 @@ export default async function SalesOrderPage(props: PageProps<'/sales-orders/[id
           {so.is_manual && <p className="mt-2 text-xs text-muted-foreground">Manual entry: {so.manual_reason}</p>}
         </CardContent>
       </Card>
+
+      {(dns ?? []).length > 0 && (
+        <Card>
+          <CardHeader><CardTitle>Delivery notes</CardTitle></CardHeader>
+          <CardContent>
+            <Table>
+              <TableHeader><TableRow><TableHead>DN</TableHead><TableHead>Date</TableHead><TableHead>Status</TableHead></TableRow></TableHeader>
+              <TableBody>
+                {(dns ?? []).map((d) => (
+                  <TableRow key={d.id}>
+                    <TableCell><Link href={`/delivery-notes/${d.id}`} className="hover:underline">{d.dn_no}</Link></TableCell>
+                    <TableCell>{date(d.delivery_date)}</TableCell>
+                    <TableCell><StatusBadge status={d.status} /></TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </CardContent>
+        </Card>
+      )}
+
+      {(so.status === 'open' || so.status === 'part_delivered') && me.role !== 'viewer' && (
+        <CreateDnButton soId={so.id} soLines={(lines ?? []).map((l) => ({
+          id: l.id, description: l.description, qty: Number(l.qty), delivered: deliveredFor.get(l.id) ?? 0,
+        }))} />
+      )}
     </div>
   )
 }

@@ -1,27 +1,36 @@
 import { StyleSheet } from '@react-pdf/renderer'
+import './fonts'
 
 export const GREEN = '#94D769'
 export const INK = '#0B0B0B'
 export const MUTED = '#6B7280'
 
+const BODY = 'Body'
+const HEADING = 'Heading'
+
 export const s = StyleSheet.create({
-  page: { padding: 40, fontSize: 9.5, fontFamily: 'Helvetica', color: INK },
+  page: { padding: 40, fontSize: 9.5, fontFamily: BODY, color: INK },
   header: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 24 },
   brandRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  logo: { width: 26, height: 26, borderRadius: 5, backgroundColor: GREEN, color: INK, fontFamily: 'Helvetica-Bold', fontSize: 15, textAlign: 'center', paddingTop: 5 },
-  company: { fontSize: 13, fontFamily: 'Helvetica-Bold' },
+  logo: { width: 26, height: 26, borderRadius: 5, backgroundColor: GREEN, color: INK, fontFamily: HEADING, fontWeight: 700, fontSize: 15, textAlign: 'center', paddingTop: 5 },
+  company: { fontSize: 13, fontFamily: HEADING, fontWeight: 700 },
   muted: { color: MUTED },
-  title: { fontSize: 20, fontFamily: 'Helvetica-Bold', textAlign: 'right' },
-  bold: { fontFamily: 'Helvetica-Bold' },
+  title: { fontSize: 20, fontFamily: HEADING, fontWeight: 700, textAlign: 'right' },
+  bold: { fontFamily: BODY, fontWeight: 700 },
+  headingBold: { fontFamily: HEADING, fontWeight: 700 },
   row: { flexDirection: 'row' },
   between: { flexDirection: 'row', justifyContent: 'space-between' },
-  label: { color: MUTED, fontSize: 8, textTransform: 'uppercase', letterSpacing: 0.5, marginBottom: 2 },
-  th: { flexDirection: 'row', backgroundColor: INK, color: 'white', paddingVertical: 5, paddingHorizontal: 6, fontFamily: 'Helvetica-Bold', fontSize: 8.5 },
+  label: { color: MUTED, fontSize: 8, fontFamily: HEADING, textTransform: 'uppercase', letterSpacing: 0.5, marginBottom: 2 },
+  th: { flexDirection: 'row', backgroundColor: INK, color: 'white', paddingVertical: 5, paddingHorizontal: 6, fontFamily: HEADING, fontWeight: 700, fontSize: 8.5 },
   tr: { flexDirection: 'row', borderBottomWidth: 0.5, borderBottomColor: '#E5E7EB', paddingVertical: 5, paddingHorizontal: 6 },
   right: { textAlign: 'right' },
   payBox: { borderWidth: 1.5, borderColor: GREEN, borderRadius: 6, padding: 10, marginTop: 16, backgroundColor: '#F3FBEF' },
   footer: { position: 'absolute', bottom: 28, left: 40, right: 40, fontSize: 8, color: MUTED, textAlign: 'center' },
-  stamp: { position: 'absolute', top: 300, left: 150, fontSize: 64, color: '#DC2626', opacity: 0.18, transform: 'rotate(-25deg)', fontFamily: 'Helvetica-Bold' },
+  stamp: { position: 'absolute', top: 300, left: 150, fontSize: 64, color: '#DC2626', opacity: 0.18, transform: 'rotate(-25deg)', fontFamily: HEADING, fontWeight: 700 },
+  signatureBlock: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 30, gap: 24 },
+  signatureCol: { flex: 1 },
+  signatureLine: { borderTopWidth: 0.5, borderTopColor: INK, marginTop: 30, paddingTop: 4 },
+  taxLine: { fontSize: 8, color: MUTED, marginTop: 10 },
 })
 
 export const kes = (n: number | string) =>
