@@ -10,14 +10,20 @@ const HREF: Record<string, string> = {
   customer: '/customers/', quotation: '/quotations/', sales_order: '/sales-orders/',
   invoice: '/invoices/', delivery_note: '/delivery-notes/', receipt: '/receipts/',
   payment: '/payments/', purchase_order: '/purchase-orders/', supplier_invoice: '/supplier-invoices/',
-  credit_note: '/credit-notes/',
+  credit_note: '/credit-notes/', formulation_request: '/formulation-requests/',
+  appointment: '/appointments/', complaint: '/complaints/', agent: '/agents/',
+  expense: '/expenses/', product: '/products/', supplier: '/suppliers/',
+  formula: '/formulas/', course: '/courses/', batch: '/batches/',
 }
 
 const KIND_LABEL: Record<string, string> = {
   customer: 'Customer', quotation: 'Quote', sales_order: 'Order',
   invoice: 'Invoice', delivery_note: 'DN', receipt: 'Receipt',
   payment: 'Payment', purchase_order: 'PO', supplier_invoice: 'Supp. inv.',
-  credit_note: 'Credit note',
+  credit_note: 'Credit note', formulation_request: 'Form. req.',
+  appointment: 'Appt', complaint: 'Complaint', agent: 'Agent',
+  expense: 'Expense', product: 'Product', supplier: 'Supplier',
+  formula: 'Formula', course: 'Course', batch: 'Batch',
 }
 
 export function GlobalSearch() {

@@ -28,6 +28,14 @@ export const NAV: NavGroup[] = [
       { name: 'Products', href: '/products', icon: 'Package', roles: STAFF, ready: true },
       { name: 'Custom mixes', href: '/custom-mixes', icon: 'FlaskConical', roles: STAFF, ready: true },
       { name: 'Inventory', href: '/inventory', icon: 'Warehouse', roles: STAFF, ready: true },
+      { name: 'Batches', href: '/batches', icon: 'Layers', roles: STAFF, ready: true },
+    ],
+  },
+  {
+    label: 'Health',
+    items: [
+      { name: 'Formulation requests', href: '/formulation-requests', icon: 'FlaskRound', roles: STAFF, ready: true },
+      { name: 'Appointments', href: '/appointments', icon: 'CalendarCheck', roles: STAFF, ready: true },
     ],
   },
   {
@@ -37,6 +45,15 @@ export const NAV: NavGroup[] = [
       { name: 'Purchase orders', href: '/purchase-orders', icon: 'ClipboardList', roles: STAFF, ready: true },
       { name: 'Goods received', href: '/grn', icon: 'PackageCheck', roles: STAFF, ready: true },
       { name: 'Supplier invoices', href: '/supplier-invoices', icon: 'FileInput', roles: STAFF, ready: true },
+      { name: 'Forecasts', href: '/forecasts', icon: 'TrendingUp', roles: STAFF, ready: true },
+    ],
+  },
+  {
+    label: 'Finance',
+    items: [
+      { name: 'Expenses', href: '/expenses', icon: 'CreditCard', roles: STAFF, ready: true },
+      { name: 'Advances', href: '/advances', icon: 'HandCoins', roles: STAFF, ready: true },
+      { name: 'Payroll', href: '/payroll', icon: 'Banknote', roles: ['admin'], ready: true },
     ],
   },
   { label: 'Oversight', items: [{ name: 'Reports', href: '/reports', icon: 'BarChart3', roles: STAFF, ready: true }] },
