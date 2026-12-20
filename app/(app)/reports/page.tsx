@@ -12,6 +12,7 @@ import { cn } from '@/lib/utils'
 
 const TABS = [
   ['receivables', 'Receivables ageing'], ['payables', 'Payables ageing'], ['sales', 'Sales by product'], ['collections', 'Collections'],
+  ['expenses', 'Expenses'], ['pl', 'P&L'],
 ] as const
 type Tab = (typeof TABS)[number][0]
 
@@ -58,8 +59,8 @@ export default async function ReportsPage(props: PageProps<'/reports'>) {
       <DataTable filename={`sales-by-product-${from}-${to}`} searchPlaceholder="Search item" rows={rows} empty="No sales in this period." columns={[
         { key: 'item', header: 'Item' }, { key: 'kind', header: 'Type' }, { key: 'lines', header: 'Order lines', kind: 'number' },
         { key: 'qty', header: 'Units', kind: 'number' }, { key: 'value', header: 'Value', kind: 'money' },
-      ]} /></>
-  } else {
+      ]} /></>;
+  } else if (tab === 'collections') {
     const { data } = await supabase.from('payments').select('received_at, amount, source, method, match_status').neq('match_status', 'void')
       .gte('received_at', `${from}T00:00:00+03:00`).lte('received_at', `${to}T23:59:59+03:00`).limit(20000)
     const day = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Nairobi' })
@@ -79,6 +80,50 @@ export default async function ReportsPage(props: PageProps<'/reports'>) {
       <DataTable filename={`collections-${from}-${to}`} rows={rows} empty="No payments in this period." columns={[
         { key: 'date', header: 'Day', kind: 'date' }, { key: 'count', header: 'Payments', kind: 'number' }, { key: 'auto', header: 'M-Pesa auto', kind: 'money' },
         { key: 'manual', header: 'Manual', kind: 'money' }, { key: 'unmatched', header: 'Unmatched', kind: 'money' }, { key: 'total', header: 'Total', kind: 'money' },
+      ]} /></>
+  } else if (tab === 'expenses') {
+    const { data } = await supabase.from('expenses')
+      .select('amount, expense_date, description, status, expense_categories(name, group)')
+      .gte('expense_date', from).lte('expense_date', to).in('status', ['approved', 'paid']).limit(20000)
+    const agg = new Map<string, { category: string; group: string; count: number; total: number }>()
+    for (const e of data ?? []) {
+      const cat = (e.expense_categories as unknown as { name: string; group: string } | null)
+      const key = cat?.name ?? 'Uncategorised'
+      const a = agg.get(key) ?? { category: key, group: cat?.group ?? 'Other', count: 0, total: 0 }
+      a.count += 1; a.total += Number(e.amount); agg.set(key, a)
+    }
+    const rows: Row[] = [...agg.values()].sort((a, b) => b.total - a.total).map((a) => ({ id: a.category, ...a }))
+    body = <><RangeForm tab={tab} from={from} to={to} />
+      <Totals rows={rows} keys={[['count', 'Expense items'], ['total', 'Total spent']]} />
+      <DataTable filename={`expenses-${from}-${to}`} searchPlaceholder="Search category" rows={rows} empty="No expenses in this period." columns={[
+        { key: 'category', header: 'Category' }, { key: 'group', header: 'Group' }, { key: 'count', header: 'Items', kind: 'number' },
+        { key: 'total', header: 'Total', kind: 'money' },
+      ]} /></>
+  } else {
+    const monthStart = from; const monthEnd = to
+    const [{ data: invLines }, { data: exps }, { data: cogsData }] = await Promise.all([
+      supabase.from('invoice_lines').select('line_total, invoices!inner(invoice_date, status)')
+        .gte('invoices.invoice_date', monthStart).lte('invoices.invoice_date', monthEnd).neq('invoices.status', 'void'),
+      supabase.from('expenses').select('amount, expense_categories(name)')
+        .gte('expense_date', monthStart).lte('expense_date', monthEnd).in('status', ['approved', 'paid']),
+      supabase.from('goods_received').select('total_cost, received_date').eq('status', 'accepted')
+        .gte('received_date', monthStart).lte('received_date', monthEnd),
+    ])
+    const revenue = (invLines ?? []).reduce((s, l) => s + Number(l.line_total), 0)
+    const cogs = (cogsData ?? []).reduce((s, g) => s + Number(g.total_cost ?? 0), 0)
+    const totalExp = (exps ?? []).reduce((s, e) => s + Number(e.amount), 0)
+    const gross = revenue - cogs; const net = gross - totalExp
+    const rows: Row[] = [
+      { id: '1', line: 'Revenue', amount: revenue },
+      { id: '2', line: 'Cost of goods', amount: -cogs },
+      { id: '3', line: 'Gross profit', amount: gross },
+      { id: '4', line: 'Operating expenses', amount: -totalExp },
+      { id: '5', line: 'Net profit', amount: net },
+    ]
+    body = <><RangeForm tab={tab} from={from} to={to} />
+      <Totals rows={[{ id: '1', revenue, cogs, net }]} keys={[['revenue', 'Revenue'], ['cogs', 'COGS'], ['net', 'Net profit']]} />
+      <DataTable filename={`pl-${from}-${to}`} rows={rows} empty="No data." columns={[
+        { key: 'line', header: 'Line item' }, { key: 'amount', header: 'Amount', kind: 'money' },
       ]} /></>
   }
 

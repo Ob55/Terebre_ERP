@@ -9,6 +9,8 @@ import { StatusBadge } from '@/components/status-badge'
 import { MeasurementForm } from './measurement-form'
 import { CheckinForm } from './checkin-form'
 import { CareNoteForm } from './care-note-form'
+import { WellnessCard } from './wellness-card'
+import { ActionPlanCard } from './action-plan-card'
 
 export default async function HealthProfilePage({ params }: { params: Promise<{ customerId: string }> }) {
   const { customerId } = await params
@@ -16,7 +18,7 @@ export default async function HealthProfilePage({ params }: { params: Promise<{ 
   const canEdit = me.role !== 'viewer'
   const supabase = await createClient()
 
-  const [{ data: customer }, { data: profile }, { data: measurements }, { data: checkins }, { data: labResults }, { data: careNotes }, { data: adverseEvents }] = await Promise.all([
+  const [{ data: customer }, { data: profile }, { data: measurements }, { data: checkins }, { data: labResults }, { data: careNotes }, { data: adverseEvents }, { data: actionPlans }, { data: wellnessScores }] = await Promise.all([
     supabase.from('customers').select('id, full_name, phone').eq('id', customerId).single(),
     supabase.from('health_profiles').select('*').eq('customer_id', customerId).maybeSingle(),
     supabase.from('health_measurements').select('*').eq('customer_id', customerId).order('measured_at', { ascending: false }).limit(20),
@@ -24,6 +26,8 @@ export default async function HealthProfilePage({ params }: { params: Promise<{ 
     supabase.from('lab_results').select('*').eq('customer_id', customerId).order('tested_at', { ascending: false }).limit(10),
     supabase.from('care_notes').select('*, profiles(full_name)').eq('customer_id', customerId).order('created_at', { ascending: false }).limit(20),
     supabase.from('adverse_events').select('*, products(name)').eq('customer_id', customerId).order('created_at', { ascending: false }),
+    supabase.from('action_plans').select('*').eq('customer_id', customerId).order('created_at', { ascending: false }).limit(10),
+    supabase.from('wellness_scores').select('*').eq('customer_id', customerId).order('assessed_at', { ascending: false }).limit(10),
   ])
 
   if (!customer) notFound()
@@ -61,6 +65,15 @@ export default async function HealthProfilePage({ params }: { params: Promise<{ 
           <p className="text-sm text-muted-foreground">No health profile yet. Create one to start tracking.</p>
         </div>
       )}
+
+      <div className="grid gap-6 lg:grid-cols-2">
+        <WellnessCard customerId={customerId} currentScore={profile?.wellness_score ?? null} canEdit={canEdit} />
+        <ActionPlanCard customerId={customerId} plans={(actionPlans ?? []).map(p => ({
+          id: p.id, title: p.title, goals: (p.goals ?? []) as string[],
+          diet_guidance: p.diet_guidance, exercise: p.exercise,
+          review_date: p.review_date, status: p.status,
+        }))} canEdit={canEdit} />
+      </div>
 
       <div className="grid gap-6 lg:grid-cols-2">
         {/* Recent measurements */}

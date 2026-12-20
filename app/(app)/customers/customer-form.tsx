@@ -14,6 +14,8 @@ export type Customer = {
   id: string; customer_no: string; full_name: string; phone: string; email: string | null
   location: string | null; type: string; notes: string | null; active: boolean
   source?: string | null; date_of_birth?: string | null; gender?: string | null
+  county?: string | null; town?: string | null; contact_channel?: string | null
+  introducer_type?: string | null; introducer_name?: string | null; introducer_phone?: string | null
 }
 
 export function CustomerForm({ customer, canEdit = true, returnTo }: {
@@ -69,7 +71,34 @@ export function CustomerForm({ customer, canEdit = true, returnTo }: {
             <option value="prefer_not_to_say">Prefer not to say</option>
           </select>
         </div>
+        <div className="space-y-1.5"><Label htmlFor="county">County</Label><Input id="county" name="county" defaultValue={c?.county ?? ''} placeholder="e.g. Nairobi" /></div>
+        <div className="space-y-1.5"><Label htmlFor="town">Town</Label><Input id="town" name="town" defaultValue={c?.town ?? ''} placeholder="e.g. Westlands" /></div>
         <div className="space-y-1.5"><Label htmlFor="date_of_birth">Date of birth</Label><Input id="date_of_birth" name="date_of_birth" type="date" defaultValue={c?.date_of_birth ?? ''} /></div>
+        <div className="space-y-1.5">
+          <Label htmlFor="contact_channel">Preferred contact</Label>
+          <select id="contact_channel" name="contact_channel" defaultValue={c?.contact_channel ?? ''} className={selectClass}>
+            <option value="">Not set</option>
+            <option value="sms">SMS</option>
+            <option value="whatsapp">WhatsApp</option>
+            <option value="call">Phone call</option>
+            <option value="email">Email</option>
+          </select>
+        </div>
+      </fieldset>
+      <fieldset disabled={!canEdit} className="grid gap-4 sm:grid-cols-2">
+        <legend className="mb-2 text-sm font-semibold text-muted-foreground">Who introduced them?</legend>
+        <div className="space-y-1.5">
+          <Label htmlFor="introducer_type">Introducer</Label>
+          <select id="introducer_type" name="introducer_type" defaultValue={c?.introducer_type ?? 'none'} className={selectClass}>
+            <option value="none">No one</option>
+            <option value="customer">Existing customer</option>
+            <option value="staff">Terebra staff</option>
+            <option value="agent">Sales agent / stockist</option>
+            <option value="other">Someone else</option>
+          </select>
+        </div>
+        <div className="space-y-1.5"><Label htmlFor="introducer_name">Introducer name</Label><Input id="introducer_name" name="introducer_name" defaultValue={c?.introducer_name ?? ''} placeholder="Name of the person who referred them" /></div>
+        <div className="space-y-1.5"><Label htmlFor="introducer_phone">Introducer phone</Label><Input id="introducer_phone" name="introducer_phone" type="tel" inputMode="tel" defaultValue={c?.introducer_phone ?? ''} placeholder="07XX XXX XXX" /></div>
         {c && <label className="flex items-center gap-2 self-end pb-2 text-sm"><input type="checkbox" name="active" defaultChecked={c.active} /> Active</label>}
         <div className="space-y-1.5 sm:col-span-2"><Label htmlFor="notes">Notes</Label><Textarea id="notes" name="notes" rows={2} defaultValue={c?.notes ?? ''} /></div>
       </fieldset>

@@ -1,10 +1,14 @@
-export type Role = 'admin' | 'lead' | 'supplier' | 'viewer'
+export type Role = 'admin' | 'lead' | 'supplier' | 'viewer' | 'agent' | 'finance' | 'rider' | 'care'
 
 export const ROLE_LABEL: Record<Role, string> = {
   admin: 'Admin',
   lead: 'Terebra Lead',
   supplier: 'Supplier',
   viewer: 'Viewer',
+  agent: 'Sales Agent',
+  finance: 'Finance',
+  rider: 'Rider',
+  care: 'Care Team',
 }
 
 export type Profile = {

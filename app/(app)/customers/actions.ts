@@ -12,12 +12,16 @@ import type { ActionState } from '@/lib/types'
 const TYPES = ['individual', 'retailer', 'clinic', 'other']
 const SOURCES = ['friend_family', 'existing_customer', 'staff', 'agent', 'event', 'whatsapp', 'social_media', 'radio_tv', 'label_qr', 'clinic', 'employer', 'search', 'other']
 const GENDERS = ['male', 'female', 'other', 'prefer_not_to_say']
+const CHANNELS = ['sms', 'whatsapp', 'call', 'email']
+const INTRODUCER_TYPES = ['none', 'customer', 'staff', 'agent', 'other']
 
 function fields(f: FormData) {
   const type = String(f.get('type') ?? 'individual')
   const source = String(f.get('source') ?? '')
   const gender = String(f.get('gender') ?? '')
   const dob = String(f.get('date_of_birth') ?? '').trim()
+  const channel = String(f.get('contact_channel') ?? '')
+  const introType = String(f.get('introducer_type') ?? 'none')
   return {
     full_name: String(f.get('full_name') ?? '').trim().replace(/\s+/g, ' '),
     phone: normalizePhone(String(f.get('phone') ?? '')),
@@ -28,6 +32,12 @@ function fields(f: FormData) {
     source: SOURCES.includes(source) ? source : null,
     gender: GENDERS.includes(gender) ? gender : null,
     date_of_birth: dob || null,
+    county: String(f.get('county') ?? '').trim() || null,
+    town: String(f.get('town') ?? '').trim() || null,
+    contact_channel: CHANNELS.includes(channel) ? channel : null,
+    introducer_type: INTRODUCER_TYPES.includes(introType) ? (introType === 'none' ? null : introType) : null,
+    introducer_name: String(f.get('introducer_name') ?? '').trim() || null,
+    introducer_phone: String(f.get('introducer_phone') ?? '').trim() || null,
   }
 }
 

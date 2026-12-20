@@ -5,12 +5,12 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import {
-  Banknote, BarChart3, Bike, BookOpen, Calendar, CalendarCheck, ChevronDown,
+  Banknote, BarChart3, Bell, Bike, BookOpen, Calendar, CalendarCheck, ChevronDown,
   ClipboardList, CreditCard, Factory, FileCheck, FileInput, FileText, FlaskConical,
   FlaskRound, GraduationCap, HandCoins, HeartPulse, LayoutDashboard, Layers, Leaf,
-  MapPin, MessageCircle, MessageSquareWarning, Microscope, Package, PackageCheck,
+  MapPin, Megaphone, MessageCircle, MessageSquareWarning, Microscope, Package, PackageCheck,
   Receipt, ReceiptText, RefreshCcw, ScrollText, Settings, Share2, ShoppingCart, Star,
-  Tag, TrendingUp, Trophy, Truck, UserCheck, UserCog, Users, Wallet, Warehouse,
+  Tag, TrendingUp, Trophy, Truck, UserCheck, UserCog, Users, Wallet, Warehouse, Zap,
   type LucideIcon,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
@@ -18,12 +18,12 @@ import type { NavGroup } from '@/lib/nav'
 import logo from '@/public/brand/logo.png'
 
 const ICONS: Record<string, LucideIcon> = {
-  Banknote, BarChart3, Bike, BookOpen, Calendar, CalendarCheck, ChevronDown,
+  Banknote, BarChart3, Bell, Bike, BookOpen, Calendar, CalendarCheck, ChevronDown,
   ClipboardList, CreditCard, Factory, FileCheck, FileInput, FileText, FlaskConical,
   FlaskRound, GraduationCap, HandCoins, HeartPulse, LayoutDashboard, Layers, Leaf,
-  MapPin, MessageCircle, MessageSquareWarning, Microscope, Package, PackageCheck,
+  MapPin, Megaphone, MessageCircle, MessageSquareWarning, Microscope, Package, PackageCheck,
   Receipt, ReceiptText, RefreshCcw, ScrollText, Settings, Share2, ShoppingCart, Star,
-  Tag, TrendingUp, Trophy, Truck, UserCheck, UserCog, Users, Wallet, Warehouse,
+  Tag, TrendingUp, Trophy, Truck, UserCheck, UserCog, Users, Wallet, Warehouse, Zap,
 }
 
 export function BrandLogo({ className }: { className?: string }) {

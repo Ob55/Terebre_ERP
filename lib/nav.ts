@@ -3,8 +3,10 @@ import type { Role } from '@/lib/types'
 export type NavItem = { name: string; href: string; icon: string; roles: Role[]; ready: boolean }
 export type NavGroup = { label?: string; items: NavItem[] }
 
-const STAFF: Role[] = ['admin', 'lead', 'viewer']
+const STAFF: Role[] = ['admin', 'lead', 'viewer', 'finance', 'care']
 const WRITERS: Role[] = ['admin', 'lead']
+const FIELD: Role[] = ['admin', 'lead', 'agent', 'rider']
+const FINANCE: Role[] = ['admin', 'lead', 'finance']
 
 export const NAV: NavGroup[] = [
   { items: [{ name: 'Dashboard', href: '/dashboard', icon: 'LayoutDashboard', roles: STAFF, ready: true }] },
@@ -38,6 +40,7 @@ export const NAV: NavGroup[] = [
       { name: 'Health profiles', href: '/health', icon: 'HeartPulse', roles: STAFF, ready: true },
       { name: 'Lessons', href: '/lessons', icon: 'GraduationCap', roles: STAFF, ready: true },
       { name: 'Challenges', href: '/challenges', icon: 'Trophy', roles: STAFF, ready: true },
+      { name: 'Food lists', href: '/health/food-lists', icon: 'Leaf', roles: [...STAFF, 'care'], ready: true },
     ],
   },
   {
@@ -53,16 +56,20 @@ export const NAV: NavGroup[] = [
   {
     label: 'Finance',
     items: [
-      { name: 'Expenses', href: '/expenses', icon: 'CreditCard', roles: STAFF, ready: true },
-      { name: 'Advances', href: '/advances', icon: 'HandCoins', roles: STAFF, ready: true },
+      { name: 'Expenses', href: '/expenses', icon: 'CreditCard', roles: FINANCE, ready: true },
+      { name: 'Advances', href: '/advances', icon: 'HandCoins', roles: FINANCE, ready: true },
+      { name: 'Budgets', href: '/budgets', icon: 'BarChart3', roles: FINANCE, ready: true },
+      { name: 'Staff accounts', href: '/staff-accounts', icon: 'Wallet', roles: FINANCE, ready: true },
       { name: 'Payroll', href: '/payroll', icon: 'Banknote', roles: ['admin'], ready: true },
     ],
   },
   {
     label: 'Delivery',
     items: [
-      { name: 'Riders', href: '/riders', icon: 'Bike', roles: STAFF, ready: true },
+      { name: 'Riders', href: '/riders', icon: 'Bike', roles: [...STAFF, 'rider'], ready: true },
+      { name: 'Delivery zones', href: '/settings/delivery-zones', icon: 'MapPin', roles: WRITERS, ready: true },
       { name: 'Complaints', href: '/complaints', icon: 'MessageSquareWarning', roles: STAFF, ready: true },
+      { name: 'Ratings', href: '/reviews', icon: 'Star', roles: STAFF, ready: true },
     ],
   },
   {
@@ -72,6 +79,7 @@ export const NAV: NavGroup[] = [
       { name: 'Referrals', href: '/referrals', icon: 'Share2', roles: STAFF, ready: true },
       { name: 'Subscriptions', href: '/subscriptions', icon: 'RefreshCcw', roles: STAFF, ready: true },
       { name: 'Offers', href: '/offers', icon: 'Tag', roles: STAFF, ready: true },
+      { name: 'Campaigns', href: '/campaigns', icon: 'Megaphone', roles: WRITERS, ready: true },
     ],
   },
   {
@@ -83,16 +91,24 @@ export const NAV: NavGroup[] = [
       { name: 'Reviews', href: '/reviews', icon: 'Star', roles: STAFF, ready: true },
     ],
   },
-  { label: 'Oversight', items: [{ name: 'Reports', href: '/reports', icon: 'BarChart3', roles: STAFF, ready: true }] },
+  {
+    label: 'Oversight',
+    items: [
+      { name: 'Reports', href: '/reports', icon: 'BarChart3', roles: STAFF, ready: true },
+      { name: 'Management pack', href: '/reports/pack', icon: 'FileCheck', roles: FINANCE, ready: true },
+      { name: 'Month close', href: '/month-close', icon: 'CalendarCheck', roles: ['admin'], ready: true },
+    ],
+  },
   {
     label: 'Admin',
     items: [
       { name: 'Users', href: '/users', icon: 'UserCog', roles: ['admin'], ready: true },
       { name: 'Settings', href: '/settings', icon: 'Settings', roles: ['admin'], ready: true },
-      { name: 'Delivery zones', href: '/settings/delivery-zones', icon: 'MapPin', roles: ['admin'], ready: true },
       { name: 'Message templates', href: '/settings/messages', icon: 'MessageCircle', roles: ['admin'], ready: true },
       { name: 'Accounting periods', href: '/settings/periods', icon: 'Calendar', roles: ['admin'], ready: true },
       { name: 'Lab partners', href: '/settings/labs', icon: 'Microscope', roles: ['admin'], ready: true },
+      { name: 'Automations', href: '/settings/automations', icon: 'Zap', roles: ['admin'], ready: true },
+      { name: 'Notifications', href: '/notifications', icon: 'Bell', roles: ['admin'], ready: true },
       { name: 'Audit log', href: '/audit', icon: 'ScrollText', roles: WRITERS, ready: true },
     ],
   },

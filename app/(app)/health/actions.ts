@@ -117,6 +117,54 @@ export async function reportAdverseEvent(_: ActionState, f: FormData): Promise<A
   return { ok: 'Adverse event reported.' }
 }
 
+export async function recordWellnessScore(_: ActionState, f: FormData): Promise<ActionState> {
+  const me = await assertRole('admin', 'lead', 'care')
+  if (typeof me === 'string') return { error: me }
+
+  const customerId = String(f.get('customer_id'))
+  const score = Number(f.get('score'))
+  if (isNaN(score) || score < 0 || score > 100) return { error: 'Score must be between 0 and 100.' }
+
+  const supabase = await createClient()
+  const { error } = await supabase.from('wellness_scores').insert({
+    customer_id: customerId,
+    score,
+    assessed_by: me.id,
+  })
+  if (error) return { error: friendly(error) }
+
+  await supabase.from('customers').update({ wellness_score: score, last_wellness_date: new Date().toISOString().slice(0, 10) }).eq('id', customerId)
+  await supabase.from('health_profiles').update({ wellness_score: score }).eq('customer_id', customerId)
+  revalidatePath(`/health/${customerId}`)
+  return { ok: 'Wellness score recorded.' }
+}
+
+export async function createActionPlan(_: ActionState, f: FormData): Promise<ActionState> {
+  const me = await assertRole('admin', 'lead', 'care')
+  if (typeof me === 'string') return { error: me }
+
+  const customerId = String(f.get('customer_id'))
+  const title = String(f.get('title') ?? '').trim()
+  if (!title) return { error: 'Enter a title for the action plan.' }
+
+  const goalsRaw = String(f.get('goals') ?? '').trim()
+  const goals = goalsRaw ? goalsRaw.split('\n').map(g => g.trim()).filter(Boolean) : []
+
+  const supabase = await createClient()
+  const { error } = await supabase.from('action_plans').insert({
+    customer_id: customerId,
+    title,
+    goals,
+    diet_guidance: String(f.get('diet_guidance') ?? '').trim() || null,
+    exercise: String(f.get('exercise') ?? '').trim() || null,
+    review_date: String(f.get('review_date') ?? '').trim() || null,
+    created_by: me.id,
+  })
+  if (error) return { error: friendly(error) }
+  revalidatePath(`/health/${customerId}`)
+  return { ok: 'Action plan created.' }
+}
+
 export async function createHealthProfile(_: ActionState, f: FormData): Promise<ActionState> {
   const me = await assertRole('admin', 'lead')
   if (typeof me === 'string') return { error: me }
@@ -139,3 +187,4 @@ export async function createHealthProfile(_: ActionState, f: FormData): Promise<
   revalidatePath(`/health/${customerId}`)
   return { ok: 'Health profile created.' }
 }
+
