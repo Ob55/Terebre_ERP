@@ -42,6 +42,9 @@ export default async function AppointmentPage(props: { params: Promise<{ id: str
           <p>Mode: {MODE_LABELS[apt.mode] ?? apt.mode}</p>
           <p>Duration: {apt.duration_min} minutes</p>
           <p>Practitioner: {apt.practitioner}</p>
+          {apt.is_free_intro && <p className="font-medium text-primary">Free intro consultation</p>}
+          {apt.is_free_intro && <p>Converted: {apt.converted_to_sale ? 'Yes' : 'Not yet'}</p>}
+          {apt.recommended_next && <p>Recommended: {apt.recommended_next}</p>}
         </CardContent></Card>
         <Card><CardContent className="pt-5 text-sm space-y-1">
           <p className="text-muted-foreground">Links</p>

@@ -243,6 +243,12 @@ export default async function DashboardPage() {
     safeCount(supabase.from('sales_orders').select('id', { count: 'exact', head: true }).in('status', ['confirmed', 'processing'])),
   ])
 
+  const [introTotal, introConverted] = await Promise.all([
+    safeCount(supabase.from('appointments').select('id', { count: 'exact', head: true }).eq('is_free_intro', true).gte('scheduled_at', iso(quarterStart) + 'T00:00:00+03:00')),
+    safeCount(supabase.from('appointments').select('id', { count: 'exact', head: true }).eq('is_free_intro', true).eq('converted_to_sale', true).gte('scheduled_at', iso(quarterStart) + 'T00:00:00+03:00')),
+  ])
+  const introConversionRate = introTotal > 0 ? Math.round((introConverted / introTotal) * 100) : 0
+
   // ---- active customers (with paid invoice in last 90 days)
   const activeCustomersRes = await safeQuery<Array<{ customer_id: string }>>(
     supabase.from('invoices').select('customer_id').in('status', ['paid', 'part_paid']).gte('invoice_date', iso(ninetyDaysAgo))
@@ -721,10 +727,11 @@ export default async function DashboardPage() {
 
         <section className={card}>
           <CardHead title="Fulfilment and service" sub="Delivery, complaints and ratings" href="/complaints" />
-          <div className="grid grid-cols-3 gap-3 px-5 pt-4">
+          <div className="grid grid-cols-2 gap-3 px-5 pt-4 sm:grid-cols-4">
             <MiniStat label="Complaints" value={num(complaintsMonth)} sub="This month" />
             <MiniStat label="Product rating" value={String(avgProductRating)} sub={prodRatings.length > 0 ? `${prodRatings.length} ratings` : ''} />
             <MiniStat label="Delivery rating" value={String(avgDeliveryRating)} sub={delRatings.length > 0 ? `${delRatings.length} ratings` : ''} />
+            <MiniStat label="Intro conversions" value={`${introConversionRate}%`} sub={introTotal > 0 ? `${introConverted} of ${introTotal} this quarter` : 'No intros yet'} />
           </div>
           <div className="px-5 pb-5 pt-4">
             {(avgProductRating !== 'N/A' || avgDeliveryRating !== 'N/A') && (

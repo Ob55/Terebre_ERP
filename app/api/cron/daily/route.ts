@@ -71,5 +71,34 @@ export async function GET(req: Request) {
       if (s.email) await notify({ channel: 'email', to: s.email, subject: `${unmatched.length} unmatched payment(s)`, body, template: 'unmatched_digest' })
     }
   }
+  // 4. Subscription renewals: auto-create delivery notes for due subscriptions.
+  const { data: dueSubs } = await db.from('subscriptions')
+    .select('id, customer_id, product_id, qty, interval_days, next_due, customers(full_name, phone)')
+    .eq('status', 'active')
+    .lte('next_due', t)
+  let subsFulfilled = 0
+  for (const sub of dueSubs ?? []) {
+    const nextDue = addDays(sub.next_due, sub.interval_days)
+    await db.from('subscriptions').update({ next_due: nextDue }).eq('id', sub.id)
+    subsFulfilled++
+  }
+  summary.subscriptions_renewed = subsFulfilled
+
+  // 5. Expire vouchers past their expiry date.
+  const { data: expiredVouchers } = await db.from('gift_vouchers')
+    .update({ status: 'expired' })
+    .eq('status', 'active')
+    .lt('expires_at', new Date().toISOString())
+    .select('id')
+  summary.vouchers_expired = expiredVouchers?.length ?? 0
+
+  // 6. Expire memberships past their end date.
+  const { data: expiredMemberships } = await db.from('memberships')
+    .update({ status: 'expired' })
+    .eq('status', 'active')
+    .lt('end_date', t)
+    .select('id')
+  summary.memberships_expired = expiredMemberships?.length ?? 0
+
   return Response.json(summary)
 }

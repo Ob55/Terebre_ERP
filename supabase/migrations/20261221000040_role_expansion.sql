@@ -18,7 +18,7 @@ alter table public.riders add column if not exists user_id uuid references auth.
 
 -- Agent-specific RLS: agents can see their own sales and commissions
 do $$ begin
-  if not exists (select 1 from pg_policies where polname = 'agent_own_orders' and tablename = 'sales_orders') then
+  if not exists (select 1 from pg_policies where policyname = 'agent_own_orders' and tablename = 'sales_orders') then
     create policy "agent_own_orders" on public.sales_orders for select to authenticated
       using (
         agent_id in (select id from public.agents where user_id = auth.uid())
@@ -29,7 +29,7 @@ end $$;
 
 -- Rider-specific RLS: riders can see their assigned deliveries
 do $$ begin
-  if not exists (select 1 from pg_policies where polname = 'rider_own_deliveries' and tablename = 'delivery_notes') then
+  if not exists (select 1 from pg_policies where policyname = 'rider_own_deliveries' and tablename = 'delivery_notes') then
     create policy "rider_own_deliveries" on public.delivery_notes for select to authenticated
       using (
         rider_id in (select id from public.riders where user_id = auth.uid())
