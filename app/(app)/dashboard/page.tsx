@@ -5,6 +5,10 @@ import {
   Smartphone, Star, TrendingUp, Users, type LucideIcon,
 } from 'lucide-react'
 import { requireRole } from '@/lib/auth'
+import { AgentDashboard } from './agent-dashboard'
+import { RiderDashboard } from './rider-dashboard'
+import { CareDashboard } from './care-dashboard'
+import { FinanceDashboard } from './finance-dashboard'
 import { ProcessPaymentButton } from '@/components/process-payment'
 import { createClient } from '@/lib/supabase/server'
 import { money } from '@/lib/format'
@@ -167,7 +171,11 @@ const AGEING = [
 
 // ------------------------------------------------------------------------------------------------ page
 export default async function DashboardPage() {
-  const profile = await requireRole('admin', 'lead', 'viewer')
+  const profile = await requireRole('admin', 'lead', 'viewer', 'agent', 'rider', 'finance', 'care')
+  if (profile.role === 'agent') return <AgentDashboard agentUserId={profile.id} />
+  if (profile.role === 'rider') return <RiderDashboard riderUserId={profile.id} />
+  if (profile.role === 'care') return <CareDashboard />
+  if (profile.role === 'finance') return <FinanceDashboard />
   const canWrite = profile.role !== 'viewer'
   const supabase = await createClient()
 

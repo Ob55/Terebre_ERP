@@ -99,7 +99,7 @@ export default async function ReportsPage(props: PageProps<'/reports'>) {
         { key: 'category', header: 'Category' }, { key: 'group', header: 'Group' }, { key: 'count', header: 'Items', kind: 'number' },
         { key: 'total', header: 'Total', kind: 'money' },
       ]} /></>
-  } else {
+  } else if (tab === 'pl') {
     const monthStart = from; const monthEnd = to
     const [{ data: invLines }, { data: exps }, { data: cogsData }] = await Promise.all([
       supabase.from('invoice_lines').select('line_total, invoices!inner(invoice_date, status)')

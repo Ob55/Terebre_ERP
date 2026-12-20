@@ -93,3 +93,26 @@ export async function updateCustomer(_: ActionState, f: FormData): Promise<Actio
   revalidatePath('/customers')
   return { ok: 'Saved.' }
 }
+
+export async function logActivity(_: ActionState, f: FormData): Promise<ActionState> {
+  const me = await assertRole('admin', 'lead')
+  if (typeof me === 'string') return { error: me }
+  const customerId = String(f.get('customer_id'))
+  const subject = String(f.get('subject') ?? '').trim()
+  if (!subject) return { error: 'Enter a subject.' }
+  const followUp = String(f.get('follow_up_date') ?? '').trim()
+
+  const supabase = await createClient()
+  const { error } = await supabase.from('crm_activities').insert({
+    customer_id: customerId,
+    activity_type: String(f.get('activity_type') ?? 'note'),
+    subject,
+    body: String(f.get('body') ?? '').trim() || null,
+    outcome: String(f.get('outcome') ?? '').trim() || null,
+    follow_up_date: followUp || null,
+    created_by: me.id,
+  })
+  if (error) return { error: friendly(error) }
+  revalidatePath(`/customers/${customerId}`)
+  return { ok: 'Activity logged.' }
+}

@@ -5,6 +5,7 @@ import { createClient } from '@/lib/supabase/server'
 import { date } from '@/lib/format'
 import { PageHeader } from '@/components/page-header'
 import { StatusBadge } from '@/components/status-badge'
+import { batchQrUrl, batchUrl } from '@/lib/qr'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 
@@ -72,6 +73,21 @@ export default async function BatchPage(props: { params: Promise<{ id: string }>
           </CardContent>
         </Card>
       )}
+
+      <Card>
+        <CardHeader><CardTitle>Traceability</CardTitle></CardHeader>
+        <CardContent className="text-sm space-y-3">
+          <div className="flex items-start gap-4">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={batchQrUrl(batch.batch_no)} alt={`QR code for batch ${batch.batch_no}`} width={120} height={120} className="rounded border" />
+            <div className="space-y-2">
+              <p>Public batch page: <Link href={`/portal/batch/${encodeURIComponent(batch.batch_no)}`} className="text-primary hover:underline" target="_blank">/portal/batch/{batch.batch_no}</Link></p>
+              <p className="text-muted-foreground">Customers can scan the QR code on the product label to view batch details and verify authenticity.</p>
+              <a href={batchQrUrl(batch.batch_no, 400)} download={`qr-${batch.batch_no}.png`} className="inline-block text-sm text-primary hover:underline">Download QR (400px)</a>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
 
       {batch.notes && <p className="text-sm"><span className="text-muted-foreground">Notes: </span>{batch.notes}</p>}
     </div>

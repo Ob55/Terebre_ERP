@@ -13,13 +13,15 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { CustomerForm, type Customer } from '../customer-form'
 import { StatementForm } from './statement-form'
 import { StkPrompt, type Prompt } from '@/components/stk-prompt'
+import { ActivityForm } from './activity-form'
+import { Phone, MapPin, MessageSquare, Mail, StickyNote, CalendarClock } from 'lucide-react'
 
 export default async function CustomerPage(props: PageProps<'/customers/[id]'>) {
   const me = await requireRole('admin', 'lead', 'viewer')
   const { id } = await props.params
   const sp = await props.searchParams
   const supabase = await createClient()
-  const [{ data: c }, { data: bal }, { data: invoices }, { data: payments }, { data: mixes }, { data: prompts }] = await Promise.all([
+  const [{ data: c }, { data: bal }, { data: invoices }, { data: payments }, { data: mixes }, { data: prompts }, { data: activities }] = await Promise.all([
     supabase.from('customers').select('*').eq('id', id).maybeSingle(),
     supabase.from('v_customer_balance').select('balance, overdue, credit_available').eq('customer_id', id).maybeSingle(),
     supabase.from('v_invoice_balance').select('id, invoice_no, invoice_date, due_date, total, balance, status').eq('customer_id', id).order('invoice_date', { ascending: false }),
@@ -28,6 +30,8 @@ export default async function CustomerPage(props: PageProps<'/customers/[id]'>) 
     // Prompts for the whole balance (invoice prompts show on their invoice)
     supabase.from('stk_requests').select('id, phone, amount, status, result_desc, mpesa_receipt, created_at')
       .eq('customer_id', id).is('invoice_id', null).order('created_at', { ascending: false }).limit(10),
+    supabase.from('crm_activities').select('id, activity_type, subject, body, outcome, follow_up_date, follow_up_done, created_at')
+      .eq('customer_id', id).order('created_at', { ascending: false }).limit(20),
   ])
   if (!c) notFound()
   const canWrite = me.role !== 'viewer'
@@ -46,10 +50,13 @@ export default async function CustomerPage(props: PageProps<'/customers/[id]'>) 
         </div>
       )}
 
-      <div className="grid gap-4 sm:grid-cols-3">
+      <div className="grid gap-4 sm:grid-cols-3 lg:grid-cols-6">
         <Card><CardContent className="pt-5"><p className="text-sm text-muted-foreground">Balance owed</p><p className="text-2xl font-semibold tabular-nums">{money(bal?.balance)}</p></CardContent></Card>
         <Card><CardContent className="pt-5"><p className="text-sm text-muted-foreground">Overdue</p><p className={`text-2xl font-semibold tabular-nums ${Number(bal?.overdue) > 0 ? 'text-destructive' : ''}`}>{money(bal?.overdue)}</p></CardContent></Card>
         <Card><CardContent className="pt-5"><p className="text-sm text-muted-foreground">Credit available</p><p className="text-2xl font-semibold tabular-nums">{money(credit)}</p>{credit > 0 && <p className="text-xs text-muted-foreground">Applied to the next invoice automatically.</p>}</CardContent></Card>
+        <Card><CardContent className="pt-5"><p className="text-sm text-muted-foreground">Tier</p><p className="text-2xl font-semibold capitalize">{c.tier ?? 'Bronze'}</p></CardContent></Card>
+        <Card><CardContent className="pt-5"><p className="text-sm text-muted-foreground">Loyalty points</p><p className="text-2xl font-semibold tabular-nums">{Number(c.loyalty_points ?? 0).toLocaleString()}</p></CardContent></Card>
+        <Card><CardContent className="pt-5"><p className="text-sm text-muted-foreground">Wellness</p><p className="text-2xl font-semibold tabular-nums">{c.wellness_score ?? '-'}</p>{c.wellness_score != null && <Link href={`/health/${c.id}`} className="text-xs text-primary hover:underline">View profile</Link>}</CardContent></Card>
       </div>
 
       {canWrite && (Number(bal?.balance) > 0 || (prompts ?? []).length > 0) && (
@@ -123,6 +130,36 @@ export default async function CustomerPage(props: PageProps<'/customers/[id]'>) 
           </CardContent>
         </Card>
       </div>
+
+      <Card>
+        <CardHeader><CardTitle>Activity log</CardTitle></CardHeader>
+        <CardContent>
+          {canWrite && <ActivityForm customerId={c.id} />}
+          {(activities ?? []).length === 0 ? <p className="mt-4 text-sm text-muted-foreground">No recorded interactions yet.</p> : (
+            <div className="mt-4 space-y-3">
+              {(activities ?? []).map((a) => {
+                const icons: Record<string, typeof Phone> = { call: Phone, visit: MapPin, sms: MessageSquare, whatsapp: MessageSquare, email: Mail, follow_up: CalendarClock }
+                const Icon = icons[a.activity_type] ?? StickyNote
+                return (
+                  <div key={a.id} className="flex gap-3 border-b pb-3 last:border-0">
+                    <div className="mt-0.5 grid size-8 shrink-0 place-items-center rounded-full bg-muted"><Icon className="size-4 text-muted-foreground" /></div>
+                    <div className="min-w-0 flex-1">
+                      <p className="text-sm font-medium">{a.subject}</p>
+                      {a.body && <p className="mt-0.5 text-sm text-muted-foreground">{a.body}</p>}
+                      {a.outcome && <p className="mt-0.5 text-xs"><span className="text-muted-foreground">Outcome:</span> {a.outcome}</p>}
+                      <div className="mt-1 flex gap-3 text-xs text-muted-foreground">
+                        <span className="capitalize">{a.activity_type.replace('_', ' ')}</span>
+                        <span>{date(a.created_at)}</span>
+                        {a.follow_up_date && <span className={a.follow_up_done ? 'line-through' : 'text-orange-600'}>Follow-up: {date(a.follow_up_date)}</span>}
+                      </div>
+                    </div>
+                  </div>
+                )
+              })}
+            </div>
+          )}
+        </CardContent>
+      </Card>
 
       <Card>
         <CardHeader><CardTitle>Statement</CardTitle></CardHeader>

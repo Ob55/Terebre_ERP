@@ -1,3 +1,4 @@
+import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { requireRole } from '@/lib/auth'
 import { createClient } from '@/lib/supabase/server'
@@ -27,6 +28,9 @@ export default async function AgentPage(props: { params: Promise<{ id: string }>
     <div className="space-y-6">
       <PageHeader title={agent.full_name} description={`${agent.agent_code} · ${agent.territory ?? 'No territory'}`}>
         <StatusBadge status={agent.status} />
+        <Link href={`/agents/${id}/commissions`} className="ml-2 inline-flex items-center rounded-md bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground hover:bg-primary/90">
+          Commission statements
+        </Link>
       </PageHeader>
       <div className="grid gap-4 sm:grid-cols-3">
         {[

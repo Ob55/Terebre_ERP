@@ -21,6 +21,8 @@ export const NAV: NavGroup[] = [
       { name: 'Payments', href: '/payments', icon: 'Wallet', roles: STAFF, ready: true },
       { name: 'Receipts', href: '/receipts', icon: 'ReceiptText', roles: STAFF, ready: true },
       { name: 'Credit notes', href: '/credit-notes', icon: 'Receipt', roles: STAFF, ready: true },
+      { name: 'Follow-ups', href: '/follow-ups', icon: 'CalendarClock', roles: WRITERS, ready: true },
+      { name: 'Sales targets', href: '/sales-targets', icon: 'Target', roles: STAFF, ready: true },
     ],
   },
   {
@@ -96,6 +98,7 @@ export const NAV: NavGroup[] = [
     items: [
       { name: 'Reports', href: '/reports', icon: 'BarChart3', roles: STAFF, ready: true },
       { name: 'Management pack', href: '/reports/pack', icon: 'FileCheck', roles: FINANCE, ready: true },
+      { name: 'Wellness reports', href: '/reports/wellness', icon: 'HeartPulse', roles: [...WRITERS, 'care'], ready: true },
       { name: 'Month close', href: '/month-close', icon: 'CalendarCheck', roles: ['admin'], ready: true },
     ],
   },
