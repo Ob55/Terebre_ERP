@@ -12,7 +12,7 @@ import { cn } from '@/lib/utils'
 
 const TABS = [
   ['receivables', 'Receivables ageing'], ['payables', 'Payables ageing'], ['sales', 'Sales by product'], ['collections', 'Collections'],
-  ['expenses', 'Expenses'], ['pl', 'P&L'],
+  ['expenses', 'Expenses'], ['pl', 'P&L'], ['stock', 'Stock valuation'], ['delivery', 'Delivery'],
 ] as const
 type Tab = (typeof TABS)[number][0]
 
@@ -124,6 +124,35 @@ export default async function ReportsPage(props: PageProps<'/reports'>) {
       <Totals rows={[{ id: '1', revenue, cogs, net }]} keys={[['revenue', 'Revenue'], ['cogs', 'COGS'], ['net', 'Net profit']]} />
       <DataTable filename={`pl-${from}-${to}`} rows={rows} empty="No data." columns={[
         { key: 'line', header: 'Line item' }, { key: 'amount', header: 'Amount', kind: 'money' },
+      ]} /></>
+  } else if (tab === 'stock') {
+    const { data } = await supabase.from('v_stock_valuation').select('*').order('retail_value', { ascending: false })
+    const rows: Row[] = (data ?? []).map(r => ({
+      id: r.product_id, sku: r.sku, name: r.name, line: r.line,
+      on_hand: Number(r.on_hand ?? 0), cost_value: Number(r.cost_value ?? 0),
+      retail_value: Number(r.retail_value ?? 0), margin: Number(r.margin_pct ?? 0),
+    }))
+    body = <>
+      <Totals rows={rows} keys={[['on_hand', 'Total units'], ['cost_value', 'Cost value'], ['retail_value', 'Retail value']]} />
+      <DataTable filename="stock-valuation" searchPlaceholder="Search product" rows={rows} empty="No stock data." columns={[
+        { key: 'sku', header: 'SKU' }, { key: 'name', header: 'Product' }, { key: 'line', header: 'Line' },
+        { key: 'on_hand', header: 'On hand', kind: 'number' }, { key: 'cost_value', header: 'Cost value', kind: 'money' },
+        { key: 'retail_value', header: 'Retail value', kind: 'money' }, { key: 'margin', header: 'Margin %', kind: 'number' },
+      ]} /></>
+  } else if (tab === 'delivery') {
+    const { data } = await supabase.from('v_delivery_performance').select('*').order('total_deliveries', { ascending: false })
+    const rows: Row[] = (data ?? []).map(r => ({
+      id: r.rider_id, rider: r.rider_name,
+      total: Number(r.total_deliveries ?? 0), delivered: Number(r.delivered ?? 0),
+      failed: Number(r.failed ?? 0), on_time: Number(r.on_time ?? 0),
+      avg_hrs: r.avg_hours != null ? Number(r.avg_hours) : null,
+    }))
+    body = <>
+      <Totals rows={rows} keys={[['total', 'Total deliveries'], ['delivered', 'Delivered'], ['failed', 'Failed'], ['on_time', 'On time']]} />
+      <DataTable filename="delivery-performance" rows={rows} empty="No delivery data." columns={[
+        { key: 'rider', header: 'Rider' }, { key: 'total', header: 'Total', kind: 'number' },
+        { key: 'delivered', header: 'Delivered', kind: 'number' }, { key: 'failed', header: 'Failed', kind: 'number' },
+        { key: 'on_time', header: 'On time', kind: 'number' }, { key: 'avg_hrs', header: 'Avg hours', kind: 'number' },
       ]} /></>
   }
 
