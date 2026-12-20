@@ -3,10 +3,10 @@ import { createClient } from '@/lib/supabase/server'
 import { renderExpenseClaim, type ExpenseClaimDoc } from '@/lib/pdf/expense-claim'
 import { pdfResponse } from '@/lib/pdf/response'
 
-export async function GET(req: Request, ctx: RouteContext<'/api/expenses/[id]/pdf'>) {
+export async function GET(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const profile = await getProfile()
   if (!profile || !['admin', 'lead'].includes(profile.role)) return new Response('Forbidden', { status: 403 })
-  const { id } = await ctx.params
+  const { id } = await params
   const supabase = await createClient()
 
   const [expRes, settingsRes] = await Promise.all([

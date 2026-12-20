@@ -5,10 +5,10 @@ import { pdfResponse } from '@/lib/pdf/response'
 
 const MONTHS = ['', 'January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
 
-export async function GET(req: Request, ctx: RouteContext<'/api/payslips/[id]/pdf'>) {
+export async function GET(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const profile = await getProfile()
   if (!profile || !['admin', 'lead'].includes(profile.role)) return new Response('Forbidden', { status: 403 })
-  const { id } = await ctx.params
+  const { id } = await params
   const supabase = await createClient()
 
   const [psRes, settingsRes] = await Promise.all([

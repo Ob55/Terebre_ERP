@@ -56,6 +56,22 @@ export const NAV: NavGroup[] = [
       { name: 'Payroll', href: '/payroll', icon: 'Banknote', roles: ['admin'], ready: true },
     ],
   },
+  {
+    label: 'Delivery',
+    items: [
+      { name: 'Riders', href: '/riders', icon: 'Bike', roles: STAFF, ready: true },
+      { name: 'Complaints', href: '/complaints', icon: 'MessageSquareWarning', roles: STAFF, ready: true },
+    ],
+  },
+  {
+    label: 'Growth',
+    items: [
+      { name: 'Agents', href: '/agents', icon: 'UserCheck', roles: STAFF, ready: true },
+      { name: 'Referrals', href: '/referrals', icon: 'Share2', roles: STAFF, ready: true },
+      { name: 'Subscriptions', href: '/subscriptions', icon: 'RefreshCcw', roles: STAFF, ready: true },
+      { name: 'Offers', href: '/offers', icon: 'Tag', roles: STAFF, ready: true },
+    ],
+  },
   { label: 'Oversight', items: [{ name: 'Reports', href: '/reports', icon: 'BarChart3', roles: STAFF, ready: true }] },
   {
     label: 'Admin',

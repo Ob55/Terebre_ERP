@@ -61,7 +61,7 @@ export async function addLesson(_: ActionState, f: FormData): Promise<ActionStat
   })
   if (error) return { error: friendly(error) }
 
-  await supabase.rpc('', {}).catch(() => {})
+  // Update lesson count on the path
   const { count } = await supabase.from('lessons').select('id', { count: 'exact', head: true }).eq('path_id', pathId)
   await supabase.from('lesson_paths').update({ lessons_count: count ?? 0 }).eq('id', pathId)
 
