@@ -13,6 +13,7 @@ import { displayPhone } from '@/lib/phone'
 export type Customer = {
   id: string; customer_no: string; full_name: string; phone: string; email: string | null
   location: string | null; type: string; notes: string | null; active: boolean
+  source?: string | null; date_of_birth?: string | null; gender?: string | null
 }
 
 export function CustomerForm({ customer, canEdit = true, returnTo }: {
@@ -39,6 +40,36 @@ export function CustomerForm({ customer, canEdit = true, returnTo }: {
             <option value="clinic">Clinic</option><option value="other">Other</option>
           </select>
         </div>
+        <div className="space-y-1.5">
+          <Label htmlFor="source">How did they hear about us?</Label>
+          <select id="source" name="source" defaultValue={c?.source ?? ''} className={selectClass}>
+            <option value="">Not specified</option>
+            <option value="friend_family">Friend / family</option>
+            <option value="existing_customer">Existing customer</option>
+            <option value="staff">Staff member</option>
+            <option value="agent">Agent</option>
+            <option value="event">Event</option>
+            <option value="whatsapp">WhatsApp</option>
+            <option value="social_media">Social media</option>
+            <option value="radio_tv">Radio / TV</option>
+            <option value="label_qr">Label / QR code</option>
+            <option value="clinic">Clinic</option>
+            <option value="employer">Employer</option>
+            <option value="search">Search</option>
+            <option value="other">Other</option>
+          </select>
+        </div>
+        <div className="space-y-1.5">
+          <Label htmlFor="gender">Gender</Label>
+          <select id="gender" name="gender" defaultValue={c?.gender ?? ''} className={selectClass}>
+            <option value="">Not specified</option>
+            <option value="male">Male</option>
+            <option value="female">Female</option>
+            <option value="other">Other</option>
+            <option value="prefer_not_to_say">Prefer not to say</option>
+          </select>
+        </div>
+        <div className="space-y-1.5"><Label htmlFor="date_of_birth">Date of birth</Label><Input id="date_of_birth" name="date_of_birth" type="date" defaultValue={c?.date_of_birth ?? ''} /></div>
         {c && <label className="flex items-center gap-2 self-end pb-2 text-sm"><input type="checkbox" name="active" defaultChecked={c.active} /> Active</label>}
         <div className="space-y-1.5 sm:col-span-2"><Label htmlFor="notes">Notes</Label><Textarea id="notes" name="notes" rows={2} defaultValue={c?.notes ?? ''} /></div>
       </fieldset>

@@ -10,9 +10,14 @@ import { isKenyanMobile, normalizePhone } from '@/lib/phone'
 import type { ActionState } from '@/lib/types'
 
 const TYPES = ['individual', 'retailer', 'clinic', 'other']
+const SOURCES = ['friend_family', 'existing_customer', 'staff', 'agent', 'event', 'whatsapp', 'social_media', 'radio_tv', 'label_qr', 'clinic', 'employer', 'search', 'other']
+const GENDERS = ['male', 'female', 'other', 'prefer_not_to_say']
 
 function fields(f: FormData) {
   const type = String(f.get('type') ?? 'individual')
+  const source = String(f.get('source') ?? '')
+  const gender = String(f.get('gender') ?? '')
+  const dob = String(f.get('date_of_birth') ?? '').trim()
   return {
     full_name: String(f.get('full_name') ?? '').trim().replace(/\s+/g, ' '),
     phone: normalizePhone(String(f.get('phone') ?? '')),
@@ -20,6 +25,9 @@ function fields(f: FormData) {
     location: String(f.get('location') ?? '').trim() || null,
     type: TYPES.includes(type) ? type : 'individual',
     notes: String(f.get('notes') ?? '').trim() || null,
+    source: SOURCES.includes(source) ? source : null,
+    gender: GENDERS.includes(gender) ? gender : null,
+    date_of_birth: dob || null,
   }
 }
 

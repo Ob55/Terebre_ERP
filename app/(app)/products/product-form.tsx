@@ -12,6 +12,7 @@ import { FormMessage, selectClass } from '@/components/form-message'
 export type Product = {
   id?: string; sku: string; name: string; line: string; unit: string; pack_size: string | null
   type: 'stock' | 'custom'; cost_price: number; sell_price: number; low_stock_level: number; active: boolean
+  product_line?: string | null; sell_online?: boolean; min_order_qty?: number; member_discount_pct?: number
 }
 
 const LINES = CATEGORIES.map((c) => c.line)
@@ -53,7 +54,23 @@ export function ProductForm({ product, canEdit, lines, existing = [] }: { produc
         <div className="space-y-1.5"><Label htmlFor="cost_price">Cost price (KES)</Label><Input id="cost_price" name="cost_price" type="number" step="0.01" min="0" defaultValue={p?.cost_price ?? 0} required /></div>
         <div className="space-y-1.5"><Label htmlFor="sell_price">Selling price (KES)</Label><Input id="sell_price" name="sell_price" type="number" step="0.01" min="0" defaultValue={p?.sell_price ?? 0} required /></div>
         <div className="space-y-1.5"><Label htmlFor="low_stock_level">Low-stock level</Label><Input id="low_stock_level" name="low_stock_level" type="number" step="1" min="0" defaultValue={p?.low_stock_level ?? 0} /></div>
+        <div className="space-y-1.5">
+          <Label htmlFor="product_line">Product line</Label>
+          <select id="product_line" name="product_line" defaultValue={p?.product_line ?? ''} className={selectClass}>
+            <option value="">Not set</option>
+            <option value="herbal_teas">Herbal teas</option>
+            <option value="extracts">Extracts</option>
+            <option value="ointments">Ointments</option>
+            <option value="cashew">Cashew</option>
+            <option value="flours">Flours</option>
+            <option value="supplements">Supplements</option>
+            <option value="other">Other</option>
+          </select>
+        </div>
+        <div className="space-y-1.5"><Label htmlFor="min_order_qty">Min order qty</Label><Input id="min_order_qty" name="min_order_qty" type="number" step="1" min="1" defaultValue={p?.min_order_qty ?? 1} /></div>
+        <div className="space-y-1.5"><Label htmlFor="member_discount_pct">Member discount %</Label><Input id="member_discount_pct" name="member_discount_pct" type="number" step="0.01" min="0" max="100" defaultValue={p?.member_discount_pct ?? 0} /></div>
         <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="active" defaultChecked={p?.active ?? true} /> Active (can be sold)</label>
+        <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="sell_online" defaultChecked={p?.sell_online ?? false} /> Available on portal</label>
       </fieldset>
       {canEdit ? (
         <div className="flex items-center gap-4">

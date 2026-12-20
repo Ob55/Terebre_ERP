@@ -13,6 +13,8 @@ export async function saveProduct(_: ActionState, f: FormData): Promise<ActionSt
 
   const id = String(f.get('id') ?? '') || null
   const num = (k: string) => Number(String(f.get(k) ?? '').replace(/,/g, ''))
+  const productLine = String(f.get('product_line') ?? '').trim()
+  const validLines = ['herbal_teas', 'extracts', 'ointments', 'cashew', 'flours', 'supplements', 'other']
   const row = {
     sku: String(f.get('sku') ?? '').trim().toUpperCase(),
     name: String(f.get('name') ?? '').trim(),
@@ -24,6 +26,10 @@ export async function saveProduct(_: ActionState, f: FormData): Promise<ActionSt
     sell_price: num('sell_price'),
     low_stock_level: num('low_stock_level') || 0,
     active: f.get('active') === 'on',
+    product_line: validLines.includes(productLine) ? productLine : null,
+    sell_online: f.get('sell_online') === 'on',
+    min_order_qty: num('min_order_qty') || 1,
+    member_discount_pct: num('member_discount_pct') || 0,
   }
   if (!row.sku || !row.name || !row.line) return { error: 'SKU, name and product line are required.' }
   if ([row.cost_price, row.sell_price, row.low_stock_level].some((n) => Number.isNaN(n) || n < 0)) {
