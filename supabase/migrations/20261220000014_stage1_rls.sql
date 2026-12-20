@@ -56,21 +56,7 @@ grant all on public.dn_lines to service_role;
 grant all on public.receipts to service_role;
 grant all on public.receipt_lines to service_role;
 
--- ---------------------------------------------------------------- audit triggers (same pattern as 0003)
-create trigger audit_quotations after insert or update or delete on public.quotations
-  for each row execute function public.audit_trigger();
-create trigger audit_quote_lines after insert or update or delete on public.quote_lines
-  for each row execute function public.audit_trigger();
-create trigger audit_delivery_notes after insert or update or delete on public.delivery_notes
-  for each row execute function public.audit_trigger();
-create trigger audit_dn_lines after insert or update or delete on public.dn_lines
-  for each row execute function public.audit_trigger();
-create trigger audit_receipts after insert or update or delete on public.receipts
-  for each row execute function public.audit_trigger();
-create trigger audit_receipt_lines after insert or update or delete on public.receipt_lines
-  for each row execute function public.audit_trigger();
-
--- ---------------------------------------------------------------- revoke internal helpers from authenticated
+-- ---------------------------------------------------------------- function grants
 revoke execute on function public.create_delivery_note(jsonb) from authenticated;
 grant execute on function public.create_delivery_note(jsonb) to authenticated;
 revoke execute on function public.create_receipt(uuid) from authenticated;

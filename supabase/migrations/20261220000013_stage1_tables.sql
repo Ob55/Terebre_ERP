@@ -258,8 +258,7 @@ begin
     -- Partially release stock reservations.
     update public.stock_reservations
        set released_at = now(), release_reason = 'delivered'
-     where so_line_id = sol.id and released_at is null
-     limit 1;
+     where id = (select sr.id from public.stock_reservations sr where sr.so_line_id = sol.id and sr.released_at is null limit 1);
 
     -- Check if this SO line is now fully delivered.
     if v_prev + v_qty < sol.qty then
@@ -353,94 +352,84 @@ begin
   if length(trim(p_query)) < 2 then return; end if;
 
   return query
-  -- Customers
-  select 'customer'::text, c.id, c.customer_no, c.full_name,
+  (select 'customer'::text, c.id, c.customer_no, c.full_name,
          coalesce(c.phone, c.email, ''), ''::text, c.created_at::date
     from public.customers c
    where lower(c.full_name) like q or lower(c.customer_no) like q
          or public.normalize_phone(c.phone) like '%' || regexp_replace(trim(p_query), '[^0-9]', '', 'g') || '%'
-   limit p_limit
+   limit p_limit)
 
   union all
-  -- Quotations
-  select 'quotation', qt.id, qt.quote_no,
+  (select 'quotation', qt.id, qt.quote_no,
          (select cu.full_name from public.customers cu where cu.id = qt.customer_id),
          '', qt.status, qt.quote_date
     from public.quotations qt
    where lower(qt.quote_no) like q
-   limit p_limit
+   limit p_limit)
 
   union all
-  -- Sales orders
-  select 'sales_order', so.id, so.so_no,
+  (select 'sales_order', so.id, so.so_no,
          (select cu.full_name from public.customers cu where cu.id = so.customer_id),
          '', so.status::text, so.created_at::date
     from public.sales_orders so
    where lower(so.so_no) like q
-   limit p_limit
+   limit p_limit)
 
   union all
-  -- Invoices
-  select 'invoice', i.id, i.invoice_no,
+  (select 'invoice', i.id, i.invoice_no,
          (select cu.full_name from public.customers cu where cu.id = i.customer_id),
          '', i.status::text, i.invoice_date
     from public.invoices i
    where lower(i.invoice_no) like q
-   limit p_limit
+   limit p_limit)
 
   union all
-  -- Delivery notes
-  select 'delivery_note', dn.id, dn.dn_no,
+  (select 'delivery_note', dn.id, dn.dn_no,
          (select cu.full_name from public.customers cu where cu.id = dn.customer_id),
          '', dn.status, dn.delivery_date
     from public.delivery_notes dn
    where lower(dn.dn_no) like q
-   limit p_limit
+   limit p_limit)
 
   union all
-  -- Receipts
-  select 'receipt', r.id, r.receipt_no,
+  (select 'receipt', r.id, r.receipt_no,
          (select cu.full_name from public.customers cu where cu.id = r.customer_id),
          coalesce(r.transaction_ref, ''), ''::text, r.receipt_date
     from public.receipts r
    where lower(r.receipt_no) like q or lower(coalesce(r.transaction_ref, '')) like q
-   limit p_limit
+   limit p_limit)
 
   union all
-  -- Payments (by M-Pesa code or reference)
-  select 'payment', p.id, coalesce(p.mpesa_trans_id, p.reference, ''),
+  (select 'payment', p.id, coalesce(p.mpesa_trans_id, p.reference, ''),
          coalesce(p.payer_name, ''), '', p.match_status::text,
          (p.received_at at time zone 'Africa/Nairobi')::date
     from public.payments p
    where lower(coalesce(p.mpesa_trans_id, '')) like q
          or lower(coalesce(p.reference, '')) like q
          or lower(coalesce(p.bill_ref, '')) like q
-   limit p_limit
+   limit p_limit)
 
   union all
-  -- Purchase orders
-  select 'purchase_order', po.id, po.po_no,
+  (select 'purchase_order', po.id, po.po_no,
          (select s.name from public.suppliers s where s.id = po.supplier_id),
          '', po.status::text, po.created_at::date
     from public.purchase_orders po
    where lower(po.po_no) like q
-   limit p_limit
+   limit p_limit)
 
   union all
-  -- Supplier invoices
-  select 'supplier_invoice', si.id, si.inv_no,
+  (select 'supplier_invoice', si.id, si.inv_no,
          (select s.name from public.suppliers s where s.id = si.supplier_id),
          coalesce(si.supplier_ref, ''), si.status::text, si.invoice_date
     from public.supplier_invoices si
    where lower(si.inv_no) like q or lower(coalesce(si.supplier_ref, '')) like q
-   limit p_limit
+   limit p_limit)
 
   union all
-  -- Credit notes
-  select 'credit_note', cn.id, cn.cn_no,
+  (select 'credit_note', cn.id, cn.cn_no,
          (select cu.full_name from public.customers cu where cu.id = cn.customer_id),
          cn.reason, ''::text, cn.created_at::date
     from public.credit_notes cn
    where lower(cn.cn_no) like q
-   limit p_limit;
+   limit p_limit);
 end $$;
