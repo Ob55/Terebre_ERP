@@ -2,6 +2,7 @@ import Image from 'next/image'
 import { FileText, PackageCheck, Smartphone } from 'lucide-react'
 import logoWhite from '@/public/brand/logo-white.png'
 import markWhite from '@/public/brand/mark-white.png'
+import ignisLogo from '@/public/brand/ignis-logo.png'
 
 const POINTS = [
   { icon: PackageCheck, title: 'Purchasing and stock', body: 'Orders to suppliers, goods received and stock for every product line.' },
@@ -46,7 +47,10 @@ export default function AuthLayout({ children }: LayoutProps<'/'>) {
           </ul>
         </div>
 
-        <p className="relative text-xs text-white/35">© {new Date().getFullYear()} Terebra Agri Services Limited · Nairobi, Kenya</p>
+        <div className="relative flex items-center gap-3">
+          <span className="text-xs text-white/40">Site powered by</span>
+          <Image src={ignisLogo} alt="Ignis Innovation Limited" className="h-8 w-auto rounded" />
+        </div>
       </aside>
 
       {/* Form */}
