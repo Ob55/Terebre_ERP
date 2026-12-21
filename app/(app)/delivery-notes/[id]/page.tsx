@@ -9,6 +9,7 @@ import { StatusBadge } from '@/components/status-badge'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { AssignRiderForm, DispatchButton, OutForDeliveryButton, DeliverForm, FailForm } from './tracking-actions'
+import { DnSendButton } from './dn-send-button'
 import { cn } from '@/lib/utils'
 
 const STEPS = [
@@ -172,10 +173,14 @@ export default async function DeliveryNotePage(props: { params: Promise<{ id: st
         </CardContent>
       </Card>
 
-      <div className="flex gap-2">
-        <Link href={`/api/delivery-notes/${dn.id}/pdf`} target="_blank" className="text-sm underline">View PDF</Link>
-        <Link href={`/api/delivery-notes/${dn.id}/pdf?download`} className="text-sm underline">Download PDF</Link>
-      </div>
+      {canWrite
+        ? <DnSendButton dnId={dn.id} sent={Boolean(dn.sent_at)} />
+        : (
+          <div className="flex gap-2">
+            <Link href={`/api/delivery-notes/${dn.id}/pdf`} target="_blank" className="text-sm underline">View PDF</Link>
+            <Link href={`/api/delivery-notes/${dn.id}/pdf?download`} className="text-sm underline">Download PDF</Link>
+          </div>
+        )}
     </div>
   )
 }

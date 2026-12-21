@@ -1,7 +1,7 @@
 import { createHmac, timingSafeEqual } from 'node:crypto'
 
 // Unguessable links for customers (who have no login): /i/<kind>.<id>.<sig>
-type Kind = 'inv' | 'stm'
+type Kind = 'inv' | 'stm' | 'qt' | 'rcpt' | 'dn'
 
 function sign(payload: string) {
   const secret = process.env.LINK_SECRET
@@ -27,6 +27,7 @@ export function verifyToken(token: string): { kind: Kind; id: string; extra?: st
   const expected = sign(payload)
   if (sig.length !== expected.length || !timingSafeEqual(Buffer.from(sig), Buffer.from(expected))) return null
   const [kind, id, extra] = parts
-  if (kind !== 'inv' && kind !== 'stm') return null
-  return { kind, id, extra }
+  const valid: Kind[] = ['inv', 'stm', 'qt', 'rcpt', 'dn']
+  if (!valid.includes(kind as Kind)) return null
+  return { kind: kind as Kind, id, extra }
 }

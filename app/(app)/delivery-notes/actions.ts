@@ -4,7 +4,21 @@ import { revalidatePath } from 'next/cache'
 import { assertRole } from '@/lib/auth'
 import { createClient } from '@/lib/supabase/server'
 import { friendly } from '@/lib/errors'
+import { sendDeliveryNote } from '@/lib/send-delivery-note'
+import { describeSend } from '@/lib/send-invoice'
 import type { ActionState } from '@/lib/types'
+
+export async function resendDeliveryNote(_: ActionState, f: FormData): Promise<ActionState> {
+  const me = await assertRole('admin', 'lead')
+  if (typeof me === 'string') return { error: me }
+  const id = String(f.get('dn_id'))
+  const r = await sendDeliveryNote(await createClient(), id)
+  revalidatePath(`/delivery-notes/${id}`)
+  revalidatePath('/delivery-notes')
+  if (r.error) return { error: r.error }
+  const failed = r.results.filter((x) => x.status === 'failed')
+  return failed.length ? { error: describeSend(r.results) } : { ok: describeSend(r.results) }
+}
 
 export async function createDeliveryNote(_: ActionState, f: FormData): Promise<ActionState> {
   const me = await assertRole('admin', 'lead')
