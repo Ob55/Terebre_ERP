@@ -52,6 +52,60 @@ export async function issueCreditNote(_: ActionState, f: FormData): Promise<Acti
   return { ok: `Credit note ${data.cn_no} issued.` }
 }
 
+export type MarkPaidResult = ActionState & { receiptId?: string; receiptNo?: string }
+
+export async function markAsPaid(_: MarkPaidResult, f: FormData): Promise<MarkPaidResult> {
+  const me = await assertRole('admin')
+  if (typeof me === 'string') return { error: me }
+  const id = String(f.get('invoice_id'))
+  const supabase = await createClient()
+
+  const { data: inv } = await supabase
+    .from('invoices')
+    .select('id, invoice_no, total, amount_paid, credited, status, customer_id')
+    .eq('id', id)
+    .single()
+  if (!inv) return { error: 'Invoice not found.' }
+  if (inv.status === 'void') return { error: 'Cannot pay a void invoice.' }
+  if (inv.status === 'paid') return { error: 'This invoice is already paid.' }
+
+  const balance = Number(inv.total) - Number(inv.amount_paid) - Number(inv.credited)
+  if (balance <= 0) return { error: 'Nothing owed on this invoice.' }
+
+  const ref = `MANUAL-${inv.invoice_no}`
+  const { data: pay, error: payErr } = await supabase
+    .from('payments')
+    .insert({
+      source: 'manual' as const,
+      method: 'cash' as const,
+      is_manual: true,
+      manual_reason: 'Marked as paid by admin',
+      reference: ref,
+      amount: balance,
+      customer_id: inv.customer_id,
+      invoice_id: inv.id,
+      match_status: 'matched' as const,
+      matched_at: new Date().toISOString(),
+      matched_by: me.id,
+    })
+    .select('id')
+    .single()
+  if (payErr) return { error: friendly(payErr) }
+
+  const { error: allocErr } = await supabase.rpc('apply_payment', { p_payment: pay.id, p_invoice: inv.id })
+  if (allocErr) return { error: friendly(allocErr) }
+
+  const { data: rcpt, error: rcptErr } = await supabase.rpc('create_receipt', { p_payment: pay.id })
+  if (rcptErr) return { error: friendly(rcptErr) }
+
+  refresh(id)
+  revalidatePath('/receipts')
+  revalidatePath('/payments')
+  const receiptId = rcpt?.receipt_id as string | undefined
+  const receiptNo = rcpt?.receipt_no as string | undefined
+  return { ok: `Marked as paid. Receipt ${receiptNo ?? ''} created.`, receiptId, receiptNo }
+}
+
 export async function overrideStatus(_: ActionState, f: FormData): Promise<ActionState> {
   const me = await assertRole('admin')
   if (typeof me === 'string') return { error: me }

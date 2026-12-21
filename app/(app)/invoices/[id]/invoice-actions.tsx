@@ -1,8 +1,9 @@
 'use client'
 
 import { useState } from 'react'
-import { Ban, FileDown, ReceiptText, Send, ShieldAlert } from 'lucide-react'
-import { issueCreditNote, overrideStatus, resendInvoice, voidInvoice } from '../actions'
+import Link from 'next/link'
+import { Ban, CheckCircle2, FileDown, ReceiptText, Send, ShieldAlert } from 'lucide-react'
+import { issueCreditNote, markAsPaid, overrideStatus, resendInvoice, voidInvoice, type MarkPaidResult } from '../actions'
 import { useFormAction } from '@/lib/use-form-action'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -23,6 +24,26 @@ export function SendButton({ invoiceId, sent }: { invoiceId: string; sent: boole
   )
 }
 
+export function MarkAsPaidButton({ invoiceId, balance }: { invoiceId: string; balance: number }) {
+  const [state, action, pending] = useFormAction<MarkPaidResult>(markAsPaid)
+  if (state?.receiptId) return (
+    <div className="flex flex-wrap items-center gap-3 rounded-lg border border-green-200 bg-green-50 p-3">
+      <CheckCircle2 className="size-5 text-green-700" />
+      <span className="text-sm font-medium text-green-800">{state.ok}</span>
+      <Link href={`/receipts/${state.receiptId}`} className="text-sm font-medium text-green-700 underline">View receipt</Link>
+    </div>
+  )
+  return (
+    <form onSubmit={action} className="flex flex-wrap items-center gap-3">
+      <input type="hidden" name="invoice_id" value={invoiceId} />
+      <Button type="submit" disabled={pending} className="bg-green-600 text-white hover:bg-green-700">
+        <CheckCircle2 /> {pending ? 'Recording payment...' : `Mark as paid · ${money(balance)}`}
+      </Button>
+      {state?.error && <FormMessage state={state} />}
+    </form>
+  )
+}
+
 type Panel = 'none' | 'void' | 'credit' | 'override'
 
 // Admin corrections. SOP: wrong item or price before payment → void; after payment → credit note.
@@ -39,6 +60,7 @@ export function AdminActions({ invoiceId, status, balance, paid, creditable, ove
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap gap-2">
+        {balance > 0 && <MarkAsPaidButton invoiceId={invoiceId} balance={balance} />}
         <Button variant="outline" onClick={() => toggle('void')} disabled={paid > 0} title={paid > 0 ? 'Has payments applied: use a credit note' : undefined}><Ban /> Void</Button>
         <Button variant="outline" onClick={() => toggle('credit')} disabled={creditable <= 0}><ReceiptText /> Credit note</Button>
         <Button variant="outline" onClick={() => toggle('override')}><ShieldAlert /> Override status</Button>

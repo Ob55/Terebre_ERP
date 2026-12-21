@@ -10,6 +10,8 @@ function ReceiptPdf({ d }: { d: ReceiptDoc }) {
   return (
     <Document title={`Receipt ${r.receipt_no}`} author={st.company_name}>
       <Page size="A4" style={s.page}>
+        <View style={s.accentBar} fixed />
+        <Text style={{ ...s.stamp, color: '#16A34A' }}>PAID</Text>
         <DocHeader st={st} title="RECEIPT" number={r.receipt_no} />
 
         <View style={[s.between, { marginBottom: 18 }]}>

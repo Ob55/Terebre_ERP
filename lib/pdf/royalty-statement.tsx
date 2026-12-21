@@ -16,6 +16,7 @@ function RoyaltyStatementPdf({ d }: { d: RoyaltyStatementDoc }) {
   return (
     <Document title={`Royalty Statement ${st.statement_no}`} author={settings.company_name}>
       <Page size="A4" style={s.page}>
+        <View style={s.accentBar} fixed />
         <DocHeader st={settings} title="ROYALTY STATEMENT" number={st.statement_no} />
 
         <View style={[s.between, { marginBottom: 18 }]}>

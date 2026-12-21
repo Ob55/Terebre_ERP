@@ -1,5 +1,6 @@
 import { Image, Text, View } from '@react-pdf/renderer'
 import { s } from './styles'
+import { logoDataUri } from './logo'
 
 type Settings = {
   company_name: string
@@ -23,10 +24,8 @@ export function DocHeader({ st, title, number, subtitle }: {
     <View style={s.header}>
       <View>
         <View style={s.brandRow}>
-          {st.logo_url
-            // eslint-disable-next-line jsx-a11y/alt-text
-            ? <Image src={st.logo_url} style={{ height: 32, maxWidth: 100, objectFit: 'contain' }} />
-            : <Text style={s.logo}>T</Text>}
+          {/* eslint-disable-next-line jsx-a11y/alt-text */}
+          <Image src={st.logo_url || logoDataUri()} style={{ height: 36, maxWidth: 120, objectFit: 'contain' }} />
           <Text style={s.company}>{st.company_name}</Text>
         </View>
         <View style={{ marginTop: 6, fontSize: 8 }}>

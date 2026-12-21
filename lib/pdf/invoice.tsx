@@ -11,6 +11,7 @@ function InvoicePdf({ d }: { d: InvoiceDoc }) {
   return (
     <Document title={`Invoice ${i.invoice_no}`} author={st.company_name}>
       <Page size="A4" style={s.page}>
+        <View style={s.accentBar} fixed />
         {i.status === 'void' && <Text style={s.stamp}>VOID</Text>}
         {i.status === 'paid' && <Text style={{ ...s.stamp, color: '#16A34A' }}>PAID</Text>}
         <View style={s.header}>

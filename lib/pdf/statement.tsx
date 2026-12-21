@@ -11,6 +11,7 @@ function StatementPdf({ d }: { d: Statement }) {
   return (
     <Document title={`Statement ${c.customer_no}`} author={st.company_name}>
       <Page size="A4" style={s.page}>
+        <View style={s.accentBar} fixed />
         <View style={s.header}>
           <View>
             <Brand st={st} />

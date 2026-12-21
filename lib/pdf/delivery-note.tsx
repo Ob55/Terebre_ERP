@@ -10,6 +10,7 @@ function DeliveryNotePdf({ d }: { d: DeliveryNoteDoc }) {
   return (
     <Document title={`Delivery Note ${dn.dn_no}`} author={st.company_name}>
       <Page size="A4" style={s.page}>
+        <View style={s.accentBar} fixed />
         <DocHeader st={st} title="DELIVERY NOTE" number={dn.dn_no} />
 
         <View style={[s.between, { marginBottom: 18 }]}>

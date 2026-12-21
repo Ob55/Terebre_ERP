@@ -10,6 +10,7 @@ function CustomerStatementPdf({ d }: { d: CustomerStatementDoc }) {
   return (
     <Document title={`Statement - ${c.full_name}`} author={st.company_name ?? 'Terebra'}>
       <Page size="A4" style={s.page}>
+        <View style={s.accentBar} fixed />
         <DocHeader st={st as { company_name: string }} title="CUSTOMER STATEMENT" number={c.customer_no} />
 
         <View style={[s.between, { marginBottom: 18 }]}>

@@ -9,6 +9,7 @@ function PoPdf({ d }: { d: PoDoc }) {
   return (
     <Document title={`Purchase order ${po.po_no}`} author={st.company_name}>
       <Page size="A4" style={s.page}>
+        <View style={s.accentBar} fixed />
         {po.status === 'cancelled' && <Text style={s.stamp}>CANCELLED</Text>}
         {po.status === 'draft' && <Text style={{ ...s.stamp, color: '#6B7280' }}>DRAFT</Text>}
         <View style={s.header}>

@@ -51,6 +51,11 @@ export async function updateSession(request: NextRequest) {
     role = profile?.role
   }
 
+  // Customers live in their own portal; staff never see it.
+  const inCustomerPortal = path === '/portal' || path.startsWith('/portal/')
+  if (role === 'customer' && !inCustomerPortal && !path.startsWith('/auth')) return redirect('/portal')
+  if (role !== 'customer' && inCustomerPortal) return redirect('/dashboard')
+
   // Suppliers live in their own portal; staff never see it.
   // Exactly the portal ("/supplier" or "/supplier/..."), not /suppliers or /supplier-invoices.
   const inPortal = path === '/supplier' || path.startsWith('/supplier/')

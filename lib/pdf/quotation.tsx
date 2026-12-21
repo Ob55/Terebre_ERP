@@ -11,6 +11,7 @@ function QuotationPdf({ d }: { d: QuotationDoc }) {
   return (
     <Document title={`Quotation ${q.quote_no}`} author={st.company_name}>
       <Page size="A4" style={s.page}>
+        <View style={s.accentBar} fixed />
         <DocHeader st={st} title="QUOTATION" number={q.quote_no} />
 
         <View style={[s.between, { marginBottom: 18 }]}>
