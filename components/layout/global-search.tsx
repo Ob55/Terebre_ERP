@@ -77,14 +77,14 @@ export function GlobalSearch() {
 
   return (
     <div ref={ref} className="relative hidden md:block">
-      <div className="flex items-center gap-2 rounded-lg border bg-muted/40 px-3 py-1.5 text-sm text-muted-foreground">
+      <div className="flex items-center gap-2 rounded-xl bg-background px-3 py-2 text-sm text-muted-foreground neu-inset">
         <Search className="size-4" />
         <input ref={inputRef} placeholder="Search (Ctrl+K)" className="w-48 bg-transparent outline-none placeholder:text-muted-foreground/60"
                value={query} onChange={(e) => { const v = e.target.value; setQuery(v); setOpen(true); search(v) }}
                onFocus={() => setOpen(true)} onKeyDown={onKeyDown} />
       </div>
       {open && results.length > 0 && (
-        <div className="absolute top-full left-0 z-50 mt-1 w-96 rounded-lg border bg-white shadow-lg">
+        <div className="absolute top-full left-0 z-50 mt-1 w-96 rounded-xl bg-popover neu-raised">
           {results.map((r, i) => (
             <button key={`${r.kind}-${r.id}`} type="button"
                     className={`flex w-full items-center gap-3 px-3 py-2 text-left text-sm hover:bg-muted ${i === selected ? 'bg-muted' : ''}`}

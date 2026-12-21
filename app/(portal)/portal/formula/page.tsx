@@ -18,7 +18,7 @@ export default function FormulaPage() {
           </Link>
           <h1 className="text-xl font-semibold">Request Submitted</h1>
         </div>
-        <div className="rounded-2xl bg-white p-6 text-center shadow-sm ring-1 ring-black/[0.06]">
+        <div className="rounded-2xl bg-card p-6 text-center neu-raised">
           <div className="mx-auto mb-4 grid size-14 place-items-center rounded-full bg-purple-50">
             <FlaskConical className="size-6 text-purple-700" />
           </div>
@@ -69,7 +69,7 @@ export default function FormulaPage() {
 
       {step === 'intro' && (
         <div className="space-y-4">
-          <div className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-black/[0.06]">
+          <div className="rounded-2xl bg-card p-5 neu-raised">
             <div className="mb-3 grid size-11 place-items-center rounded-xl bg-purple-50">
               <FlaskConical className="size-5 text-purple-700" />
             </div>
@@ -96,7 +96,7 @@ export default function FormulaPage() {
       )}
 
       {step === 'about' && (
-        <div className="space-y-4 rounded-2xl bg-white p-4 shadow-sm ring-1 ring-black/[0.06]">
+        <div className="space-y-4 rounded-2xl bg-card p-4 neu-raised">
           <div>
             <label htmlFor="full_name" className="mb-1 block text-sm font-medium">Full name</label>
             <input id="full_name" type="text" className="h-10 w-full rounded-lg border bg-background px-3 text-sm outline-none focus:ring-2 focus:ring-[#7ED957]/50" />
@@ -130,7 +130,7 @@ export default function FormulaPage() {
       )}
 
       {step === 'health' && (
-        <div className="space-y-4 rounded-2xl bg-white p-4 shadow-sm ring-1 ring-black/[0.06]">
+        <div className="space-y-4 rounded-2xl bg-card p-4 neu-raised">
           <div>
             <label htmlFor="conditions" className="mb-1 block text-sm font-medium">Conditions a doctor has diagnosed</label>
             <div className="mt-1 flex flex-wrap gap-2">
@@ -163,7 +163,7 @@ export default function FormulaPage() {
             <input id="photos" type="file" accept="image/*" multiple className="w-full text-sm file:mr-3 file:rounded-lg file:border-0 file:bg-muted file:px-3 file:py-2 file:text-sm file:font-medium" />
           </div>
           <div className="flex gap-3">
-            <button type="button" onClick={() => setStep('about')} className="h-11 flex-1 rounded-xl border text-sm font-medium transition-colors hover:bg-muted">Back</button>
+            <button type="button" onClick={() => setStep('about')} className="h-11 flex-1 rounded-xl bg-background text-sm font-medium neu-raised-sm transition-shadow active:neu-pressed">Back</button>
             <button type="button" onClick={() => setStep('consent')} className="h-11 flex-1 rounded-xl bg-[#7ED957] text-sm font-semibold text-white transition-colors hover:bg-[#6BC448]">Next: Consent</button>
           </div>
         </div>
@@ -171,7 +171,7 @@ export default function FormulaPage() {
 
       {step === 'consent' && (
         <div className="space-y-4">
-          <div className="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-black/[0.06]">
+          <div className="rounded-2xl bg-card p-4 neu-raised">
             <p className="mb-4 text-sm text-muted-foreground">
               Terebra Agri Services Limited collects your health details to prepare a personal
               herbal wellness recommendation. Your details are shared with Dr Jack Githae
@@ -194,7 +194,7 @@ export default function FormulaPage() {
             </div>
           </div>
           <div className="flex gap-3">
-            <button type="button" onClick={() => setStep('health')} className="h-11 flex-1 rounded-xl border text-sm font-medium transition-colors hover:bg-muted">Back</button>
+            <button type="button" onClick={() => setStep('health')} className="h-11 flex-1 rounded-xl bg-background text-sm font-medium neu-raised-sm transition-shadow active:neu-pressed">Back</button>
             <button type="button" onClick={() => setStep('done')} className="h-11 flex-1 rounded-xl bg-[#7ED957] text-sm font-semibold text-white transition-colors hover:bg-[#6BC448]">Submit request</button>
           </div>
         </div>

@@ -71,8 +71,8 @@ export function DataTable({ columns, rows, filename, searchPlaceholder = 'Search
   }
 
   return (
-    <div className="rounded-xl border bg-card">
-      <div className="flex items-center gap-2 border-b p-3">
+    <div className="rounded-2xl bg-card neu-raised">
+      <div className="flex items-center gap-2 border-b p-4">
         <div className="relative flex-1 max-w-sm">
           <Search className="absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
           <Input value={q} onChange={(e) => { setQ(e.target.value); setLimit(PAGE) }} placeholder={searchPlaceholder} className="pl-8" aria-label="Search" />

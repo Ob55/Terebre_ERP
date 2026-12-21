@@ -42,7 +42,7 @@ export default async function SupplierInvoicesPage(props: PageProps<'/supplier-i
       </PageHeader>
       <nav className="mb-4 flex gap-1">
         {TABS.map((t) => (
-          <Link key={t.key} href={`/supplier-invoices?tab=${t.key}`} className={cn('rounded-md px-3 py-1.5 text-sm', t.key === tab.key ? 'bg-foreground text-background' : 'hover:bg-muted')}>{t.label}</Link>
+          <Link key={t.key} href={`/supplier-invoices?tab=${t.key}`} className={cn('rounded-xl px-3 py-1.5 text-sm transition-shadow', t.key === tab.key ? 'bg-background font-medium text-foreground neu-pressed' : 'text-muted-foreground hover:text-foreground hover:neu-raised-sm')}>{t.label}</Link>
         ))}
       </nav>
       <DataTable filename={`supplier-invoices-${tab.key}`} searchPlaceholder="Search invoice, reference or supplier" rows={rows} columns={[

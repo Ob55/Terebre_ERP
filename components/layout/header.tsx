@@ -15,7 +15,7 @@ export function initials(name: string) {
 export function Header({ profile, unread, groups }: { profile: Profile; unread: number; groups: NavGroup[] }) {
   const name = profile.full_name || profile.email || "User"
   return (
-    <header className="z-30 flex h-16 shrink-0 items-center gap-3 border-b bg-white px-4 md:h-[72px] md:rounded-2xl md:border-0 md:px-6 md:shadow-sm md:ring-1 md:ring-black/[0.04]">
+    <header className="z-30 flex h-16 shrink-0 items-center gap-3 border-b bg-card px-4 md:h-[72px] md:rounded-3xl md:border-0 md:px-6 md:neu-raised">
       <MobileNav groups={groups} />
       <Link href="/dashboard" className="md:hidden" aria-label="Dashboard">
         <Image src={mark} alt="" className="size-7" />
@@ -24,12 +24,12 @@ export function Header({ profile, unread, groups }: { profile: Profile; unread: 
       <div className="flex-1" />
       <Link
         href="/notifications"
-        className="relative grid size-10 place-items-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+        className="relative grid size-10 place-items-center rounded-xl text-muted-foreground transition-shadow hover:text-foreground hover:neu-raised-sm active:neu-pressed"
         aria-label={`Notifications (${unread} unread)`}
       >
         <Bell className="size-5" />
         {unread > 0 && (
-          <span className="absolute right-1.5 top-1.5 h-4 min-w-4 rounded-full bg-primary px-1 text-center text-[10px] font-semibold leading-4 text-primary-foreground ring-2 ring-white">
+          <span className="absolute right-1.5 top-1.5 h-4 min-w-4 rounded-full bg-primary px-1 text-center text-[10px] font-semibold leading-4 text-primary-foreground ring-2 ring-card">
             {unread > 99 ? '99+' : unread}
           </span>
         )}
@@ -45,7 +45,7 @@ export function Header({ profile, unread, groups }: { profile: Profile; unread: 
       </div>
       <form action="/auth/signout" method="post">
         <button
-          className="grid size-10 place-items-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+          className="grid size-10 place-items-center rounded-xl text-muted-foreground transition-shadow hover:text-foreground hover:neu-raised-sm active:neu-pressed"
           aria-label="Sign out"
           title="Sign out"
         >

@@ -19,7 +19,7 @@ const GIVE_UP_MS = 3 * 60_000
 // Pieces of the payment popup: what an order contains, the M-Pesa prompt form, and the wait for confirmation.
 export function OrderSummary({ order }: { order: OrderForPayment }) {
   return (
-    <div className="overflow-hidden rounded-xl border">
+    <div className="overflow-hidden rounded-2xl neu-inset">
       <div className="flex flex-wrap items-baseline justify-between gap-2 bg-muted/50 px-4 py-2.5 text-sm">
         <span className="font-medium">{order.customer}</span>
         <span className="text-muted-foreground">{[order.soNo, order.invoiceNo].filter(Boolean).join(' · ')}</span>

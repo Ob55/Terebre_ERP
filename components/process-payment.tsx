@@ -103,7 +103,7 @@ export function SaleForm() {
         {products === null ? (
           <p className="flex items-center gap-2 text-sm text-muted-foreground"><Loader2 className="size-4 animate-spin" /> Loading products…</p>
         ) : (
-          <div className="overflow-hidden rounded-xl border">
+          <div className="overflow-hidden rounded-2xl neu-inset">
             {lines.map((l) => {
               const p = byId.get(l.product_id)
               return (
@@ -224,7 +224,7 @@ function InvoicePayment({ invoiceId, isAdmin }: { invoiceId: string; isAdmin: bo
       <div className="inline-flex rounded-lg bg-muted p-1 text-sm">
         {([['prompt', 'M-Pesa prompt'], ['code', 'Already paid · enter code']] as const).map(([m, l]) => (
           <button key={m} type="button" onClick={() => setMode(m)}
-            className={cn('rounded-md px-3 py-1.5 font-medium', mode === m ? 'bg-background shadow-sm' : 'text-muted-foreground hover:text-foreground')}>{l}</button>
+            className={cn('rounded-md px-3 py-1.5 font-medium', mode === m ? 'bg-background neu-raised' : 'text-muted-foreground hover:text-foreground')}>{l}</button>
         ))}
       </div>
       {mode === 'prompt' ? <PromptPay order={order} /> : (

@@ -73,7 +73,7 @@ export default async function ManagementPackPage(props: { searchParams: Promise<
       <nav className="mb-6 flex flex-wrap gap-1">
         {months.map((m) => (
           <a key={m.value} href={`/reports/pack?month=${m.value}`}
-             className={cn('rounded-md px-3 py-1.5 text-sm', m.value === month ? 'bg-foreground text-background' : 'hover:bg-muted')}>
+             className={cn('rounded-xl px-3 py-1.5 text-sm transition-shadow', m.value === month ? 'bg-background font-medium text-foreground neu-pressed' : 'text-muted-foreground hover:text-foreground hover:neu-raised-sm')}>
             {m.label}
           </a>
         ))}

@@ -117,8 +117,8 @@ function NavLink({ item, Icon, active, onNavigate }: {
       className={cn(
         'group flex items-center gap-3 rounded-xl px-3 py-2 text-[14px] font-medium transition-colors',
         active
-          ? 'bg-foreground text-white shadow-sm'
-          : 'text-foreground/70 hover:bg-background hover:text-foreground'
+          ? 'bg-background text-foreground neu-pressed'
+          : 'text-foreground/70 hover:text-foreground hover:neu-raised-sm'
       )}
     >
       <Icon className={cn('size-[17px] shrink-0', active ? 'text-primary' : 'text-foreground/45 group-hover:text-foreground')} />
@@ -145,14 +145,14 @@ export function NavLinks({ groups, onNavigate }: { groups: NavGroup[]; onNavigat
 
 export function Sidebar({ groups }: { groups: NavGroup[] }) {
   return (
-    <aside className="hidden w-64 shrink-0 flex-col rounded-2xl bg-white shadow-sm ring-1 ring-black/[0.04] md:flex">
+    <aside className="hidden w-64 shrink-0 flex-col rounded-3xl bg-card neu-raised md:flex">
       <div className="flex h-[72px] items-center px-6">
         <BrandLogo />
       </div>
       <div className="flex-1 overflow-y-auto px-3 pb-6 pt-1 [scrollbar-width:thin]">
         <NavLinks groups={groups} />
       </div>
-      <div className="flex items-center gap-2 border-t px-6 py-4">
+      <div className="flex items-center gap-2 px-6 py-4">
         <span className="text-xs text-muted-foreground">Powered by</span>
         <Image src={ignisLogo} alt="Ignis Innovation" className="h-6 w-auto rounded" />
       </div>

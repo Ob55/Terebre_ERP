@@ -29,7 +29,7 @@ export function WellnessCard({ customerId, currentScore, canEdit }: {
 }) {
   const [state, action, pending] = useFormAction(recordWellnessScore)
   return (
-    <div className="rounded-2xl border border-black/[0.06] bg-card p-5 shadow-[0_1px_2px_rgba(17,23,20,0.04)]">
+    <div className="rounded-2xl bg-card p-5 neu-raised">
       <h2 className="text-base font-semibold mb-3">Wellness Score</h2>
       <div className="flex items-center gap-6">
         <ScoreRing score={currentScore ?? 0} />

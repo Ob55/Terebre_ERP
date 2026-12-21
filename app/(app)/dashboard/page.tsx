@@ -154,7 +154,7 @@ function AlertPill({ icon: Icon, count, label, href }: { icon: LucideIcon; count
 
 function MiniStat({ label, value, sub }: { label: string; value: string; sub?: string }) {
   return (
-    <div className="rounded-xl border bg-white px-4 py-3">
+    <div className="rounded-xl bg-background px-4 py-3 neu-inset">
       <p className="text-xs text-muted-foreground">{label}</p>
       <p className="mt-1 font-heading text-xl font-semibold tabular-nums">{value}</p>
       {sub && <p className="mt-0.5 text-[11px] text-muted-foreground">{sub}</p>}
@@ -376,7 +376,7 @@ export default async function DashboardPage() {
         </div>
         {canWrite && (
           <div className="flex w-full gap-2 sm:w-auto">
-            <ProcessPaymentButton variant="outline" isAdmin={profile.role === 'admin'} className="h-10 flex-1 rounded-xl bg-white px-4 sm:flex-none" />
+            <ProcessPaymentButton variant="outline" isAdmin={profile.role === 'admin'} className="h-10 flex-1 rounded-xl bg-background px-4 sm:flex-none" />
             <Link href="/sales-orders/new" className="inline-flex h-10 flex-1 items-center justify-center gap-2 rounded-xl bg-sidebar px-4 text-sm font-medium text-white transition-colors hover:bg-sidebar/90 sm:flex-none">
               <Plus className="size-4" /> New sale
             </Link>
@@ -589,7 +589,7 @@ export default async function DashboardPage() {
           <CardHead title="Purchasing" sub="Open purchase orders by stage" href="/purchase-orders" />
           <ul className="grid grid-cols-2 gap-2 px-5 pt-4">
             {pipeline.map((s) => (
-              <li key={s.key} className={cn('rounded-xl border px-3 py-2.5', s.n ? 'bg-white' : 'bg-muted/40')}>
+              <li key={s.key} className={cn('rounded-xl px-3 py-2.5', s.n ? 'bg-background neu-raised-sm' : 'bg-background neu-inset')}>
                 <p className={cn('font-heading text-xl font-semibold tabular-nums', !s.n && 'text-muted-foreground')}>{s.n}</p>
                 <p className="text-xs text-muted-foreground">{s.label}</p>
               </li>

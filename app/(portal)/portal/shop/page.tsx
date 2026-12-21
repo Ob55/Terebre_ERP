@@ -69,7 +69,7 @@ export default async function ShopPage() {
             {grouped[line].map((p) => (
               <div
                 key={p.id}
-                className="flex flex-col rounded-2xl bg-white p-4 shadow-sm ring-1 ring-black/[0.06]"
+                className="flex flex-col rounded-2xl bg-card p-4 neu-raised"
               >
                 <div className="flex items-start gap-3">
                   <span className={`mt-0.5 grid size-10 shrink-0 place-items-center rounded-lg text-xs font-bold ${LINE_COLORS[line] ?? 'bg-muted text-muted-foreground'}`}>
@@ -99,7 +99,7 @@ export default async function ShopPage() {
       ))}
 
       {rows.length === 0 && (
-        <div className="rounded-2xl bg-white p-10 text-center text-sm text-muted-foreground shadow-sm ring-1 ring-black/[0.06]">
+        <div className="rounded-2xl bg-card p-10 text-center text-sm text-muted-foreground neu-raised">
           No products available yet. Check back soon.
         </div>
       )}

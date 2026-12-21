@@ -24,7 +24,7 @@ export default function BookPage() {
           </Link>
           <h1 className="text-xl font-semibold">Appointment Requested</h1>
         </div>
-        <div className="rounded-2xl bg-white p-6 text-center shadow-sm ring-1 ring-black/[0.06]">
+        <div className="rounded-2xl bg-card p-6 text-center neu-raised">
           <div className="mx-auto mb-4 grid size-14 place-items-center rounded-full bg-[#7ED957]/15">
             <Calendar className="size-6 text-[#3F7A22]" />
           </div>
@@ -67,7 +67,7 @@ export default function BookPage() {
               onClick={() => setMode(m.key)}
               className={`flex items-center gap-3 rounded-xl p-3.5 text-left ring-1 transition-all ${
                 mode === m.key
-                  ? 'bg-[#7ED957]/10 ring-[#7ED957] shadow-sm'
+                  ? 'bg-[#7ED957]/10 ring-[#7ED957] neu-raised'
                   : 'bg-white ring-black/[0.06] hover:bg-muted/50'
               }`}
             >
@@ -87,7 +87,7 @@ export default function BookPage() {
 
       {/* Booking form */}
       {mode && (
-        <section className="space-y-4 rounded-2xl bg-white p-4 shadow-sm ring-1 ring-black/[0.06]">
+        <section className="space-y-4 rounded-2xl bg-card p-4 neu-raised">
           <div>
             <label htmlFor="name" className="mb-1 block text-sm font-medium">Your name</label>
             <input id="name" type="text" placeholder="Full name"

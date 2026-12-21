@@ -28,7 +28,7 @@ export default async function CourseDetailPage({ params }: { params: Promise<{ i
   return (
     <div className="space-y-6">
       <div className="flex items-center gap-3">
-        <Link href="/courses" className="grid size-9 place-items-center rounded-lg border hover:bg-muted"><ArrowLeft className="size-4" /></Link>
+        <Link href="/courses" className="grid size-9 place-items-center rounded-xl bg-background neu-raised-sm hover:text-foreground active:neu-pressed"><ArrowLeft className="size-4" /></Link>
         <PageHeader title={course.title} description={`${money(course.price)} · ${course.duration_weeks} weeks`} />
         <StatusBadge status={course.status} />
       </div>

@@ -49,23 +49,23 @@
 }
 
 :root {
-  --background: #F4F6F1;
+  --background: #E6EBE3;
   --foreground: #111714;
-  --card: #FFFFFF;
+  --card: #E6EBE3;
   --card-foreground: #111714;
-  --popover: #FFFFFF;
+  --popover: #E9EEE6;
   --popover-foreground: #111714;
   --primary: #94D769;
   --primary-foreground: #0E1F14;
-  --secondary: #F4F6F1;
+  --secondary: #E6EBE3;
   --secondary-foreground: #111714;
-  --muted: #F4F6F1;
-  --muted-foreground: #5B6660;
-  --accent: #E4F5DE;
+  --muted: #DCE2D8;
+  --muted-foreground: #4F5A54;
+  --accent: #D6EBCB;
   --accent-foreground: #0E1F14;
   --destructive: #DC2626;
-  --border: #E7E9E4;
-  --input: #E7E9E4;
+  --border: #D2D9CD;
+  --input: #D2D9CD;
   --ring: #94D769;
   --chart-1: #94D769;
   --chart-2: #4A8C2A;
@@ -81,6 +81,14 @@
   --sidebar-accent-foreground: #F4F6F1;
   --sidebar-border: #1A2E22;
   --sidebar-ring: #94D769;
+
+  /* Neumorphism: one light source from the top left. Raised = lifted off the surface, inset = pressed into it. */
+  --neu-light: #FFFFFF;
+  --neu-dark: #B9C3B4;
+  --neu-raised: 6px 6px 13px var(--neu-dark), -6px -6px 13px var(--neu-light);
+  --neu-raised-sm: 3px 3px 8px var(--neu-dark), -3px -3px 8px var(--neu-light);
+  --neu-inset: inset 3px 3px 7px var(--neu-dark), inset -3px -3px 7px var(--neu-light);
+  --neu-pressed: inset 2px 2px 5px var(--neu-dark), inset -2px -2px 5px var(--neu-light);
 }
 
 .dark {
@@ -115,7 +123,18 @@
   --sidebar-accent-foreground: #F4F6F1;
   --sidebar-border: rgba(255, 255, 255, 0.1);
   --sidebar-ring: #94D769;
+  --neu-light: rgba(255, 255, 255, 0.06);
+  --neu-dark: rgba(0, 0, 0, 0.55);
+  --neu-raised: 6px 6px 13px var(--neu-dark), -6px -6px 13px var(--neu-light);
+  --neu-raised-sm: 3px 3px 8px var(--neu-dark), -3px -3px 8px var(--neu-light);
+  --neu-inset: inset 3px 3px 7px var(--neu-dark), inset -3px -3px 7px var(--neu-light);
+  --neu-pressed: inset 2px 2px 5px var(--neu-dark), inset -2px -2px 5px var(--neu-light);
 }
+
+@utility neu-raised { box-shadow: var(--neu-raised); }
+@utility neu-raised-sm { box-shadow: var(--neu-raised-sm); }
+@utility neu-inset { box-shadow: var(--neu-inset); }
+@utility neu-pressed { box-shadow: var(--neu-pressed); }
 
 @layer base {
   * {
@@ -133,6 +152,17 @@
   }
   p {
     text-wrap: pretty;
+  }
+  /* Plain form fields written straight into pages get the same pressed-in look as <Input>. */
+  input:not([type="checkbox"], [type="radio"], [type="file"], [type="range"], [type="color"], .bg-transparent),
+  select:not(.bg-transparent),
+  textarea:not(.bg-transparent) {
+    background-color: var(--background);
+    border-color: transparent;
+    box-shadow: var(--neu-inset);
+  }
+  input[type="checkbox"], input[type="radio"] {
+    accent-color: var(--chart-2);
   }
 }
 

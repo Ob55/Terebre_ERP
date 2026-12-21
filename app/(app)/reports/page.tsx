@@ -161,7 +161,7 @@ export default async function ReportsPage(props: PageProps<'/reports'>) {
       <PageHeader title="Reports" description="Every table can be exported to CSV." />
       <nav className="mb-4 flex flex-wrap gap-1">
         {TABS.map(([k, l]) => (
-          <Link key={k} href={`/reports?tab=${k}`} className={cn('rounded-md px-3 py-1.5 text-sm', k === tab ? 'bg-foreground text-background' : 'hover:bg-muted')}>{l}</Link>
+          <Link key={k} href={`/reports?tab=${k}`} className={cn('rounded-xl px-3 py-1.5 text-sm transition-shadow', k === tab ? 'bg-background font-medium text-foreground neu-pressed' : 'text-muted-foreground hover:text-foreground hover:neu-raised-sm')}>{l}</Link>
         ))}
       </nav>
       {body}

@@ -28,7 +28,7 @@ export default async function AgentCommissionsPage({ params }: { params: Promise
   return (
     <div className="space-y-6">
       <div className="flex items-center gap-3">
-        <Link href={`/agents/${id}`} className="grid size-9 place-items-center rounded-lg border hover:bg-muted">
+        <Link href={`/agents/${id}`} className="grid size-9 place-items-center rounded-xl bg-background neu-raised-sm hover:text-foreground active:neu-pressed">
           <ArrowLeft className="size-4" />
         </Link>
         <PageHeader title={`${agent.name} — Commissions`} description={`Rate: ${agent.commission_rate ?? 0}%`} />

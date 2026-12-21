@@ -10,7 +10,7 @@ export async function RiderDashboard({ riderUserId }: { riderUserId: string }) {
 
   if (!rider) {
     return (
-      <div className="rounded-2xl border p-6 text-center text-sm text-muted-foreground">
+      <div className="rounded-2xl p-6 text-center text-sm text-muted-foreground neu-inset">
         Your user account is not linked to a rider profile. Contact the admin.
       </div>
     )
@@ -47,7 +47,7 @@ export async function RiderDashboard({ riderUserId }: { riderUserId: string }) {
         </CardContent></Card>
       </div>
 
-      <div className="rounded-2xl border border-black/[0.06] bg-card p-5 shadow-[0_1px_2px_rgba(17,23,20,0.04)]">
+      <div className="rounded-2xl bg-card p-5 neu-raised">
         <h2 className="text-base font-semibold mb-2">My Deliveries</h2>
         <DataTable filename="my-deliveries" rows={(deliveries ?? []).map(d => {
           const so = d.sales_orders as unknown as { so_no: string; customers: { full_name: string } | null } | null

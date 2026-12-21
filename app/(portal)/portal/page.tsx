@@ -41,7 +41,7 @@ export default function PortalHome() {
     <div className="space-y-8">
       {/* Hero */}
       <section className="text-center">
-        <div className="mx-auto mb-4 flex size-16 items-center justify-center rounded-2xl bg-white shadow-sm ring-1 ring-black/[0.06]">
+        <div className="mx-auto mb-4 flex size-16 items-center justify-center rounded-2xl bg-card neu-raised">
           <Image src={logo} alt="" className="size-10 object-contain" />
         </div>
         <h1 className="text-2xl font-semibold tracking-tight">Terebra Botanicals</h1>
@@ -56,7 +56,7 @@ export default function PortalHome() {
           <Link
             key={door.href}
             href={door.href}
-            className="group flex items-center gap-4 rounded-2xl bg-white p-4 shadow-sm ring-1 ring-black/[0.06] transition-all hover:-translate-y-0.5 hover:shadow-md"
+            className="group flex items-center gap-4 rounded-2xl bg-card p-4 neu-raised transition-all hover:-translate-y-0.5 hover:shadow-md"
           >
             <span className={`grid size-12 shrink-0 place-items-center rounded-xl ${door.color}`}>
               <door.icon className="size-5" />
@@ -71,7 +71,7 @@ export default function PortalHome() {
       </section>
 
       {/* Info strip */}
-      <section className="rounded-xl bg-white p-4 text-center text-sm text-muted-foreground shadow-sm ring-1 ring-black/[0.06]">
+      <section className="rounded-xl bg-card p-4 text-center text-sm text-muted-foreground neu-raised">
         <p>Pay via M-Pesa Paybill <strong className="text-foreground">522522</strong></p>
         <p className="mt-0.5">Account <strong className="text-foreground">1359216707</strong></p>
       </section>

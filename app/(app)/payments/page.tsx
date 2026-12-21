@@ -35,8 +35,8 @@ export default async function PaymentsPage(props: PageProps<'/payments'>) {
         {me.role !== 'viewer' && <ProcessPaymentButton isAdmin={me.role === 'admin'} />}
       </PageHeader>
       <nav className="mb-4 flex gap-1">
-        <Link href="/payments" className={cn('rounded-md px-3 py-1.5 text-sm', tab === 'all' ? 'bg-foreground text-background' : 'hover:bg-muted')}>All</Link>
-        <Link href="/payments?tab=unmatched" className={cn('rounded-md px-3 py-1.5 text-sm', tab === 'unmatched' ? 'bg-foreground text-background' : 'hover:bg-muted')}>
+        <Link href="/payments" className={cn('rounded-xl px-3 py-1.5 text-sm transition-shadow', tab === 'all' ? 'bg-background font-medium text-foreground neu-pressed' : 'text-muted-foreground hover:text-foreground hover:neu-raised-sm')}>All</Link>
+        <Link href="/payments?tab=unmatched" className={cn('rounded-xl px-3 py-1.5 text-sm transition-shadow', tab === 'unmatched' ? 'bg-background font-medium text-foreground neu-pressed' : 'text-muted-foreground hover:text-foreground hover:neu-raised-sm')}>
           Unmatched {unmatched ? <span className="ml-1 rounded-full bg-destructive px-1.5 text-xs text-white">{unmatched}</span> : null}
         </Link>
       </nav>

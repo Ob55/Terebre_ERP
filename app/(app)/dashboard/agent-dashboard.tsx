@@ -11,7 +11,7 @@ export async function AgentDashboard({ agentUserId }: { agentUserId: string }) {
 
   if (!agent) {
     return (
-      <div className="rounded-2xl border p-6 text-center text-sm text-muted-foreground">
+      <div className="rounded-2xl p-6 text-center text-sm text-muted-foreground neu-inset">
         Your user account is not linked to an agent profile. Contact the admin.
       </div>
     )

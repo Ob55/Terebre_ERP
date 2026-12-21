@@ -21,7 +21,7 @@ export default function PortalLayout({ children }: { children: React.ReactNode }
   return (
     <div className="flex min-h-dvh flex-col bg-[#FAFAF8]">
       {/* Top bar */}
-      <header className="sticky top-0 z-30 border-b bg-white/90 backdrop-blur-md">
+      <header className="sticky top-0 z-30 border-b bg-card/90 backdrop-blur-md">
         <div className="mx-auto flex h-14 max-w-lg items-center justify-between px-4">
           <Link href="/portal" aria-label="Terebra Botanicals home">
             <Image src={logo} alt="Terebra Botanicals" className="h-7 w-auto" priority />

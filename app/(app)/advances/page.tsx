@@ -35,7 +35,7 @@ export default async function AdvancesPage(props: { searchParams: Promise<Record
       <nav className="mb-4 flex flex-wrap gap-1">
         {TABS.map(([k, label]) => (
           <Link key={k} href={`/advances?status=${k}`}
-                className={cn('rounded-md px-3 py-1.5 text-sm', tab === k ? 'bg-foreground text-background' : 'hover:bg-muted')}>
+                className={cn('rounded-xl px-3 py-1.5 text-sm transition-shadow', tab === k ? 'bg-background font-medium text-foreground neu-pressed' : 'text-muted-foreground hover:text-foreground hover:neu-raised-sm')}>
             {label}
           </Link>
         ))}

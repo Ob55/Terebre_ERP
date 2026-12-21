@@ -44,12 +44,12 @@ export default function SetPasswordPage() {
         <div className="space-y-1.5">
           <Label htmlFor="pw">New password</Label>
           <Input id="pw" type="password" autoComplete="new-password" required value={password}
-                 onChange={(e) => setPassword(e.target.value)} className="h-11 rounded-xl bg-white" />
+                 onChange={(e) => setPassword(e.target.value)} className="h-11 rounded-xl bg-background" />
         </div>
         <div className="space-y-1.5">
           <Label htmlFor="pw2">Confirm password</Label>
           <Input id="pw2" type="password" autoComplete="new-password" required value={confirm}
-                 onChange={(e) => setConfirm(e.target.value)} className="h-11 rounded-xl bg-white" />
+                 onChange={(e) => setConfirm(e.target.value)} className="h-11 rounded-xl bg-background" />
         </div>
         {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
         <Button type="submit" disabled={loading} className="h-11 w-full rounded-xl">{loading ? 'Saving…' : 'Save password'}</Button>

@@ -25,7 +25,7 @@ export default async function LessonPathPage({ params }: { params: Promise<{ id:
   return (
     <div className="space-y-6">
       <div className="flex items-center gap-3">
-        <Link href="/lessons" className="grid size-9 place-items-center rounded-lg border hover:bg-muted"><ArrowLeft className="size-4" /></Link>
+        <Link href="/lessons" className="grid size-9 place-items-center rounded-xl bg-background neu-raised-sm hover:text-foreground active:neu-pressed"><ArrowLeft className="size-4" /></Link>
         <PageHeader title={path.name} description={`${path.duration_days}-day path · ${path.lessons_count} lessons`} />
         <StatusBadge status={path.active ? 'active' : 'inactive'} />
       </div>

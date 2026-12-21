@@ -97,7 +97,7 @@ function LoginForm() {
             <Input
               id="email" type="email" autoComplete="email" inputMode="email" required autoFocus
               placeholder="you@company.com" value={email} onChange={(e) => setEmail(e.target.value)}
-              className="h-12 rounded-xl bg-white pl-10 text-[15px]"
+              className="h-12 rounded-xl bg-background pl-10 text-[15px]"
             />
           </div>
         </div>
@@ -116,7 +116,7 @@ function LoginForm() {
               <Input
                 id="password" type={show ? 'text' : 'password'} autoComplete="current-password" required
                 placeholder="Your password" value={password} onChange={(e) => setPassword(e.target.value)}
-                className="h-12 rounded-xl bg-white px-10 text-[15px]"
+                className="h-12 rounded-xl bg-background px-10 text-[15px]"
               />
               <button
                 type="button" onClick={() => setShow((s) => !s)}

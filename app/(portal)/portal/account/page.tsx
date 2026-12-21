@@ -21,7 +21,7 @@ export default function AccountPage() {
       </div>
 
       {/* Profile card placeholder */}
-      <div className="flex items-center gap-4 rounded-2xl bg-white p-4 shadow-sm ring-1 ring-black/[0.06]">
+      <div className="flex items-center gap-4 rounded-2xl bg-card p-4 neu-raised">
         <div className="grid size-12 shrink-0 place-items-center rounded-full bg-[#7ED957]/15 text-lg font-bold text-[#3F7A22]">
           ?
         </div>
@@ -38,7 +38,7 @@ export default function AccountPage() {
       </div>
 
       {/* Account sections */}
-      <div className="divide-y overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-black/[0.06]">
+      <div className="divide-y overflow-hidden rounded-2xl bg-card neu-raised">
         {sections.map((s) => (
           <Link
             key={s.href}
@@ -60,7 +60,7 @@ export default function AccountPage() {
       {/* Quick links */}
       <div className="space-y-3">
         <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">Support</h2>
-        <div className="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-black/[0.06]">
+        <div className="rounded-2xl bg-card p-4 neu-raised">
           <p className="text-sm">
             Phone: <strong>+254 726 535597</strong>
           </p>

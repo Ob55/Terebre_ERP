@@ -31,7 +31,7 @@ export default async function PublicBatchPage({ params }: { params: Promise<{ ba
           </div>
         )}
 
-        <div className="rounded-2xl border bg-white p-6 shadow-sm space-y-4">
+        <div className="rounded-2xl  bg-card p-6 neu-raised space-y-4">
           <div>
             <p className="text-sm text-gray-500">Batch Number</p>
             <p className="text-lg font-semibold font-mono">{batch.batch_no}</p>

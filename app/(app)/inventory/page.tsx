@@ -91,7 +91,7 @@ function Header({ tab }: { tab: string }) {
       <PageHeader title="Inventory" description="On hand = received minus delivered. Reserved = on open sales orders. Available = on hand minus reserved." />
       <nav className="mb-4 flex gap-1">
         {[['levels', 'Stock levels'], ['ledger', 'Movements']].map(([k, l]) => (
-          <Link key={k} href={`/inventory?tab=${k}`} className={cn('rounded-md px-3 py-1.5 text-sm', k === tab ? 'bg-foreground text-background' : 'hover:bg-muted')}>{l}</Link>
+          <Link key={k} href={`/inventory?tab=${k}`} className={cn('rounded-xl px-3 py-1.5 text-sm transition-shadow', k === tab ? 'bg-background font-medium text-foreground neu-pressed' : 'text-muted-foreground hover:text-foreground hover:neu-raised-sm')}>{l}</Link>
         ))}
       </nav>
     </>

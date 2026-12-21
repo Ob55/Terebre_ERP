@@ -24,7 +24,7 @@ export default function ContactPage() {
           </Link>
           <h1 className="text-xl font-semibold">Message Sent</h1>
         </div>
-        <div className="rounded-2xl bg-white p-6 text-center shadow-sm ring-1 ring-black/[0.06]">
+        <div className="rounded-2xl bg-card p-6 text-center neu-raised">
           <div className="mx-auto mb-4 grid size-14 place-items-center rounded-full bg-sky-50">
             <MessageCircle className="size-6 text-sky-700" />
           </div>
@@ -68,7 +68,7 @@ export default function ContactPage() {
               onClick={() => setReason(r.key)}
               className={`flex items-center gap-2 rounded-xl p-3 text-left text-sm ring-1 transition-all ${
                 reason === r.key
-                  ? 'bg-sky-50 ring-sky-300 shadow-sm'
+                  ? 'bg-sky-50 ring-sky-300 neu-raised'
                   : 'bg-white ring-black/[0.06] hover:bg-muted/50'
               }`}
             >
@@ -81,7 +81,7 @@ export default function ContactPage() {
 
       {/* Message form */}
       {reason && (
-        <div className="space-y-4 rounded-2xl bg-white p-4 shadow-sm ring-1 ring-black/[0.06]">
+        <div className="space-y-4 rounded-2xl bg-card p-4 neu-raised">
           <div>
             <label htmlFor="name" className="mb-1 block text-sm font-medium">Your name</label>
             <input id="name" type="text" className="h-10 w-full rounded-lg border bg-background px-3 text-sm outline-none focus:ring-2 focus:ring-[#7ED957]/50" />
