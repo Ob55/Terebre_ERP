@@ -50,14 +50,15 @@ function LoginForm() {
     setLoading(true)
     const supabase = createClient()
     if (mode === 'login') {
-      const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password })
+      const { data, error } = await supabase.auth.signInWithPassword({ email: email.trim(), password })
       if (error) {
         setMessage({ kind: 'error', text: friendly(error.message) })
         setLoading(false)
         return
       }
       markSignedIn()
-      router.replace('/')
+      const role = data.user?.app_metadata?.app_role
+      router.replace(role === 'customer' ? '/portal' : '/')
       router.refresh()
     } else {
       const { error } = await supabase.auth.resetPasswordForEmail(email.trim())
@@ -152,7 +153,11 @@ function LoginForm() {
         </button>
       ) : (
         <p className="mt-8 border-t pt-6 text-sm text-muted-foreground">
-          New to Terebra ERP? Ask your administrator for an invite. It comes by email with a link to set your password.
+          A customer?{' '}
+          <a href="/register" className="font-medium text-[#3F7A22] underline-offset-4 hover:underline">
+            Create your account
+          </a>{' '}
+          to view invoices and documents.
         </p>
       )}
     </div>
