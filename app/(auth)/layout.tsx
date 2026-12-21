@@ -29,8 +29,8 @@ export default function AuthLayout({ children }: LayoutProps<'/'>) {
 
         <div className="relative max-w-lg">
           <h2 className="text-4xl font-semibold leading-[1.1] tracking-tight text-white xl:text-[2.75rem]">
-            The whole business,<br />
-            <span className="text-primary">in one place.</span>
+            Quantum Wellness<br />
+            <span className="text-primary">in the New Earth.</span>
           </h2>
           <ul className="mt-10 space-y-6">
             {POINTS.map(({ icon: Icon, title, body }) => (

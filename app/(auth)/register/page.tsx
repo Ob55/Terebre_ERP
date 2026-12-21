@@ -70,7 +70,7 @@ export default function RegisterPage() {
     }
 
     if (!data.session) {
-      setMessage({ kind: 'ok', text: 'Account created. Check your email for a confirmation link, then sign in.' })
+      setMessage({ kind: 'ok', text: 'Account created! We have sent a verification link to your email. Open the link to verify your account, then sign in.' })
       setLoading(false)
       return
     }

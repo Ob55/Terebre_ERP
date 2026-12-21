@@ -1,7 +1,7 @@
 import Link from 'next/link'
 import Image from 'next/image'
 import { redirect } from 'next/navigation'
-import { FileText, Home, LogOut, Package, Receipt, ScrollText } from 'lucide-react'
+import { FileText, Home, LogOut, MessageSquare, Package, Receipt, ScrollText, ShoppingBag, User } from 'lucide-react'
 import { getProfile } from '@/lib/auth'
 import { createClient } from '@/lib/supabase/server'
 import logo from '@/public/brand/logo.png'
@@ -9,10 +9,13 @@ import ignisLogo from '@/public/brand/ignis-logo.png'
 
 const NAV = [
   { href: '/portal', label: 'Home', icon: Home },
+  { href: '/portal/shop', label: 'Shop', icon: ShoppingBag },
   { href: '/portal/invoices', label: 'Invoices', icon: FileText },
   { href: '/portal/quotations', label: 'Quotations', icon: ScrollText },
   { href: '/portal/receipts', label: 'Receipts', icon: Receipt },
   { href: '/portal/deliveries', label: 'Deliveries', icon: Package },
+  { href: '/portal/contact', label: 'Feedback', icon: MessageSquare },
+  { href: '/portal/account', label: 'My Account', icon: User },
 ]
 
 export default async function PortalLayout({ children }: { children: React.ReactNode }) {

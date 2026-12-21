@@ -87,3 +87,34 @@ create policy customer_own_payments on public.payments
   using (
     customer_id in (select customer_id from public.profiles where id = auth.uid() and role = 'customer')
   );
+
+-- Customers can update their own record (phone, email, location).
+create policy customer_update_own_record on public.customers
+  for update to authenticated
+  using (id in (select customer_id from public.profiles where id = auth.uid() and role = 'customer'))
+  with check (id in (select customer_id from public.profiles where id = auth.uid() and role = 'customer'));
+
+-- Customer feedback table.
+create table if not exists public.customer_feedback (
+  id uuid primary key default gen_random_uuid(),
+  customer_id uuid references public.customers(id),
+  user_id uuid references auth.users(id),
+  reason text not null,
+  name text not null default '',
+  phone text,
+  message text not null,
+  created_at timestamptz not null default now()
+);
+alter table public.customer_feedback enable row level security;
+
+create policy feedback_insert on public.customer_feedback
+  for insert to authenticated
+  with check (user_id = auth.uid());
+
+create policy feedback_own_read on public.customer_feedback
+  for select to authenticated
+  using (user_id = auth.uid());
+
+create policy feedback_staff_read on public.customer_feedback
+  for select to authenticated
+  using (exists (select 1 from public.profiles where id = auth.uid() and role in ('admin', 'lead', 'care') and active));
