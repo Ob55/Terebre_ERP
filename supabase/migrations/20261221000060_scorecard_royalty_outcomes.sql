@@ -1,3 +1,6 @@
+-- 6.18.8 QC passed flag on goods_received (if not exists)
+alter table public.goods_received add column if not exists qc_passed boolean;
+
 -- 6.18.8 Supplier scorecard view
 create or replace view public.v_supplier_scorecard with (security_invoker = true) as
 select
@@ -18,9 +21,6 @@ left join public.purchase_orders po on po.supplier_id = s.id
 left join public.goods_received gr on gr.po_id = po.id
 left join public.supplier_invoices si on si.supplier_id = s.id
 group by s.id, s.name;
-
--- 6.18.8 QC passed flag on goods_received (if not exists)
-alter table public.goods_received add column if not exists qc_passed boolean;
 
 -- 6.18.10 Formula royalties
 create table if not exists public.royalty_statements (

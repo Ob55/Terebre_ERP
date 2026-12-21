@@ -1,12 +1,16 @@
-import { StyleSheet } from '@react-pdf/renderer'
-import './fonts'
+import { Font, StyleSheet } from '@react-pdf/renderer'
+
+// Never split words with hyphens.
+Font.registerHyphenationCallback((word) => [word])
 
 export const GREEN = '#94D769'
 export const INK = '#0B0B0B'
 export const MUTED = '#6B7280'
 
-const BODY = 'Body'
-const HEADING = 'Heading'
+// Built-in PDF font: needs no download. (Century Gothic / Calibri files were never added,
+// and fetching them from the site broke every PDF with "Unknown font format".)
+const BODY = 'Helvetica'
+const HEADING = 'Helvetica'
 
 export const s = StyleSheet.create({
   page: { padding: 40, fontSize: 9.5, fontFamily: BODY, color: INK },

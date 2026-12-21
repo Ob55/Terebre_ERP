@@ -1,3 +1,6 @@
+-- Return columns changed since stage 1, so drop first (create or replace cannot change a return type).
+drop function if exists public.global_search(text, int);
+
 -- Update global_search to cover all entity types from stages 2-7
 create or replace function public.global_search(p_query text, p_limit int default 20)
 returns table(kind text, id uuid, label text, detail text)
@@ -42,9 +45,9 @@ as $$
    where po.po_no ilike '%' || p_query || '%' or sup.name ilike '%' || p_query || '%'
    limit p_limit)
   union all
-  (select 'supplier_invoice', si.id, si.invoice_no, coalesce(sup.name,'')
+  (select 'supplier_invoice', si.id, si.inv_no, coalesce(sup.name,'')
    from public.supplier_invoices si join public.suppliers sup on sup.id = si.supplier_id
-   where si.invoice_no ilike '%' || p_query || '%' or sup.name ilike '%' || p_query || '%'
+   where si.inv_no ilike '%' || p_query || '%' or sup.name ilike '%' || p_query || '%'
    limit p_limit)
   union all
   (select 'credit_note', cn.id, cn.cn_no, coalesce(c.full_name,'')

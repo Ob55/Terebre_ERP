@@ -70,6 +70,17 @@ create table if not exists public.membership_tiers (
   created_at timestamptz not null default now()
 );
 
+-- membership_tiers already exists from 20261220000060 with an older shape: add the new columns.
+alter table public.membership_tiers
+  add column if not exists description text,
+  add column if not exists price numeric(12,2) not null default 0,
+  add column if not exists term_months int not null default 12,
+  add column if not exists lab_panels_included int not null default 0,
+  add column if not exists consultations_included int not null default 0,
+  add column if not exists member_discount_pct numeric(5,2) not null default 0,
+  add column if not exists coach_access boolean not null default false,
+  add column if not exists features jsonb not null default '[]'::jsonb;
+
 alter table public.membership_tiers enable row level security;
 do $$ begin
   if not exists (select 1 from pg_policies where policyname = 'read_tiers' and tablename = 'membership_tiers') then

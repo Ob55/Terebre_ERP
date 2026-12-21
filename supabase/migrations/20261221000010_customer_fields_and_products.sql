@@ -88,35 +88,7 @@ insert into public.automations (name, trigger, kind) values
   ('Check-in due', 'checkin_due', 'service')
 on conflict do nothing;
 
--- Budgets table per PRD 6.20
-create table if not exists public.budgets (
-  id uuid primary key default gen_random_uuid(),
-  month date not null,
-  category_id uuid references public.expense_categories(id),
-  amount numeric(12,2) not null default 0,
-  created_at timestamptz default now(),
-  unique(month, category_id)
-);
-alter table public.budgets enable row level security;
-create policy "staff_read_budgets" on public.budgets for select to authenticated
-  using (exists (select 1 from public.profiles where id = auth.uid() and role in ('admin','lead','viewer') and active));
-create policy "admin_write_budgets" on public.budgets for all to authenticated
-  using (public.is_admin()) with check (public.is_admin());
-
--- Cost centres per PRD 6.20
-create table if not exists public.cost_centres (
-  id uuid primary key default gen_random_uuid(),
-  name text not null,
-  type text default 'general',
-  owner_id uuid references public.profiles(id),
-  active boolean default true,
-  created_at timestamptz default now()
-);
-alter table public.cost_centres enable row level security;
-create policy "staff_read_cost_centres" on public.cost_centres for select to authenticated
-  using (exists (select 1 from public.profiles where id = auth.uid() and role in ('admin','lead','viewer') and active));
-create policy "admin_write_cost_centres" on public.cost_centres for all to authenticated
-  using (public.is_admin()) with check (public.is_admin());
+-- Budgets and cost centres are created in 20261221000003_budgets.sql.
 
 -- Delivery events timeline per PRD 6.18.7
 create table if not exists public.delivery_events (
@@ -218,8 +190,8 @@ on conflict (sku) do nothing;
 -- Seed cost centres
 insert into public.cost_centres (name, type) values
   ('General Operations', 'general'),
-  ('Sales & Marketing', 'sales'),
-  ('Logistics', 'logistics'),
-  ('Health & Wellness', 'care'),
-  ('Events', 'events')
+  ('Sales & Marketing', 'general'),
+  ('Logistics', 'general'),
+  ('Health & Wellness', 'general'),
+  ('Events', 'event')
 on conflict do nothing;

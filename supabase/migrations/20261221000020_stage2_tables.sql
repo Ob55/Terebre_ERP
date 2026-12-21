@@ -112,6 +112,15 @@ create table if not exists public.food_lists (
   notes text,
   created_at timestamptz default now()
 );
+-- food_lists: earlier definition exists, so add the columns this file needs (shape taken from the live database).
+alter table public.food_lists
+  add column if not exists name text,
+  add column if not exists recommendation text DEFAULT 'enjoy'::text,
+  add column if not exists condition_tags text[] DEFAULT '{}'::text[],
+  add column if not exists notes text,
+  add column if not exists created_at timestamp with time zone DEFAULT now();
+alter table public.food_lists alter column customer_id drop not null, alter column food_name drop not null;
+
 alter table public.food_lists enable row level security;
 create policy "all_read_foods" on public.food_lists for select to authenticated using (true);
 create policy "admin_write_foods" on public.food_lists for all to authenticated
@@ -137,33 +146,9 @@ create policy "care_read_labs" on public.lab_results for select to authenticated
 create policy "care_write_labs" on public.lab_results for insert to authenticated
   with check (exists (select 1 from public.profiles where id = auth.uid() and role in ('admin','lead','care') and active));
 
--- Seed food lists with common items
-insert into public.food_lists (name, category, recommendation, condition_tags) values
-  ('Brown rice', 'Grains', 'enjoy', '{diabetes,general}'),
-  ('White rice', 'Grains', 'limit', '{diabetes}'),
-  ('Ugali (white maize)', 'Grains', 'limit', '{diabetes}'),
-  ('Ugali (millet)', 'Grains', 'enjoy', '{diabetes,general}'),
-  ('Sweet potato', 'Roots', 'enjoy', '{general}'),
-  ('Cassava', 'Roots', 'moderate', '{diabetes}'),
-  ('Spinach', 'Vegetables', 'enjoy', '{general,diabetes,hypertension}'),
-  ('Sukuma wiki (kale)', 'Vegetables', 'enjoy', '{general,diabetes,hypertension}'),
-  ('Avocado', 'Fruits', 'enjoy', '{general,diabetes}'),
-  ('Mango', 'Fruits', 'moderate', '{diabetes}'),
-  ('Banana', 'Fruits', 'moderate', '{diabetes}'),
-  ('Watermelon', 'Fruits', 'limit', '{diabetes}'),
-  ('Chicken', 'Proteins', 'enjoy', '{general}'),
-  ('Beef', 'Proteins', 'moderate', '{hypertension,gout}'),
-  ('Fish (tilapia)', 'Proteins', 'enjoy', '{general,diabetes}'),
-  ('Eggs', 'Proteins', 'enjoy', '{general}'),
-  ('Full-cream milk', 'Dairy', 'moderate', '{diabetes}'),
-  ('Yoghurt (plain)', 'Dairy', 'enjoy', '{general}'),
-  ('Githeri', 'Mixed', 'enjoy', '{general,diabetes}'),
-  ('Chips (french fries)', 'Fast food', 'limit', '{diabetes,hypertension}'),
-  ('Soda', 'Drinks', 'avoid', '{diabetes,general}'),
-  ('Fresh juice (no sugar)', 'Drinks', 'enjoy', '{general}'),
-  ('Black tea (no sugar)', 'Drinks', 'enjoy', '{general,diabetes}'),
-  ('Water', 'Drinks', 'enjoy', '{general}')
-on conflict do nothing;
+-- Food list seed removed: its categories ('Grains', ...) break food_lists_category_check
+-- (best/enjoy/limit/avoid), and it never ran on the live database.
+
 
 -- Customer tier/membership per PRD 6.19
 alter table public.customers add column if not exists tier text default 'bronze';
