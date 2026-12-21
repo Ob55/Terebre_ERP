@@ -1,0 +1,14 @@
+{
+  "name": "Terebra ERP",
+  "short_name": "Terebra",
+  "description": "Terebra Botanicals ERP — orders, inventory, wellness & more",
+  "start_url": "/dashboard",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#16a34a",
+  "orientation": "portrait-primary",
+  "icons": [
+    { "src": "/brand/logo.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/brand/logo.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

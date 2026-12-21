@@ -44,6 +44,7 @@ export const NAV: NavGroup[] = [
       { name: 'Challenges', href: '/challenges', icon: 'Trophy', roles: STAFF, ready: true },
       { name: 'Food lists', href: '/health/food-lists', icon: 'Leaf', roles: [...STAFF, 'care'], ready: true },
       { name: 'Lab bookings', href: '/lab-bookings', icon: 'Microscope', roles: [...WRITERS, 'care'], ready: true },
+      { name: 'Coaching', href: '/coaching', icon: 'MessageSquareWarning', roles: [...WRITERS, 'care'], ready: true },
     ],
   },
   {
