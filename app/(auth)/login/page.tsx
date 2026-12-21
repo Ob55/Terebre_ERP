@@ -108,7 +108,7 @@ function LoginForm() {
             <div className="flex items-center justify-between">
               <Label htmlFor="password">Password</Label>
               <button type="button" onClick={() => switchMode('reset')}
-                      className="text-sm font-medium text-[#3F7A22] underline-offset-4 hover:underline">
+                      className="shrink-0 text-sm font-medium text-[#3F7A22] underline-offset-4 hover:underline">
                 Forgot password?
               </button>
             </div>
