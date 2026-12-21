@@ -1,4 +1,4 @@
-import { Document, Image, Page, Text, View, renderToBuffer } from '@react-pdf/renderer'
+import { Document, Page, Text, View, Image, renderToBuffer } from '@react-pdf/renderer'
 import type { ReceiptDoc } from '@/lib/data/receipt'
 import { s, kes, day } from './styles'
 import { PartyBlock, DetailsBox, DocFooter } from './layout'
@@ -77,23 +77,7 @@ function ReceiptPdf({ d }: { d: ReceiptDoc }) {
           </View>
         </View>
 
-        {d.issuedBy && (
-          <Text style={{ marginTop: 12, fontSize: 9 }}>Received by {d.issuedBy.full_name}.</Text>
-        )}
-
-        <View style={{ marginTop: 30, width: '45%' }} wrap={false}>
-          <Text style={[s.label, { marginBottom: 0 }]}>For Terebra</Text>
-          {st.signature_url && (
-            // eslint-disable-next-line jsx-a11y/alt-text
-            <Image src={st.signature_url} style={{ height: 36, maxWidth: 100, objectFit: 'contain', marginTop: 4 }} />
-          )}
-          <Text style={{ marginTop: 4, fontSize: 8.5 }}>Elijah Njoroge Kang&apos;ara</Text>
-          <Text style={{ fontSize: 8, color: '#6B7280' }}>Managing Director</Text>
-          {st.stamp_url && (
-            // eslint-disable-next-line jsx-a11y/alt-text
-            <Image src={st.stamp_url} style={{ height: 40, maxWidth: 60, objectFit: 'contain', marginTop: 4 }} />
-          )}
-        </View>
+        <Text style={{ marginTop: 20, fontSize: 9 }}>Received by Accounts Office.</Text>
 
         <DocFooter text="Confirms funds received into Terebra accounts." st={st} />
       </Page>
