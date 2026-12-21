@@ -15,7 +15,7 @@ export default async function InvoicesPage(props: PageProps<'/invoices'>) {
   const sp = await props.searchParams
   const tab = TABS.some(([k]) => k === sp.status) ? String(sp.status) : 'open'
   const supabase = await createClient()
-  let q = supabase.from('v_invoice_balance').select('*').order('invoice_date', { ascending: false }).limit(2000)
+  let q = supabase.from('v_invoice_balance').select('id, invoice_no, customer_name, customer_no, phone, invoice_date, due_date, total, balance, days_overdue, status').order('invoice_date', { ascending: false }).limit(500)
   if (tab === 'open') q = q.in('status', ['unpaid', 'part_paid', 'overdue'])
   else if (tab !== 'all') q = q.eq('status', tab)
   const { data } = await q

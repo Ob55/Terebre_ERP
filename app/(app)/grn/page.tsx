@@ -10,7 +10,7 @@ export default async function GrnListPage() {
   const me = await requireRole('admin', 'lead', 'viewer')
   const { data } = await (await createClient()).from('goods_received')
     .select('id, grn_no, received_at, notes, is_manual, reversed_at, purchase_orders(po_no, suppliers(name)), grn_lines(qty)')
-    .order('received_at', { ascending: false }).limit(2000)
+    .order('received_at', { ascending: false }).limit(500)
   const rows: Row[] = (data ?? []).map((g) => {
     const po = g.purchase_orders as unknown as { po_no: string; suppliers: { name: string } } | null
     return {

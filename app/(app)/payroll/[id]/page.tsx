@@ -15,7 +15,7 @@ export default async function PayrollDetailPage(props: { params: Promise<{ id: s
   const { id } = await props.params
   const supabase = await createClient()
   const [{ data: run }, { data: slips }, { data: staff }] = await Promise.all([
-    supabase.from('payroll_runs').select('*').eq('id', id).maybeSingle(),
+    supabase.from('payroll_runs').select('id, period_month, period_year, total_gross, total_deductions, total_net, status').eq('id', id).maybeSingle(),
     supabase.from('payslips').select('*, profiles!payslips_staff_id_fkey(full_name)').eq('payroll_id', id).order('created_at'),
     supabase.from('profiles').select('id, full_name').eq('active', true).order('full_name'),
   ])

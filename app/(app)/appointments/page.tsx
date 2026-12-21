@@ -17,7 +17,7 @@ export default async function AppointmentsPage() {
   const supabase = await createClient()
   const { data } = await supabase.from('appointments')
     .select('id, appointment_no, scheduled_at, mode, practitioner, status, duration_min, customers(full_name, customer_no)')
-    .order('scheduled_at', { ascending: false }).limit(1000)
+    .order('scheduled_at', { ascending: false }).limit(500)
   const rows: Row[] = (data ?? []).map((a) => {
     const c = a.customers as unknown as { full_name: string; customer_no: string }
     return {

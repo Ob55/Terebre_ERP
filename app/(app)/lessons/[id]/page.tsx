@@ -14,8 +14,8 @@ export default async function LessonPathPage({ params }: { params: Promise<{ id:
   const supabase = await createClient()
 
   const [{ data: path }, { data: lessons }] = await Promise.all([
-    supabase.from('lesson_paths').select('*').eq('id', id).single(),
-    supabase.from('lessons').select('*').eq('path_id', id).order('day_number'),
+    supabase.from('lesson_paths').select('id, name, description, duration_days, lessons_count, active').eq('id', id).single(),
+    supabase.from('lessons').select('id, title, content, day_number').eq('path_id', id).order('day_number'),
   ])
 
   if (!path) notFound()

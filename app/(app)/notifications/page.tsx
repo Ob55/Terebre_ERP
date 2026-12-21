@@ -10,7 +10,7 @@ import { markAllRead } from './actions'
 export default async function NotificationsPage() {
   await requireRole('admin', 'lead', 'viewer')
   const supabase = await createClient()
-  const { data } = await supabase.from('notifications').select('*').order('created_at', { ascending: false }).limit(100)
+  const { data } = await supabase.from('notifications').select('id, title, body, link, read_at, created_at').order('created_at', { ascending: false }).limit(100)
   const unread = (data ?? []).some((n) => !n.read_at)
 
   return (

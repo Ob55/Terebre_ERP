@@ -17,7 +17,7 @@ export default async function SupplierPage(props: PageProps<'/suppliers/[id]'>) 
   const [{ data: s }, { data: bal }, { data: sc }, { data: pos }, { data: invs }, { data: pays }, { data: users }] = await Promise.all([
     supabase.from('suppliers').select('*').eq('id', id).maybeSingle(),
     supabase.from('v_supplier_balance').select('balance, overdue, awaiting_approval').eq('supplier_id', id).maybeSingle(),
-    supabase.from('v_supplier_scorecard').select('*').eq('supplier_id', id).maybeSingle(),
+    supabase.from('v_supplier_scorecard').select('qc_pass_rate, avg_lead_days, disputes, total_pos').eq('supplier_id', id).maybeSingle(),
     supabase.from('purchase_orders').select('id, po_no, txn_date, status, required_date, total').eq('supplier_id', id).order('created_at', { ascending: false }),
     supabase.from('supplier_invoices').select('id, inv_no, supplier_ref, invoice_date, due_date, total, amount_paid, status').eq('supplier_id', id).order('invoice_date', { ascending: false }),
     supabase.from('supplier_payments').select('id, paid_at, amount, method, reference, supplier_invoices(id, inv_no)').eq('supplier_id', id).order('paid_at', { ascending: false }),

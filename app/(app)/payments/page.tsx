@@ -13,7 +13,7 @@ export default async function PaymentsPage(props: PageProps<'/payments'>) {
   const supabase = await createClient()
   let q = supabase.from('payments')
     .select('id, received_at, source, method, mpesa_trans_id, reference, payer_name, amount, bill_ref, match_status, customers(full_name, customer_no), invoices(invoice_no)')
-    .order('received_at', { ascending: false }).limit(2000)
+    .order('received_at', { ascending: false }).limit(500)
   if (tab === 'unmatched') q = q.eq('match_status', 'unmatched')
   const [{ data }, { count: unmatched }] = await Promise.all([
     q,

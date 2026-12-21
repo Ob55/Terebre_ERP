@@ -8,7 +8,7 @@ export default async function DeliveryNotesPage() {
   const supabase = await createClient()
   const { data } = await supabase.from('delivery_notes')
     .select('id, dn_no, delivery_date, status, customers(full_name, customer_no), sales_orders(so_no)')
-    .order('created_at', { ascending: false }).limit(1000)
+    .order('created_at', { ascending: false }).limit(500)
   const rows: Row[] = (data ?? []).map((d) => {
     const c = d.customers as unknown as { full_name: string; customer_no: string }
     const so = d.sales_orders as unknown as { so_no: string }

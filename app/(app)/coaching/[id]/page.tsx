@@ -13,7 +13,7 @@ export default async function CoachingDetailPage({ params }: { params: Promise<{
 
   const [{ data: customer }, { data: messages }, { data: progress }] = await Promise.all([
     supabase.from('customers').select('id, full_name, phone').eq('id', id).single(),
-    supabase.from('coach_messages').select('*').eq('customer_id', id).order('created_at', { ascending: true }),
+    supabase.from('coach_messages').select('id, body, direction, created_at').eq('customer_id', id).order('created_at', { ascending: true }),
     supabase.from('lesson_progress')
       .select('*, lessons(title, day_number)')
       .eq('customer_id', id)

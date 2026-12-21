@@ -11,7 +11,7 @@ export default async function RoyaltiesPage() {
   await requireRole('admin')
   const supabase = await createClient()
   const { data } = await supabase.from('royalty_statements')
-    .select('*')
+    .select('id, period_start, period_end, total_sales, royalty_rate, royalty_amount, status')
     .order('period_end', { ascending: false })
 
   const rows: Row[] = (data ?? []).map((r) => ({

@@ -10,7 +10,7 @@ export default async function ProductsPage() {
   const me = await requireRole('admin', 'lead', 'viewer')
   const supabase = await createClient()
   const [{ data: products }, { data: stock }] = await Promise.all([
-    supabase.from('products').select('*').order('line').order('name'),
+    supabase.from('products').select('id, sku, name, line, pack_size, unit, sell_price, cost_price, type, active').order('line').order('name'),
     supabase.from('v_stock').select('product_id, on_hand, available, is_low'),
   ])
   const st = new Map((stock ?? []).map((s) => [s.product_id, s]))

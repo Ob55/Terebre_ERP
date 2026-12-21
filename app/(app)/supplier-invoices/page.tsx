@@ -22,7 +22,7 @@ export default async function SupplierInvoicesPage(props: PageProps<'/supplier-i
   const supabase = await createClient()
   let q = supabase.from('supplier_invoices')
     .select('id, inv_no, supplier_ref, invoice_date, due_date, total, amount_paid, status, suppliers(name), purchase_orders(po_no)')
-    .order('invoice_date', { ascending: false }).limit(2000)
+    .order('invoice_date', { ascending: false }).limit(500)
   if (tab.statuses) q = q.in('status', tab.statuses as unknown as string[])
   const { data } = await q
   const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Nairobi' }).format(new Date())

@@ -10,11 +10,13 @@ export default async function RiderPage(props: { params: Promise<{ id: string }>
   const me = await requireRole('admin', 'lead', 'viewer')
   const { id } = await props.params
   const supabase = await createClient()
-  const { data: rider } = await supabase.from('riders').select('*').eq('id', id).maybeSingle()
+  const [{ data: rider }, { data: dns }] = await Promise.all([
+    supabase.from('riders').select('*').eq('id', id).maybeSingle(),
+    supabase.from('delivery_notes')
+      .select('id, dn_no, delivery_date, status, customers(full_name)')
+      .eq('rider_id', id).order('delivery_date', { ascending: false }).limit(50),
+  ])
   if (!rider) notFound()
-  const { data: dns } = await supabase.from('delivery_notes')
-    .select('id, dn_no, delivery_date, status, customers(full_name)')
-    .eq('rider_id', id).order('delivery_date', { ascending: false }).limit(50)
   const canWrite = me.role !== 'viewer'
   return (
     <div className="space-y-6">

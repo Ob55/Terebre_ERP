@@ -22,7 +22,7 @@ export default async function CustomerPage(props: PageProps<'/customers/[id]'>) 
   const sp = await props.searchParams
   const supabase = await createClient()
   const [{ data: c }, { data: bal }, { data: invoices }, { data: payments }, { data: mixes }, { data: prompts }, { data: activities }] = await Promise.all([
-    supabase.from('customers').select('*').eq('id', id).maybeSingle(),
+    supabase.from('customers').select('id, customer_no, full_name, phone, email, location, type, notes, tier, loyalty_points, wellness_score, active, txn_date, source, date_of_birth, gender, county, town, contact_channel, introducer_type, introducer_name, introducer_phone').eq('id', id).maybeSingle(),
     supabase.from('v_customer_balance').select('balance, overdue, credit_available').eq('customer_id', id).maybeSingle(),
     supabase.from('v_invoice_balance').select('id, invoice_no, invoice_date, due_date, total, balance, status').eq('customer_id', id).order('invoice_date', { ascending: false }),
     supabase.from('payments').select('id, received_at, amount, method, mpesa_trans_id, reference, match_status').eq('customer_id', id).order('received_at', { ascending: false }),

@@ -13,7 +13,7 @@ export const metadata = { title: 'Payroll' }
 export default async function PayrollPage() {
   const me = await requireRole('admin', 'lead', 'viewer')
   const supabase = await createClient()
-  const { data } = await supabase.from('payroll_runs').select('*').order('period_year', { ascending: false }).order('period_month', { ascending: false }).limit(100)
+  const { data } = await supabase.from('payroll_runs').select('id, period_year, period_month, total_gross, total_deductions, total_net, status').order('period_year', { ascending: false }).order('period_month', { ascending: false }).limit(100)
   const rows: Row[] = (data ?? []).map((r) => ({
     id: r.id, _href: `/payroll/${r.id}`,
     period: `${MONTHS[r.period_month]} ${r.period_year}`,

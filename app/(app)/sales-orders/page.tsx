@@ -13,7 +13,7 @@ export default async function SalesOrdersPage() {
   const supabase = await createClient()
   const { data } = await supabase.from('sales_orders')
     .select('id, so_no, txn_date, status, delivered_at, customers(full_name, customer_no), invoices(invoice_no, total, status)')
-    .order('created_at', { ascending: false }).limit(1000)
+    .order('created_at', { ascending: false }).limit(500)
   const rows: Row[] = (data ?? []).map((o) => {
     const c = o.customers as unknown as { full_name: string; customer_no: string }
     const inv = (o.invoices as unknown as Inv[])[0]

@@ -16,8 +16,8 @@ export default async function CourseDetailPage({ params }: { params: Promise<{ i
   const supabase = await createClient()
 
   const [{ data: course }, { data: lessons }, { data: enrollments }] = await Promise.all([
-    supabase.from('courses').select('*').eq('id', id).single(),
-    supabase.from('course_lessons').select('*').eq('course_id', id).order('week_number').order('sort_order'),
+    supabase.from('courses').select('id, title, description, price, duration_weeks, status, active').eq('id', id).single(),
+    supabase.from('course_lessons').select('id, title, content, week_number, sort_order').eq('course_id', id).order('week_number').order('sort_order'),
     supabase.from('course_enrollments').select('*, customers(full_name)').eq('course_id', id).order('created_at', { ascending: false }),
   ])
 

@@ -13,7 +13,7 @@ export default async function FormulationRequestsPage() {
   const supabase = await createClient()
   const { data } = await supabase.from('formulation_requests')
     .select('id, request_no, created_at, status, description, customers(full_name, customer_no)')
-    .order('created_at', { ascending: false }).limit(1000)
+    .order('created_at', { ascending: false }).limit(500)
   const rows: Row[] = (data ?? []).map((r) => {
     const c = r.customers as unknown as { full_name: string; customer_no: string }
     return {

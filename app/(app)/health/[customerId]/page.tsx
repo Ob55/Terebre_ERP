@@ -20,14 +20,14 @@ export default async function HealthProfilePage({ params }: { params: Promise<{ 
 
   const [{ data: customer }, { data: profile }, { data: measurements }, { data: checkins }, { data: labResults }, { data: careNotes }, { data: adverseEvents }, { data: actionPlans }, { data: wellnessScores }] = await Promise.all([
     supabase.from('customers').select('id, full_name, phone').eq('id', customerId).single(),
-    supabase.from('health_profiles').select('*').eq('customer_id', customerId).maybeSingle(),
-    supabase.from('health_measurements').select('*').eq('customer_id', customerId).order('measured_at', { ascending: false }).limit(20),
-    supabase.from('health_checkins').select('*').eq('customer_id', customerId).order('checkin_date', { ascending: false }).limit(14),
-    supabase.from('lab_results').select('*').eq('customer_id', customerId).order('tested_at', { ascending: false }).limit(10),
-    supabase.from('care_notes').select('*, profiles(full_name)').eq('customer_id', customerId).order('created_at', { ascending: false }).limit(20),
-    supabase.from('adverse_events').select('*, products(name)').eq('customer_id', customerId).order('created_at', { ascending: false }),
-    supabase.from('action_plans').select('*').eq('customer_id', customerId).order('created_at', { ascending: false }).limit(10),
-    supabase.from('wellness_scores').select('*').eq('customer_id', customerId).order('assessed_at', { ascending: false }).limit(10),
+    supabase.from('health_profiles').select('height_cm, weight_kg, bmi, blood_type, wellness_score, consent_health, conditions, allergies').eq('customer_id', customerId).maybeSingle(),
+    supabase.from('health_measurements').select('id, measurement_type, value_numeric, value_text, unit, source, measured_at').eq('customer_id', customerId).order('measured_at', { ascending: false }).limit(20),
+    supabase.from('health_checkins').select('id, checkin_date, mood, energy, sleep_hours, water_glasses, exercise_minutes').eq('customer_id', customerId).order('checkin_date', { ascending: false }).limit(14),
+    supabase.from('lab_results').select('id, test_name, lab_name, tested_at, result_value, result_numeric, unit, status').eq('customer_id', customerId).order('tested_at', { ascending: false }).limit(10),
+    supabase.from('care_notes').select('id, note_type, author_role, content, created_at, profiles(full_name)').eq('customer_id', customerId).order('created_at', { ascending: false }).limit(20),
+    supabase.from('adverse_events').select('id, event_type, description, severity, refills_paused, resolved_at, created_at, products(name)').eq('customer_id', customerId).order('created_at', { ascending: false }),
+    supabase.from('action_plans').select('id, title, goals, diet_guidance, exercise, review_date, status').eq('customer_id', customerId).order('created_at', { ascending: false }).limit(10),
+    supabase.from('wellness_scores').select('id, score, assessed_at').eq('customer_id', customerId).order('assessed_at', { ascending: false }).limit(10),
   ])
 
   if (!customer) notFound()

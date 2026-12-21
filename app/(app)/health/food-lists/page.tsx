@@ -9,7 +9,7 @@ export const metadata = { title: 'Food Lists' }
 export default async function FoodListsPage() {
   await requireRole('admin', 'lead', 'care', 'viewer')
   const supabase = await createClient()
-  const { data: foods } = await supabase.from('food_lists').select('*').order('category').order('name')
+  const { data: foods } = await supabase.from('food_lists').select('id, name, category, recommendation, condition_tags').order('category').order('name')
 
   const categories = [...new Set((foods ?? []).map(f => f.category))]
 

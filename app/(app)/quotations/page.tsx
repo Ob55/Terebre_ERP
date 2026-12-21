@@ -11,7 +11,7 @@ export default async function QuotationsPage() {
   const supabase = await createClient()
   const { data } = await supabase.from('quotations')
     .select('id, quote_no, quote_date, valid_until, status, total, customers(full_name, customer_no)')
-    .order('created_at', { ascending: false }).limit(1000)
+    .order('created_at', { ascending: false }).limit(500)
   const rows: Row[] = (data ?? []).map((q) => {
     const c = q.customers as unknown as { full_name: string; customer_no: string }
     return {

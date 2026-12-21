@@ -222,6 +222,8 @@ export default async function DashboardPage() {
     supplierPaymentsMonth, adverseEventsOpen, overdue14d, stalePOs,
     unmatched3d, productMargins, customerSources, todayAppts,
     frNoReply, deliveriesToMake,
+    introTotal, introConverted,
+    activeCustomersRes, repeatRes,
   ] = await Promise.all([
     safeCount(supabase.from('customers').select('id', { count: 'exact', head: true }).eq('active', true)),
     safeCount(supabase.from('customers').select('id', { count: 'exact', head: true }).gte('created_at', iso(monthStart) + 'T00:00:00+03:00')),
@@ -241,25 +243,14 @@ export default async function DashboardPage() {
     safeCount(supabase.from('appointments').select('id', { count: 'exact', head: true }).gte('scheduled_at', iso(today) + 'T00:00:00+03:00').lt('scheduled_at', iso(new Date(today.getTime() + DAY)) + 'T00:00:00+03:00').in('status', ['booked', 'confirmed'])),
     safeCount(supabase.from('formulation_requests').select('id', { count: 'exact', head: true }).eq('status', 'pending').lte('created_at', iso(threeDaysAgo) + 'T00:00:00+03:00')),
     safeCount(supabase.from('sales_orders').select('id', { count: 'exact', head: true }).in('status', ['confirmed', 'processing'])),
-  ])
-
-  const [introTotal, introConverted] = await Promise.all([
     safeCount(supabase.from('appointments').select('id', { count: 'exact', head: true }).eq('is_free_intro', true).gte('scheduled_at', iso(quarterStart) + 'T00:00:00+03:00')),
     safeCount(supabase.from('appointments').select('id', { count: 'exact', head: true }).eq('is_free_intro', true).eq('converted_to_sale', true).gte('scheduled_at', iso(quarterStart) + 'T00:00:00+03:00')),
+    safeQuery<Array<{ customer_id: string }>>(supabase.from('invoices').select('customer_id').in('status', ['paid', 'part_paid']).gte('invoice_date', iso(ninetyDaysAgo))),
+    safeQuery<Array<{ customer_id: string }>>(supabase.from('invoices').select('customer_id').in('status', ['paid', 'part_paid'])),
   ])
   const introConversionRate = introTotal > 0 ? Math.round((introConverted / introTotal) * 100) : 0
-
-  // ---- active customers (with paid invoice in last 90 days)
-  const activeCustomersRes = await safeQuery<Array<{ customer_id: string }>>(
-    supabase.from('invoices').select('customer_id').in('status', ['paid', 'part_paid']).gte('invoice_date', iso(ninetyDaysAgo))
-  )
   const activeCustomerIds = new Set((activeCustomersRes ?? []).map((r) => r.customer_id))
   const activeCustomers = activeCustomerIds.size
-
-  // ---- repeat rate
-  const repeatRes = await safeQuery<Array<{ customer_id: string }>>(
-    supabase.from('invoices').select('customer_id').in('status', ['paid', 'part_paid'])
-  )
   const custOrderCounts: Record<string, number> = {}
   for (const r of (repeatRes ?? []) as Array<{ customer_id: string }>) {
     custOrderCounts[r.customer_id] = (custOrderCounts[r.customer_id] ?? 0) + 1

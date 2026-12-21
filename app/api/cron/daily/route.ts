@@ -29,7 +29,7 @@ export async function GET(req: Request) {
   summary.marked_overdue = oErr ? `error: ${oErr.message}` : overdue
 
   // 2. Reminders: settings.reminder_days are offsets from the due date (-2 = day 5, 0 = due day, 3 = day 10).
-  const { data: st } = await db.from('settings').select('company_name, paybill_no, reminder_days').eq('id', 1).single()
+  const { data: st } = await db.from('settings').select('company_name, paybill_no, reminder_days, late_sub_credit').eq('id', 1).single()
   const offsets: number[] = st?.reminder_days ?? [-2, 0, 3]
   const dueDates = offsets.map((o) => ({ o, due: addDays(t, -o) }))
   const { data: open } = await db.from('v_invoice_balance')
@@ -67,36 +67,31 @@ export async function GET(req: Request) {
     const lines = unmatched.map((p) =>
       `${new Date(p.received_at).getTime() < threeDays ? '[3+ days, Admin] ' : ''}${p.mpesa_trans_id ?? p.reference}  ${money(p.amount)}  ${p.payer_name ?? ''}  ref "${p.bill_ref ?? ''}"`)
     const body = `${unmatched.length} payment(s) still unmatched after 24 hours:\n\n${lines.join('\n')}\n\nMatch them at ${process.env.NEXT_PUBLIC_SITE_URL}/payments?tab=unmatched`
-    for (const s of staff ?? []) {
-      if (s.email) await notify({ channel: 'email', to: s.email, subject: `${unmatched.length} unmatched payment(s)`, body, template: 'unmatched_digest' })
-    }
+    await Promise.all((staff ?? []).filter((s) => s.email).map((s) =>
+      notify({ channel: 'email', to: s.email!, subject: `${unmatched.length} unmatched payment(s)`, body, template: 'unmatched_digest' })
+    ))
   }
   // 4. Subscription renewals and late-shipment credits (6.19.10).
-  const { data: stSettings } = await db.from('settings').select('late_sub_credit').eq('id', 1).single()
-  const lateCreditAmount = Number(stSettings?.late_sub_credit ?? 500)
+  const lateCreditAmount = Number(st?.late_sub_credit ?? 500)
   const { data: dueSubs } = await db.from('subscriptions')
     .select('id, customer_id, product_id, qty, interval_days, next_due, customers(full_name, phone)')
     .eq('status', 'active')
     .lte('next_due', t)
-  let subsFulfilled = 0
-  let lateCredits = 0
-  for (const sub of dueSubs ?? []) {
-    const daysLate = Math.floor((new Date(t).getTime() - new Date(sub.next_due).getTime()) / 86_400_000)
-    if (daysLate > 2 && lateCreditAmount > 0) {
-      await db.from('subscription_credits').insert({
-        subscription_id: sub.id,
-        customer_id: sub.customer_id,
-        amount: lateCreditAmount,
-        reason: `Late shipment (${daysLate} days)`,
-      })
-      lateCredits++
-    }
-    const nextDue = addDays(sub.next_due, sub.interval_days)
-    await db.from('subscriptions').update({ next_due: nextDue }).eq('id', sub.id)
-    subsFulfilled++
-  }
-  summary.subscriptions_renewed = subsFulfilled
-  summary.late_credits_issued = lateCredits
+  const tMs = new Date(t).getTime()
+  const creditRows = (dueSubs ?? [])
+    .map((sub) => ({ sub, daysLate: Math.floor((tMs - new Date(sub.next_due).getTime()) / 86_400_000) }))
+    .filter(({ daysLate }) => daysLate > 2 && lateCreditAmount > 0)
+    .map(({ sub, daysLate }) => ({
+      subscription_id: sub.id, customer_id: sub.customer_id,
+      amount: lateCreditAmount, reason: `Late shipment (${daysLate} days)`,
+    }))
+  const ops: PromiseLike<unknown>[] = (dueSubs ?? []).map((sub): PromiseLike<unknown> =>
+    db.from('subscriptions').update({ next_due: addDays(sub.next_due, sub.interval_days) }).eq('id', sub.id)
+  )
+  if (creditRows.length) ops.push(db.from('subscription_credits').insert(creditRows) as PromiseLike<unknown>)
+  await Promise.all(ops)
+  summary.subscriptions_renewed = dueSubs?.length ?? 0
+  summary.late_credits_issued = creditRows.length
 
   // 5. Expire vouchers past their expiry date.
   const { data: expiredVouchers } = await db.from('gift_vouchers')

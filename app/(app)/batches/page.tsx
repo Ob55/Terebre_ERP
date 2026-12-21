@@ -10,7 +10,7 @@ export default async function BatchesPage() {
   const supabase = await createClient()
   const { data } = await supabase.from('batches')
     .select('id, batch_no, production_date, expiry_date, qty_received, qty_remaining, status, products(name)')
-    .order('created_at', { ascending: false }).limit(1000)
+    .order('created_at', { ascending: false }).limit(500)
   const rows: Row[] = (data ?? []).map((b) => {
     const p = b.products as unknown as { name: string }
     return {

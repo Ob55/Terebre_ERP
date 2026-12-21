@@ -18,7 +18,7 @@ export default async function PurchaseOrdersPage(props: PageProps<'/purchase-ord
   const sp = await props.searchParams
   const tab = TABS.find((t) => t.key === sp.tab) ?? TABS[0]
   const supabase = await createClient()
-  let q = supabase.from('purchase_orders').select('id, po_no, txn_date, required_date, status, total, suppliers(name)').order('created_at', { ascending: false }).limit(2000)
+  let q = supabase.from('purchase_orders').select('id, po_no, txn_date, required_date, status, total, suppliers(name)').order('created_at', { ascending: false }).limit(500)
   if (tab.statuses) q = q.in('status', tab.statuses as unknown as string[])
   const { data } = await q
   const rows: Row[] = (data ?? []).map((p) => ({

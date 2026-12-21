@@ -13,16 +13,17 @@ export default async function BatchPage(props: { params: Promise<{ id: string }>
   await requireRole('admin', 'lead', 'viewer')
   const { id } = await props.params
   const supabase = await createClient()
-  const { data: batch } = await supabase.from('batches')
-    .select('*, products(id, name, sku), suppliers(id, company_name)')
-    .eq('id', id).maybeSingle()
+  const [{ data: batch }, { data: qcChecks }] = await Promise.all([
+    supabase.from('batches')
+      .select('*, products(id, name, sku), suppliers(id, company_name)')
+      .eq('id', id).maybeSingle(),
+    supabase.from('qc_checks')
+      .select('id, created_at, result, failure_reason, checked_by')
+      .eq('batch_id', id).order('created_at'),
+  ])
   if (!batch) notFound()
   const p = batch.products as unknown as { id: string; name: string; sku: string } | null
   const s = batch.suppliers as unknown as { id: string; company_name: string } | null
-
-  const { data: qcChecks } = await supabase.from('qc_checks')
-    .select('id, created_at, result, failure_reason, checked_by')
-    .eq('batch_id', id).order('created_at')
 
   return (
     <div className="max-w-4xl space-y-6">

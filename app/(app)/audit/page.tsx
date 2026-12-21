@@ -32,7 +32,7 @@ export default async function AuditPage(props: PageProps<'/audit'>) {
   const details = sp.details === '1' || !!table   // order lines, reservations, outbox… only on request
 
   const supabase = await createClient()
-  let q = supabase.from('audit_log').select('*').order('id', { ascending: false }).range(page * PAGE, page * PAGE + PAGE - 1)
+  let q = supabase.from('audit_log').select('id, created_at, user_id, table_name, record_id, action, before, after').order('id', { ascending: false }).range(page * PAGE, page * PAGE + PAGE - 1)
   if (table) q = q.eq('table_name', table)
   if (record) q = q.eq('record_id', record)
   if (!details) q = q.not('table_name', 'in', `(${DETAIL_TABLES.join(',')})`)
