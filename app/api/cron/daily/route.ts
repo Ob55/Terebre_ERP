@@ -71,18 +71,32 @@ export async function GET(req: Request) {
       if (s.email) await notify({ channel: 'email', to: s.email, subject: `${unmatched.length} unmatched payment(s)`, body, template: 'unmatched_digest' })
     }
   }
-  // 4. Subscription renewals: auto-create delivery notes for due subscriptions.
+  // 4. Subscription renewals and late-shipment credits (6.19.10).
+  const { data: stSettings } = await db.from('settings').select('late_sub_credit').eq('id', 1).single()
+  const lateCreditAmount = Number(stSettings?.late_sub_credit ?? 500)
   const { data: dueSubs } = await db.from('subscriptions')
     .select('id, customer_id, product_id, qty, interval_days, next_due, customers(full_name, phone)')
     .eq('status', 'active')
     .lte('next_due', t)
   let subsFulfilled = 0
+  let lateCredits = 0
   for (const sub of dueSubs ?? []) {
+    const daysLate = Math.floor((new Date(t).getTime() - new Date(sub.next_due).getTime()) / 86_400_000)
+    if (daysLate > 2 && lateCreditAmount > 0) {
+      await db.from('subscription_credits').insert({
+        subscription_id: sub.id,
+        customer_id: sub.customer_id,
+        amount: lateCreditAmount,
+        reason: `Late shipment (${daysLate} days)`,
+      })
+      lateCredits++
+    }
     const nextDue = addDays(sub.next_due, sub.interval_days)
     await db.from('subscriptions').update({ next_due: nextDue }).eq('id', sub.id)
     subsFulfilled++
   }
   summary.subscriptions_renewed = subsFulfilled
+  summary.late_credits_issued = lateCredits
 
   // 5. Expire vouchers past their expiry date.
   const { data: expiredVouchers } = await db.from('gift_vouchers')

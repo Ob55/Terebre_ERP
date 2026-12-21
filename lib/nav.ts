@@ -91,6 +91,7 @@ export const NAV: NavGroup[] = [
     label: 'Knowledge',
     items: [
       { name: 'Formulas', href: '/formulas', icon: 'FlaskConical', roles: ['admin'], ready: true },
+      { name: 'Royalties', href: '/formulas/royalties', icon: 'Receipt', roles: ['admin'], ready: true },
       { name: 'Sourcing', href: '/sourcing', icon: 'Leaf', roles: STAFF, ready: true },
       { name: 'Courses', href: '/courses', icon: 'BookOpen', roles: STAFF, ready: true },
       { name: 'Reviews', href: '/reviews', icon: 'Star', roles: STAFF, ready: true },
@@ -102,6 +103,7 @@ export const NAV: NavGroup[] = [
       { name: 'Reports', href: '/reports', icon: 'BarChart3', roles: STAFF, ready: true },
       { name: 'Management pack', href: '/reports/pack', icon: 'FileCheck', roles: FINANCE, ready: true },
       { name: 'Wellness reports', href: '/reports/wellness', icon: 'HeartPulse', roles: [...WRITERS, 'care'], ready: true },
+      { name: 'Outcomes registry', href: '/health/outcomes', icon: 'Database', roles: ['admin'], ready: true },
       { name: 'Month close', href: '/month-close', icon: 'CalendarCheck', roles: ['admin'], ready: true },
     ],
   },

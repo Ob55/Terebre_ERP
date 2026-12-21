@@ -14,9 +14,10 @@ export default async function SupplierPage(props: PageProps<'/suppliers/[id]'>) 
   const me = await requireRole('admin', 'lead', 'viewer')
   const { id } = await props.params
   const supabase = await createClient()
-  const [{ data: s }, { data: bal }, { data: pos }, { data: invs }, { data: pays }, { data: users }] = await Promise.all([
+  const [{ data: s }, { data: bal }, { data: sc }, { data: pos }, { data: invs }, { data: pays }, { data: users }] = await Promise.all([
     supabase.from('suppliers').select('*').eq('id', id).maybeSingle(),
     supabase.from('v_supplier_balance').select('balance, overdue, awaiting_approval').eq('supplier_id', id).maybeSingle(),
+    supabase.from('v_supplier_scorecard').select('*').eq('supplier_id', id).maybeSingle(),
     supabase.from('purchase_orders').select('id, po_no, txn_date, status, required_date, total').eq('supplier_id', id).order('created_at', { ascending: false }),
     supabase.from('supplier_invoices').select('id, inv_no, supplier_ref, invoice_date, due_date, total, amount_paid, status').eq('supplier_id', id).order('invoice_date', { ascending: false }),
     supabase.from('supplier_payments').select('id, paid_at, amount, method, reference, supplier_invoices(id, inv_no)').eq('supplier_id', id).order('paid_at', { ascending: false }),
@@ -35,6 +36,19 @@ export default async function SupplierPage(props: PageProps<'/suppliers/[id]'>) 
           <Card key={k}><CardContent className="pt-6"><p className="text-sm text-muted-foreground">{k}</p><p className="text-2xl font-semibold tabular-nums">{v}</p></CardContent></Card>
         ))}
       </div>
+      {sc && (
+        <Card>
+          <CardHeader><CardTitle>Supplier scorecard</CardTitle></CardHeader>
+          <CardContent>
+            <div className="grid gap-4 sm:grid-cols-4">
+              <div><p className="text-sm text-muted-foreground">QC pass rate</p><p className="text-2xl font-semibold tabular-nums">{sc.qc_pass_rate != null ? `${sc.qc_pass_rate}%` : 'N/A'}</p></div>
+              <div><p className="text-sm text-muted-foreground">Avg lead time</p><p className="text-2xl font-semibold tabular-nums">{sc.avg_lead_days != null ? `${sc.avg_lead_days} days` : 'N/A'}</p></div>
+              <div><p className="text-sm text-muted-foreground">Disputes</p><p className="text-2xl font-semibold tabular-nums">{sc.disputes ?? 0}</p></div>
+              <div><p className="text-sm text-muted-foreground">Total POs</p><p className="text-2xl font-semibold tabular-nums">{sc.total_pos ?? 0}</p></div>
+            </div>
+          </CardContent>
+        </Card>
+      )}
       <Card>
         <CardHeader><CardTitle>Purchase orders</CardTitle></CardHeader>
         <CardContent>
