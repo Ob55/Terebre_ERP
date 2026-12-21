@@ -1,7 +1,8 @@
 import { Document, Image, Page, Text, View, renderToBuffer } from '@react-pdf/renderer'
 import type { ReceiptDoc } from '@/lib/data/receipt'
 import { s, kes, day } from './styles'
-import { DocHeader, PartyBlock, DetailsBox, DocFooter } from './layout'
+import { PartyBlock, DetailsBox, DocFooter } from './layout'
+import { logoDataUri } from './logo'
 
 function ReceiptPdf({ d }: { d: ReceiptDoc }) {
   const { receipt: r, customer: c, settings: st } = d
@@ -12,7 +13,21 @@ function ReceiptPdf({ d }: { d: ReceiptDoc }) {
       <Page size="A4" style={s.page}>
         <View style={s.accentBar} fixed />
         <Text style={{ ...s.stamp, color: '#16A34A' }}>PAID</Text>
-        <DocHeader st={st} title="RECEIPT" number={r.receipt_no} />
+        <View style={s.header}>
+          <View>
+            {/* eslint-disable-next-line jsx-a11y/alt-text */}
+            <Image src={st.logo_url || logoDataUri()} style={{ height: 36, maxWidth: 140, objectFit: 'contain' }} />
+            <View style={{ marginTop: 6, fontSize: 8 }}>
+              <Text style={s.muted}>
+                {[st.phone, st.email, st.website].filter(Boolean).join('  ·  ')}
+              </Text>
+            </View>
+          </View>
+          <View>
+            <Text style={s.title}>RECEIPT</Text>
+            <Text style={[s.right, s.headingBold, { fontSize: 12, marginTop: 2 }]}>{r.receipt_no}</Text>
+          </View>
+        </View>
 
         <View style={[s.between, { marginBottom: 18 }]}>
           <PartyBlock
