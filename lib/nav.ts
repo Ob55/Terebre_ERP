@@ -45,6 +45,7 @@ export const NAV: NavGroup[] = [
       { name: 'Food lists', href: '/health/food-lists', icon: 'Leaf', roles: [...STAFF, 'care'], ready: true },
       { name: 'Lab bookings', href: '/lab-bookings', icon: 'Microscope', roles: [...WRITERS, 'care'], ready: true },
       { name: 'Coaching', href: '/coaching', icon: 'MessageSquareWarning', roles: [...WRITERS, 'care'], ready: true },
+      { name: 'AI companion', href: '/health/companion', icon: 'Zap', roles: [...WRITERS, 'care'], ready: true },
     ],
   },
   {
@@ -117,6 +118,7 @@ export const NAV: NavGroup[] = [
       { name: 'Accounting periods', href: '/settings/periods', icon: 'Calendar', roles: ['admin'], ready: true },
       { name: 'Lab partners', href: '/settings/labs', icon: 'Microscope', roles: ['admin'], ready: true },
       { name: 'Automations', href: '/settings/automations', icon: 'Zap', roles: ['admin'], ready: true },
+      { name: 'WhatsApp assistant', href: '/whatsapp', icon: 'MessageCircle', roles: ['admin', 'lead'], ready: true },
       { name: 'Notifications', href: '/notifications', icon: 'Bell', roles: ['admin'], ready: true },
       { name: 'Audit log', href: '/audit', icon: 'ScrollText', roles: WRITERS, ready: true },
     ],
