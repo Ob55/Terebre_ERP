@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
+import ignisLogo from '@/public/brand/ignis-logo.png'
 import { usePathname } from 'next/navigation'
 import {
   Banknote, BarChart3, Bell, Bike, BookOpen, Calendar, CalendarCheck, CalendarClock,
@@ -151,7 +152,10 @@ export function Sidebar({ groups }: { groups: NavGroup[] }) {
       <div className="flex-1 overflow-y-auto px-3 pb-6 pt-1 [scrollbar-width:thin]">
         <NavLinks groups={groups} />
       </div>
-      <p className="border-t px-6 py-4 text-xs text-muted-foreground">Terebra ERP · Nairobi</p>
+      <div className="flex items-center gap-2 border-t px-6 py-4">
+        <span className="text-xs text-muted-foreground">Powered by</span>
+        <Image src={ignisLogo} alt="Ignis Innovation" className="h-6 w-auto rounded" />
+      </div>
     </aside>
   )
 }
