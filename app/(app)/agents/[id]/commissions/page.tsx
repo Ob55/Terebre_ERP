@@ -6,7 +6,6 @@ import { createClient } from '@/lib/supabase/server'
 import { money, date } from '@/lib/format'
 import { PageHeader } from '@/components/page-header'
 import { StatusBadge } from '@/components/status-badge'
-import { Button } from '@/components/ui/button'
 import { GenerateCommission } from './generate-form'
 
 export const metadata = { title: 'Agent Commissions' }

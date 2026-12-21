@@ -10,7 +10,7 @@ const MONTHS = ['', 'January', 'February', 'March', 'April', 'May', 'June', 'Jul
 export const metadata = { title: 'Accounting Periods' }
 
 export default async function PeriodsPage() {
-  const me = await requireRole('admin')
+  await requireRole('admin')
   const supabase = await createClient()
   const { data: periods } = await supabase.from('accounting_periods')
     .select('*, profiles!accounting_periods_closed_by_fkey(full_name)')

@@ -10,7 +10,6 @@ import { generateCommission } from './actions'
 export function GenerateCommission({ agentId }: { agentId: string }) {
   const [state, action, pending] = useFormAction(generateCommission)
   const today = new Date()
-  const firstOfMonth = new Date(today.getFullYear(), today.getMonth(), 1).toISOString().slice(0, 10)
   const lastOfPrevMonth = new Date(today.getFullYear(), today.getMonth(), 0).toISOString().slice(0, 10)
   const firstOfPrevMonth = new Date(today.getFullYear(), today.getMonth() - 1, 1).toISOString().slice(0, 10)
 

@@ -2,7 +2,7 @@ import Link from 'next/link'
 import {
   AlertTriangle, ArrowDownRight, ArrowRight, ArrowUpRight, Boxes, Calendar, ClipboardCheck,
   CreditCard, DollarSign, FileWarning, MessageSquareWarning, PackageCheck, Plus, ShieldAlert,
-  Smartphone, Star, TrendingUp, Users, type LucideIcon,
+  Smartphone, Star, TrendingUp, type LucideIcon,
 } from 'lucide-react'
 import { requireRole } from '@/lib/auth'
 import { AgentDashboard } from './agent-dashboard'
@@ -337,9 +337,6 @@ export default async function DashboardPage() {
   const totalExpenses = ((expensesMonth ?? []) as Array<{ amount: number }>).reduce((s, e) => s + Number(e.amount), 0)
   const totalSupplierPaid = ((supplierPaymentsMonth ?? []) as Array<{ amount: number }>).reduce((s, p) => s + Number(p.amount), 0)
 
-  // COGS estimate from invoice lines this month (qty * cost_price from products)
-  const cogsLines = (top.data ?? []) as Array<{ description: string; qty: number; line_total: number }>
-  const cogsEstimate = cogsLines.reduce((s, l) => s + Number(l.qty) * 0, 0) // Will estimate from margin
   const grossProfit = salesMtd - totalSupplierPaid
   const grossMarginPct = salesMtd > 0 ? Math.round((grossProfit / salesMtd) * 100) : 0
   const cashFlow = cashMtd - totalExpenses - totalSupplierPaid

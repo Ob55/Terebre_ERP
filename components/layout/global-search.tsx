@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { Search } from 'lucide-react'
 
@@ -36,7 +36,7 @@ export function GlobalSearch() {
   const inputRef = useRef<HTMLInputElement>(null)
   const timer = useRef<ReturnType<typeof setTimeout>>(null)
 
-  const search = useCallback((q: string) => {
+  const search = (q: string) => {
     if (timer.current) clearTimeout(timer.current)
     if (q.length < 2) { setResults([]); return }
     timer.current = setTimeout(async () => {
@@ -45,9 +45,7 @@ export function GlobalSearch() {
         if (res.ok) { const data = await res.json(); setResults(data); setSelected(0) }
       } catch { /* ignore */ }
     }, 250)
-  }, [])
-
-  useEffect(() => { search(query) }, [query, search])
+  }
 
   useEffect(() => {
     const handler = (e: MouseEvent) => {
@@ -82,7 +80,7 @@ export function GlobalSearch() {
       <div className="flex items-center gap-2 rounded-lg border bg-muted/40 px-3 py-1.5 text-sm text-muted-foreground">
         <Search className="size-4" />
         <input ref={inputRef} placeholder="Search (Ctrl+K)" className="w-48 bg-transparent outline-none placeholder:text-muted-foreground/60"
-               value={query} onChange={(e) => { setQuery(e.target.value); setOpen(true) }}
+               value={query} onChange={(e) => { const v = e.target.value; setQuery(v); setOpen(true); search(v) }}
                onFocus={() => setOpen(true)} onKeyDown={onKeyDown} />
       </div>
       {open && results.length > 0 && (

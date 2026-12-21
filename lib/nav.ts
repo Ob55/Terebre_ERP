@@ -5,7 +5,6 @@ export type NavGroup = { label?: string; items: NavItem[] }
 
 const STAFF: Role[] = ['admin', 'lead', 'viewer', 'finance', 'care']
 const WRITERS: Role[] = ['admin', 'lead']
-const FIELD: Role[] = ['admin', 'lead', 'agent', 'rider']
 const FINANCE: Role[] = ['admin', 'lead', 'finance']
 
 export const NAV: NavGroup[] = [
@@ -26,29 +25,6 @@ export const NAV: NavGroup[] = [
     ],
   },
   {
-    label: 'Catalogue',
-    items: [
-      { name: 'Products', href: '/products', icon: 'Package', roles: STAFF, ready: true },
-      { name: 'Custom mixes', href: '/custom-mixes', icon: 'FlaskConical', roles: STAFF, ready: true },
-      { name: 'Inventory', href: '/inventory', icon: 'Warehouse', roles: STAFF, ready: true },
-      { name: 'Batches', href: '/batches', icon: 'Layers', roles: STAFF, ready: true },
-    ],
-  },
-  {
-    label: 'Health',
-    items: [
-      { name: 'Formulation requests', href: '/formulation-requests', icon: 'FlaskRound', roles: STAFF, ready: true },
-      { name: 'Appointments', href: '/appointments', icon: 'CalendarCheck', roles: STAFF, ready: true },
-      { name: 'Health profiles', href: '/health', icon: 'HeartPulse', roles: STAFF, ready: true },
-      { name: 'Lessons', href: '/lessons', icon: 'GraduationCap', roles: STAFF, ready: true },
-      { name: 'Challenges', href: '/challenges', icon: 'Trophy', roles: STAFF, ready: true },
-      { name: 'Food lists', href: '/health/food-lists', icon: 'Leaf', roles: [...STAFF, 'care'], ready: true },
-      { name: 'Lab bookings', href: '/lab-bookings', icon: 'Microscope', roles: [...WRITERS, 'care'], ready: true },
-      { name: 'Coaching', href: '/coaching', icon: 'MessageSquareWarning', roles: [...WRITERS, 'care'], ready: true },
-      { name: 'AI companion', href: '/health/companion', icon: 'Zap', roles: [...WRITERS, 'care'], ready: true },
-    ],
-  },
-  {
     label: 'Buy',
     items: [
       { name: 'Suppliers', href: '/suppliers', icon: 'Factory', roles: STAFF, ready: true },
@@ -56,6 +32,15 @@ export const NAV: NavGroup[] = [
       { name: 'Goods received', href: '/grn', icon: 'PackageCheck', roles: STAFF, ready: true },
       { name: 'Supplier invoices', href: '/supplier-invoices', icon: 'FileInput', roles: STAFF, ready: true },
       { name: 'Forecasts', href: '/forecasts', icon: 'TrendingUp', roles: STAFF, ready: true },
+    ],
+  },
+  {
+    label: 'Catalogue',
+    items: [
+      { name: 'Products', href: '/products', icon: 'Package', roles: STAFF, ready: true },
+      { name: 'Custom mixes', href: '/custom-mixes', icon: 'FlaskConical', roles: STAFF, ready: true },
+      { name: 'Inventory', href: '/inventory', icon: 'Warehouse', roles: STAFF, ready: true },
+      { name: 'Batches', href: '/batches', icon: 'Layers', roles: STAFF, ready: true },
     ],
   },
   {
@@ -75,6 +60,20 @@ export const NAV: NavGroup[] = [
       { name: 'Delivery zones', href: '/settings/delivery-zones', icon: 'MapPin', roles: WRITERS, ready: true },
       { name: 'Complaints', href: '/complaints', icon: 'MessageSquareWarning', roles: STAFF, ready: true },
       { name: 'Ratings', href: '/reviews', icon: 'Star', roles: STAFF, ready: true },
+    ],
+  },
+  {
+    label: 'Health',
+    items: [
+      { name: 'Health profiles', href: '/health', icon: 'HeartPulse', roles: STAFF, ready: true },
+      { name: 'Appointments', href: '/appointments', icon: 'CalendarCheck', roles: STAFF, ready: true },
+      { name: 'Formulation requests', href: '/formulation-requests', icon: 'FlaskRound', roles: STAFF, ready: true },
+      { name: 'Lessons', href: '/lessons', icon: 'GraduationCap', roles: STAFF, ready: true },
+      { name: 'Challenges', href: '/challenges', icon: 'Trophy', roles: STAFF, ready: true },
+      { name: 'Food lists', href: '/health/food-lists', icon: 'Leaf', roles: [...STAFF, 'care'], ready: true },
+      { name: 'Lab bookings', href: '/lab-bookings', icon: 'Microscope', roles: [...WRITERS, 'care'], ready: true },
+      { name: 'Coaching', href: '/coaching', icon: 'MessageSquareWarning', roles: [...WRITERS, 'care'], ready: true },
+      { name: 'AI companion', href: '/health/companion', icon: 'Zap', roles: [...WRITERS, 'care'], ready: true },
     ],
   },
   {

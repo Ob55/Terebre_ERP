@@ -1,7 +1,7 @@
 import { requireRole } from '@/lib/auth'
 import { createClient } from '@/lib/supabase/server'
 import { PageHeader } from '@/components/page-header'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { Card, CardContent } from '@/components/ui/card'
 
 export const metadata = { title: 'Wellness Reports' }
 
@@ -9,12 +9,13 @@ export default async function WellnessReportsPage() {
   await requireRole('admin', 'lead', 'care')
   const supabase = await createClient()
 
+  const thirtyDaysAgo = new Date(Date.now() - 30 * 86400000).toISOString().slice(0, 10) // eslint-disable-line react-hooks/purity
   const [{ count: totalMembers }, { data: scores }, { data: conditions }, { data: checkins }] = await Promise.all([
     supabase.from('health_profiles').select('id', { count: 'exact' }),
     supabase.from('wellness_scores').select('score').order('assessed_at', { ascending: false }).limit(500),
     supabase.from('health_profiles').select('conditions'),
     supabase.from('health_checkins').select('mood, energy, sleep_hours')
-      .gte('checkin_date', new Date(Date.now() - 30 * 86400000).toISOString().slice(0, 10)),
+      .gte('checkin_date', thirtyDaysAgo),
   ])
 
   const avgScore = (scores ?? []).length > 0

@@ -18,7 +18,7 @@ export default async function HealthProfilePage({ params }: { params: Promise<{ 
   const canEdit = me.role !== 'viewer'
   const supabase = await createClient()
 
-  const [{ data: customer }, { data: profile }, { data: measurements }, { data: checkins }, { data: labResults }, { data: careNotes }, { data: adverseEvents }, { data: actionPlans }, { data: wellnessScores }] = await Promise.all([
+  const [{ data: customer }, { data: profile }, { data: measurements }, { data: checkins }, { data: labResults }, { data: careNotes }, { data: adverseEvents }, { data: actionPlans }] = await Promise.all([
     supabase.from('customers').select('id, full_name, phone').eq('id', customerId).single(),
     supabase.from('health_profiles').select('height_cm, weight_kg, bmi, blood_type, wellness_score, consent_health, conditions, allergies').eq('customer_id', customerId).maybeSingle(),
     supabase.from('health_measurements').select('id, measurement_type, value_numeric, value_text, unit, source, measured_at').eq('customer_id', customerId).order('measured_at', { ascending: false }).limit(20),
@@ -27,7 +27,6 @@ export default async function HealthProfilePage({ params }: { params: Promise<{ 
     supabase.from('care_notes').select('id, note_type, author_role, content, created_at, profiles(full_name)').eq('customer_id', customerId).order('created_at', { ascending: false }).limit(20),
     supabase.from('adverse_events').select('id, event_type, description, severity, refills_paused, resolved_at, created_at, products(name)').eq('customer_id', customerId).order('created_at', { ascending: false }),
     supabase.from('action_plans').select('id, title, goals, diet_guidance, exercise, review_date, status').eq('customer_id', customerId).order('created_at', { ascending: false }).limit(10),
-    supabase.from('wellness_scores').select('id, score, assessed_at').eq('customer_id', customerId).order('assessed_at', { ascending: false }).limit(10),
   ])
 
   if (!customer) notFound()

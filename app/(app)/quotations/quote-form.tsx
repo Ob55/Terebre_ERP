@@ -37,8 +37,8 @@ export function QuoteForm({ customers, products, mixes, defaultCustomer, isAdmin
   const mixById = useMemo(() => new Map(mixes.map((m) => [m.id, m])), [mixes])
   const customerMixes = mixes.filter((m) => !m.customer_id || m.customer_id === customer)
 
-  const today = new Date().toISOString().slice(0, 10)
-  const defaultValid = new Date(Date.now() + validityDays * 86400000).toISOString().slice(0, 10)
+  const [today] = useState(() => new Date().toISOString().slice(0, 10))
+  const defaultValid = useMemo(() => new Date(new Date(today).getTime() + validityDays * 86400000).toISOString().slice(0, 10), [today, validityDays])
 
   const set = (key: number, patch: Partial<Line>) => setLines((ls) => ls.map((l) => (l.key === key ? { ...l, ...patch } : l)))
   const priceOf = (l: Line) => {
@@ -73,7 +73,6 @@ export function QuoteForm({ customers, products, mixes, defaultCustomer, isAdmin
         <CardHeader><CardTitle>Lines</CardTitle></CardHeader>
         <CardContent className="space-y-4">
           {lines.map((l, idx) => {
-            const p = l.kind === 'product' ? byId.get(l.product_id) : undefined
             return (
               <div key={l.key} className="rounded-lg border p-3 space-y-3">
                 <div className="flex flex-wrap items-center gap-2">

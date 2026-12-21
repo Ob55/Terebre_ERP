@@ -1,7 +1,6 @@
 import { requireRole } from '@/lib/auth'
 import { createClient } from '@/lib/supabase/server'
 import { PageHeader } from '@/components/page-header'
-import { DataTable, type Row } from '@/components/data-table'
 import { StatusBadge } from '@/components/status-badge'
 
 export const metadata = { title: 'Food Lists' }

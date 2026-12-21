@@ -1,5 +1,5 @@
 import { Image, Text, View } from '@react-pdf/renderer'
-import { s, GREEN } from './styles'
+import { s } from './styles'
 
 type Settings = {
   company_name: string
@@ -88,7 +88,7 @@ export function SignatureBlocks({ leftLabel, rightLabel, st }: {
           // eslint-disable-next-line jsx-a11y/alt-text
           <Image src={st.signature_url} style={{ height: 36, maxWidth: 100, objectFit: 'contain', marginTop: 4 }} />
         )}
-        <Text style={{ marginTop: 4, fontSize: 8.5 }}>Elijah Njoroge Kang'ara</Text>
+        <Text style={{ marginTop: 4, fontSize: 8.5 }}>Elijah Njoroge Kang&apos;ara</Text>
         <Text style={{ fontSize: 8, color: '#6B7280' }}>Managing Director</Text>
         {st.stamp_url && (
           // eslint-disable-next-line jsx-a11y/alt-text

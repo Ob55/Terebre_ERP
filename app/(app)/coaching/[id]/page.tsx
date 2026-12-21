@@ -3,7 +3,6 @@ import { requireRole } from '@/lib/auth'
 import { createClient } from '@/lib/supabase/server'
 import { dateTime } from '@/lib/format'
 import { PageHeader } from '@/components/page-header'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { CoachMessageForm } from './message-form'
 
 export default async function CoachingDetailPage({ params }: { params: Promise<{ id: string }> }) {

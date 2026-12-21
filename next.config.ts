@@ -1,15 +1,35 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  // Hide the floating Next.js "N" dev indicator.
   devIndicators: false,
+  compress: true,
+  poweredByHeader: false,
   experimental: {
-    // Supplier invoice uploads (4 MB file + form overhead).
     serverActions: { bodySizeLimit: '4.5mb' },
-    // Keep visited/prefetched pages in the browser for 30 s so moving between screens is instant.
-    // Server actions call revalidatePath, which refreshes this cache after every save.
     staleTimes: { dynamic: 30, static: 30 },
   },
+  images: {
+    formats: ['image/avif', 'image/webp'],
+  },
+  headers: async () => [
+    {
+      source: '/(.*)',
+      headers: [
+        { key: 'X-Content-Type-Options', value: 'nosniff' },
+        { key: 'X-Frame-Options', value: 'DENY' },
+        { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+        { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=()' },
+      ],
+    },
+    {
+      source: '/brand/:path*',
+      headers: [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }],
+    },
+    {
+      source: '/sw.js',
+      headers: [{ key: 'Cache-Control', value: 'public, max-age=0, must-revalidate' }],
+    },
+  ],
 };
 
 export default nextConfig;

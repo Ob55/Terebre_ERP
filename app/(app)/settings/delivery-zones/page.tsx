@@ -1,8 +1,6 @@
 import { requireRole } from '@/lib/auth'
 import { createClient } from '@/lib/supabase/server'
-import { money } from '@/lib/format'
 import { PageHeader } from '@/components/page-header'
-import { Card, CardContent } from '@/components/ui/card'
 import { ZoneEditor } from './zone-editor'
 
 export default async function DeliveryZonesPage() {

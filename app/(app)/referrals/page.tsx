@@ -1,6 +1,6 @@
 import { requireRole } from '@/lib/auth'
 import { createClient } from '@/lib/supabase/server'
-import { money, date } from '@/lib/format'
+import { money } from '@/lib/format'
 import { PageHeader } from '@/components/page-header'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { DataTable, type Row } from '@/components/data-table'

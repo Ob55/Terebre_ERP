@@ -1,9 +1,9 @@
 'use client'
 
-import { useState, useCallback } from 'react'
+import { useState } from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
-import { usePathname, useRouter } from 'next/navigation'
+import { usePathname } from 'next/navigation'
 import {
   Banknote, BarChart3, Bell, Bike, BookOpen, Calendar, CalendarCheck, CalendarClock,
   ChevronDown, ClipboardList, CreditCard, Crown, Database, Factory, FileCheck, FileInput, FileText,
@@ -39,7 +39,6 @@ export function BrandLogo({ className }: { className?: string }) {
 function CollapsibleGroup({ group, defaultOpen }: { group: NavGroup; defaultOpen: boolean }) {
   const [open, setOpen] = useState(defaultOpen)
   const pathname = usePathname()
-  const router = useRouter()
 
   const items = group.items.filter((i) => i.ready)
   if (!items.length) return null
@@ -53,7 +52,7 @@ function CollapsibleGroup({ group, defaultOpen }: { group: NavGroup; defaultOpen
             const active = pathname === item.href || pathname.startsWith(item.href + '/')
             return (
               <li key={item.href}>
-                <NavLink item={item} Icon={Icon} active={active} router={router} />
+                <NavLink item={item} Icon={Icon} active={active} />
               </li>
             )
           })}
@@ -92,7 +91,7 @@ function CollapsibleGroup({ group, defaultOpen }: { group: NavGroup; defaultOpen
             const active = pathname === item.href || pathname.startsWith(item.href + '/')
             return (
               <li key={item.href}>
-                <NavLink item={item} Icon={Icon} active={active} router={router} />
+                <NavLink item={item} Icon={Icon} active={active} />
               </li>
             )
           })}
@@ -102,19 +101,16 @@ function CollapsibleGroup({ group, defaultOpen }: { group: NavGroup; defaultOpen
   )
 }
 
-function NavLink({ item, Icon, active, router, onNavigate }: {
+function NavLink({ item, Icon, active, onNavigate }: {
   item: { name: string; href: string }
   Icon: LucideIcon
   active: boolean
-  router: ReturnType<typeof useRouter>
   onNavigate?: () => void
 }) {
   return (
     <Link
       href={item.href}
-      onMouseEnter={() => router.prefetch(item.href)}
-      onFocus={() => router.prefetch(item.href)}
-      onTouchStart={() => router.prefetch(item.href)}
+      prefetch={true}
       onClick={onNavigate}
       aria-current={active ? 'page' : undefined}
       className={cn(
@@ -132,7 +128,6 @@ function NavLink({ item, Icon, active, router, onNavigate }: {
 
 export function NavLinks({ groups, onNavigate }: { groups: NavGroup[]; onNavigate?: () => void }) {
   const pathname = usePathname()
-  const router = useRouter()
   return (
     <nav aria-label="Main" className="space-y-4">
       {groups.map((g, gi) => {

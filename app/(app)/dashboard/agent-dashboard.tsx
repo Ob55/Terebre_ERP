@@ -1,7 +1,6 @@
-import Link from 'next/link'
 import { createClient } from '@/lib/supabase/server'
 import { money } from '@/lib/format'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { Card, CardContent } from '@/components/ui/card'
 import { DataTable, type Row } from '@/components/data-table'
 
 export async function AgentDashboard({ agentUserId }: { agentUserId: string }) {

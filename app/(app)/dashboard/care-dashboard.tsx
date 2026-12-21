@@ -7,7 +7,7 @@ import { StatusBadge } from '@/components/status-badge'
 export async function CareDashboard() {
   const supabase = await createClient()
 
-  const [{ data: profiles, count: totalProfiles }, { data: recentCheckins }, { data: adverseEvents }, { data: upcomingAppointments }, { data: actionPlans }] = await Promise.all([
+  const [{ count: totalProfiles }, { data: recentCheckins }, { data: adverseEvents }, { data: upcomingAppointments }, { data: actionPlans }] = await Promise.all([
     supabase.from('health_profiles').select('id', { count: 'exact' }),
     supabase.from('health_checkins').select('id, checkin_date, customer_id, customers(full_name)')
       .order('checkin_date', { ascending: false }).limit(10),

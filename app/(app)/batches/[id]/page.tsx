@@ -5,7 +5,7 @@ import { createClient } from '@/lib/supabase/server'
 import { date } from '@/lib/format'
 import { PageHeader } from '@/components/page-header'
 import { StatusBadge } from '@/components/status-badge'
-import { batchQrUrl, batchUrl } from '@/lib/qr'
+import { batchQrUrl } from '@/lib/qr'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 

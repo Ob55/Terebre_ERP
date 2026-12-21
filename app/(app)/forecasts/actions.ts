@@ -3,7 +3,6 @@
 import { revalidatePath } from 'next/cache'
 import { assertRole } from '@/lib/auth'
 import { createClient } from '@/lib/supabase/server'
-import { friendly } from '@/lib/errors'
 import type { ActionState } from '@/lib/types'
 
 export async function generateForecast(_: ActionState, f: FormData): Promise<ActionState> {

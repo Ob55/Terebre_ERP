@@ -1,5 +1,5 @@
-const CACHE = 'terebra-v2'
-const STATIC_CACHE = 'terebra-static-v1'
+const CACHE = 'terebra-v3'
+const STATIC_CACHE = 'terebra-static-v2'
 const PRECACHE = ['/', '/dashboard', '/manifest.json']
 
 self.addEventListener('install', (e) => {

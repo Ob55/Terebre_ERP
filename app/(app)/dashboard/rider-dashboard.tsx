@@ -1,8 +1,6 @@
 import { createClient } from '@/lib/supabase/server'
-import { date as fmtDate } from '@/lib/format'
 import { Card, CardContent } from '@/components/ui/card'
 import { DataTable, type Row } from '@/components/data-table'
-import { StatusBadge } from '@/components/status-badge'
 
 export async function RiderDashboard({ riderUserId }: { riderUserId: string }) {
   const supabase = await createClient()

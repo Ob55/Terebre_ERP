@@ -3,7 +3,6 @@ import { notFound } from 'next/navigation'
 import { ArrowLeft } from 'lucide-react'
 import { requireRole } from '@/lib/auth'
 import { createClient } from '@/lib/supabase/server'
-import { date } from '@/lib/format'
 import { PageHeader } from '@/components/page-header'
 import { ChallengeForm } from '../challenge-form'
 
