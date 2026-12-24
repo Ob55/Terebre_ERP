@@ -1,7 +1,7 @@
 // Online shop end-to-end against the LOCAL stack, with a fake Safaricom on port 3999.
 // Needs `npm run dev:test` running (it points MPESA_BASE_URL at the fake).
 import http from 'node:http'
-import { randomUUID } from 'node:crypto'
+import { createHmac, randomUUID } from 'node:crypto'
 import { createClient } from '@supabase/supabase-js'
 
 const BASE = process.env.BASE_URL ?? 'http://localhost:3010'
@@ -74,6 +74,22 @@ try {
   check('catalogue leaks no SKU or internal name', !/TRB|HT-|Joint|Comfort/i.test(JSON.stringify(c1.body)))
   check('CORS allows the website only', c1.headers.get('access-control-allow-origin') === 'http://localhost:5173'
     && !(await call('catalogue', null, { origin: 'https://evil.example' })).headers.get('access-control-allow-origin'))
+
+  // 2b. The KES 1 test item: only with the private link
+  const testCode = createHmac('sha256', process.env.LINK_SECRET).update('shop-test').digest('base64url').slice(0, 22)
+  const withCode = await call(`catalogue?test=${testCode}`)
+  check('test item is listed only with the private code', !tea('test') && withCode.body.items.some((i) => i.slug === 'test' && i.price === 1)
+    && !(await call('catalogue?test=AAAAAAAAAAAAAAAAAAAAAA')).body.items.some((i) => i.slug === 'test'), withCode.body)
+  const t0 = await call('orders', order({ items: [{ slug: 'test', qty: 1 }] })), t1 = await call('orders', order({ items: [{ slug: 'test', qty: 1 }], test: testCode }))
+  check('test item is sold only with the private code', t0.status === 400 && t1.body.state === 'waiting' && t1.body.total === 1, [t0.body, t1.body])
+
+  // 2c. Website enquiries
+  const enquiry = (o = {}) => call('enquiries', { name: 'Enquiry Test', email: 'asker@terebra.local', message: `Hello ${randomUUID()}`, ...o })
+  const e1 = { message: `Question ${randomUUID()}` }, eq = await enquiry(e1)
+  const mailed = must(await db.from('notification_outbox').select('to_address').eq('template', 'website_enquiry').like('body', `%${e1.message}%`))
+  const told = must(await db.from('notifications').select('id').like('body', `%${e1.message}%`).limit(1))
+  check('an enquiry is emailed to the team and staff are alerted', eq.status === 200 && mailed.length === 1 && mailed[0].to_address === 'info@terebra.africa' && told.length === 1, { eq: eq.body, mailed })
+  check('an enquiry without a proper email is refused', (await enquiry({ email: 'a@b.c, victim@x.y' })).status === 422)
 
   // 3. Refusals
   const bad = await Promise.all([

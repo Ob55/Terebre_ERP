@@ -40,7 +40,7 @@ export async function inviteUser(_: ActionState, form: FormData): Promise<Action
   if (mErr) return { error: `Invite sent, but the role was not saved: ${mErr.message}. Set it again in the list below.` }
   const { error: pErr } = await admin
     .from('profiles')
-    .update({ full_name: fullName, role: parsed.role, supplier_id: parsed.supplierId })
+    .update({ full_name: fullName, role: parsed.role, supplier_id: parsed.supplierId, active: true })
     .eq('id', userId)
   if (pErr) return { error: pErr.message }
 

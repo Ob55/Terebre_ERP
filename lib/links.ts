@@ -31,3 +31,11 @@ export function verifyToken(token: string): { kind: Kind; id: string; extra?: st
   if (!valid.includes(kind as Kind)) return null
   return { kind: kind as Kind, id, extra }
 }
+
+// The private link that shows the KES 1 payment test item on the website.
+export const shopTestCode = () => sign('shop-test')
+export function isShopTestCode(code: unknown) {
+  if (typeof code !== 'string') return false
+  const expected = shopTestCode()
+  return code.length === expected.length && timingSafeEqual(Buffer.from(code), Buffer.from(expected))
+}

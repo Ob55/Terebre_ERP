@@ -3,6 +3,8 @@ import { buttonVariants } from '@/components/ui/button'
 import { requireRole } from '@/lib/auth'
 import { createClient } from '@/lib/supabase/server'
 import { PageHeader } from '@/components/page-header'
+import { shopTestCode } from '@/lib/links'
+import { origins } from '@/lib/shop/http'
 import { SettingsForm, type DocKind, type Settings } from './settings-form'
 
 export default async function SettingsPage() {
@@ -26,7 +28,7 @@ export default async function SettingsPage() {
         <Link href="/settings/import" className={buttonVariants({ variant: 'outline' })}>Import opening balances</Link>
         <Link href="/settings/mpesa" className={buttonVariants({ variant: 'outline' })}>M-Pesa setup</Link>
       </PageHeader>
-      <SettingsForm settings={settings as Settings} suppliers={suppliers ?? []} kinds={docKinds} />
+      <SettingsForm settings={settings as Settings} suppliers={suppliers ?? []} kinds={docKinds} shopTestUrl={`${origins()[0]}/shop?test=${shopTestCode()}`} />
     </div>
   )
 }

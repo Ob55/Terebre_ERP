@@ -1,7 +1,7 @@
 import { isSandbox, mpesaConfigured } from '@/lib/mpesa/daraja'
 
 // Only the website may call the shop endpoints from a browser.
-const origins = () => (process.env.SHOP_ORIGINS || 'https://www.terebra.africa,https://terebra.africa')
+export const origins = () => (process.env.SHOP_ORIGINS || 'https://www.terebra.africa,https://terebra.africa')
   .split(',').map((s) => s.trim()).filter(Boolean)
 
 function cors(req: Request): Record<string, string> {
@@ -19,7 +19,7 @@ export const preflight = (req: Request) => new Response(null, {
   headers: { ...cors(req), 'Access-Control-Allow-Methods': 'GET, POST', 'Access-Control-Allow-Headers': 'Content-Type', 'Access-Control-Max-Age': '86400' },
 })
 
-// The live site must never take sandbox "payments" for real goods.
+// The live site must never take sandbox "payments" for real goods (only for the KES 1 test item).
 export const paymentsReady = () => mpesaConfigured() && !(process.env.VERCEL_ENV === 'production' && isSandbox())
 
 export const isUuid = (s: unknown): s is string =>

@@ -1,7 +1,8 @@
+import { mpesaConfigured } from '@/lib/mpesa/daraja'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { isKenyanMobile, normalizePhone } from '@/lib/phone'
-import { MAX_QTY, TEAS } from '@/lib/shop/catalogue'
-import { isUuid, paymentsReady, preflight, reply } from '@/lib/shop/http'
+import { MAX_QTY, itemsOnOffer } from '@/lib/shop/catalogue'
+import { isUuid, preflight, reply } from '@/lib/shop/http'
 import { orderNotes } from '@/lib/shop/notes'
 import { promptOrder, promptsExhausted } from '@/lib/shop/orders'
 
@@ -11,12 +12,13 @@ export const OPTIONS = preflight
 const text = (v: unknown, max: number) => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, max) : '')
 
 // Guest checkout: create the order and its invoice, then send the M-Pesa prompt.
-// Body: { key, name, phone, email?, fulfilment: 'pickup' | 'delivery', address?, consent, items: [{ slug, qty }] }
+// Body: { key, name, phone, email?, fulfilment: 'pickup' | 'delivery', address?, consent, items: [{ slug, qty }], test? }
 export async function POST(req: Request) {
   let b: Record<string, unknown>
   try { b = await req.json() } catch { return reply(req, { error: 'invalid' }, 400) }
   if (!b || typeof b !== 'object' || b.company_website) return reply(req, { error: 'invalid' }, 400)   // honeypot
-  if (!paymentsReady()) return reply(req, { error: 'closed' }, 409)
+  const offer = mpesaConfigured() ? itemsOnOffer(b.test) : []
+  if (!offer.length) return reply(req, { error: 'closed' }, 409)
 
   const name = text(b.name, 100), email = text(b.email, 200).toLowerCase(), address = text(b.address, 300)
   const phone = normalizePhone(text(b.phone, 30))
@@ -30,7 +32,7 @@ export async function POST(req: Request) {
   if (Object.keys(fields).length) return reply(req, { error: 'fields', fields }, 422)
 
   const raw = Array.isArray(b.items) ? (b.items as { slug?: unknown; qty?: unknown }[]) : []
-  const items = raw.map((i) => ({ tea: TEAS.find((t) => t.slug === i?.slug), qty: i?.qty }))
+  const items = raw.map((i) => ({ tea: offer.find((t) => t.slug === i?.slug), qty: i?.qty }))
   if (!isUuid(b.key) || !items.length || new Set(items.map((i) => i.tea)).size !== items.length
       || items.some((i) => !i.tea || !Number.isInteger(i.qty) || Number(i.qty) < 1 || Number(i.qty) > MAX_QTY)) {
     return reply(req, { error: 'invalid' }, 400)

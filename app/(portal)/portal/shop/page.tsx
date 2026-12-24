@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { ArrowLeft, ShoppingCart } from 'lucide-react'
 import { createClient } from '@/lib/supabase/server'
+import { TEST_SKU } from '@/lib/shop/catalogue'
 
 export const metadata = { title: 'Shop' }
 
@@ -33,6 +34,7 @@ export default async function ShopPage() {
     .select('id, name, sku, line, unit, pack_size, sell_price, active')
     .eq('active', true)
     .gt('sell_price', 0)
+    .neq('sku', TEST_SKU)
     .order('line')
     .order('name')
 

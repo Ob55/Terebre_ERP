@@ -41,8 +41,8 @@ function Field({ label, name, defaultValue, type = 'text', hint }: {
   )
 }
 
-export function SettingsForm({ settings: s, suppliers, kinds }: {
-  settings: Settings; suppliers: { id: string; name: string }[]; kinds: DocKind[]
+export function SettingsForm({ settings: s, suppliers, kinds, shopTestUrl }: {
+  settings: Settings; suppliers: { id: string; name: string }[]; kinds: DocKind[]; shopTestUrl: string
 }) {
   const [state, action, pending] = useFormAction(saveSettings)
   const year = new Date().getFullYear()
@@ -130,6 +130,10 @@ export function SettingsForm({ settings: s, suppliers, kinds }: {
           <label className="flex items-center gap-2 text-sm">
             <input type="checkbox" name="shop_open" defaultChecked={s.shop_open} /> Online shop open
           </label>
+          <p className="mt-3 text-sm text-muted-foreground">
+            To check a payment yourself, open the <a href={shopTestUrl} target="_blank" rel="noreferrer" className="font-medium text-foreground underline">private test link</a>.
+            It adds a KES 1 item only people with the link can see. The shop must be open.
+          </p>
         </CardContent>
       </Card>
 

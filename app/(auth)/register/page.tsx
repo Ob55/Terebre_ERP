@@ -60,7 +60,7 @@ export default function RegisterPage() {
     const reg = await fetch('/api/auth/register', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ userId: data.user.id, fullName: fullName.trim(), phone: phone.trim(), email: email.trim() }),
+      body: JSON.stringify({ userId: data.user.id }),
     })
     const regJson = await reg.json()
     if (!reg.ok) {

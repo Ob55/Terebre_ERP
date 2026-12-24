@@ -11,6 +11,7 @@ export type Message = {
   body: string
   html?: string
   attachments?: Attachment[]
+  replyTo?: string
   template: string
   related?: { table: string; id: string }
 }
@@ -48,7 +49,7 @@ export async function notify(msg: Message): Promise<SendResult> {
   try {
     const ref = msg.channel === 'sms'
       ? await sendSms(msg.to, msg.body)
-      : await sendEmail(msg.to, msg.subject ?? 'Terebra Agri Services', msg.body, msg.html, msg.attachments)
+      : await sendEmail(msg.to, msg.subject ?? 'Terebra Agri Services', msg.body, msg.html, msg.attachments, msg.replyTo)
     await db.from('notification_outbox')
       .update({ status: 'sent', provider_ref: ref, sent_at: new Date().toISOString() })
       .eq('id', row.id)

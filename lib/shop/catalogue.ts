@@ -1,3 +1,6 @@
+import { isShopTestCode } from '@/lib/links'
+import { paymentsReady } from '@/lib/shop/http'
+
 // What the website sells: public tea name -> ERP product. The website only ever sees the slug, and
 // invoices and receipts print the label, never the internal product name.
 const teas = [
@@ -10,9 +13,11 @@ const teas = [
   { slug: 'safi', sku: 'TRB-HT-007-060G-P01', label: 'Safi Renew, 60 g' },
 ]
 
-// Local payment testing only: a KES 1 item. Never on Vercel, whatever the settings say.
-export const TEAS = process.env.SHOP_TEST_ITEM === '1' && !process.env.VERCEL
-  ? [...teas, { slug: 'test', sku: 'TEST-KES-1', label: 'Test item' }]
-  : teas
+// A KES 1 item for checking payments, offered only with the private test link from Settings. It is the only
+// thing the live shop sells while M-Pesa is still in test mode.
+const TEST = { slug: 'test', sku: 'TEST-KES-1', label: 'Payment test item' }
+export const TEST_SKU = TEST.sku
+
+export const itemsOnOffer = (testCode: unknown) => [...(paymentsReady() ? teas : []), ...(isShopTestCode(testCode) ? [TEST] : [])]
 
 export const MAX_QTY = 10
