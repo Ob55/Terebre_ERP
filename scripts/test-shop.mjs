@@ -149,6 +149,22 @@ try {
   check('late callback only adds the receipt', (await call(`orders/${o2.key}`)).body.receipt === rc2
     && must(await db.from('payment_allocations').select('id').eq('invoice_id', inv2)).length === 1)
 
+  // 5b. The Paybill reports a prompt's money before the prompt's own result: receipt PDF and staff alert still go out, once
+  {
+    await setStock(prod.imara.id, 4)
+    const o = order(); await call('orders', o)
+    const s = await so(o.key), rc = code(), push = pushes.at(-1)
+    await fetch(`${BASE}/api/pay/c2b/confirmation/${T}`, { method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ TransID: rc, TransTime: '20261224101500', TransAmount: '4000', BusinessShortCode: '3293165', BillRefNumber: s.invoices[0].invoice_no, FirstName: 'SHOP' }) })
+    const alerts = () => db.from('notifications').select('user_id').eq('link', `/sales-orders/${s.id}`).then(must)
+    const told = await until(async () => (await alerts()).length)
+    await callback(push.id, 0, rc, 4000); await wait(1500)
+    const pays = must(await db.from('payments').select('id').eq('bill_ref', s.invoices[0].invoice_no))
+    const mails = must(await db.from('notification_outbox').select('to_address').eq('related_id', pays[0].id).eq('channel', 'email'))
+    const rcpts = must(await db.from('receipts').select('id').eq('payment_id', pays[0].id))
+    check('Paybill report first: one payment, one receipt, one email, one alert', pays.length === 1 && rcpts.length === 1 && mails.length === 1 && mails[0].to_address === 'shopper@terebra.local' && told > 0 && (await alerts()).length === told, { pays, rcpts, mails, told })
+  }
+
   // 6. Existing customers: details untouched, credit not spent
   const p6 = phone(), p7 = phone()
   const known = must(await db.from('customers').insert({ full_name: 'Known Person', phone: p6, email: 'known@terebra.local' }).select('id').single())

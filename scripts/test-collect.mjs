@@ -101,6 +101,50 @@ check('cancelled prompt recorded as cancelled', sr2.status === 'cancelled', sr2.
   check('oldest invoice paid first, the extra 100 goes on the next one', o?.status === 'paid' && n?.status === 'part_paid' && Number(n.amount_paid) === 100, JSON.stringify({ invs, pays }))
 }
 
+// 6c. The same money reported by the status check (no code) and by the Paybill (with the code) is one payment,
+//     in either order, at the same moment, and whatever the callback adds. Two real payments stay two.
+{
+  const price = Number(product.sell_price)
+  const setup = async (tag) => {
+    const { data: o } = await db.rpc('create_sales_order', { p: { customer_id: cust.id, lines: [{ product_id: product.id, qty: 1 }] } })
+    const { data: k, error } = await db.from('stk_requests').insert({ invoice_id: o.invoice_id, account_ref: o.invoice_no, phone: cust.phone, amount: price, checkout_request_id: `ws_CO_${tag}${Date.now()}`, status: 'success' }).select('id, checkout_request_id').single()
+    if (error) throw new Error(error.message)
+    return { ...o, k }
+  }
+  const status = (o) => db.rpc('record_mpesa_payment', { p_stk: o.k.id, p_code: null, p_amount: price, p_bill_ref: o.invoice_no, p_msisdn: cust.phone, p_payer_name: null, p_received_at: null, p_raw: {} })
+  const paybill = (o, c) => post(`/api/pay/c2b/confirmation/${T}`, { ...c2b, TransID: c, TransAmount: String(price), BillRefNumber: o.invoice_no.toLowerCase() })
+  const callback = (o, c) => post(`/api/pay/stk/callback/${T}`, { Body: { stkCallback: { MerchantRequestID: 'm', CheckoutRequestID: o.k.checkout_request_id, ResultCode: 0, ResultDesc: 'ok',
+    CallbackMetadata: { Item: [{ Name: 'Amount', Value: price }, { Name: 'MpesaReceiptNumber', Value: c }] } } } })
+  const stored = async (o) => {
+    const { data } = await db.from('payments').select('id, mpesa_trans_id').ilike('bill_ref', o.invoice_no)
+    const { data: k } = await db.from('stk_requests').select('payment_id').eq('id', o.k.id).single()
+    return { codes: data.map((p) => p.mpesa_trans_id).sort(), linked: data.some((p) => p.id === k.payment_id) }
+  }
+  const once = (s, c) => s.codes.length === 1 && s.codes[0] === c && s.linked
+  const [a, b, c, d, e] = [await setup('a'), await setup('b'), await setup('c'), await setup('d'), await setup('e')]
+  const [ca, cb, cc, cd, cd2, ce] = Array.from({ length: 6 }, code)
+
+  const first = await status(a)
+  check('status check stores the payment', !first.error && !!first.data, first.error?.message)
+  await paybill(a, ca); await callback(a, ca); await paybill(a, ca)
+  check('status check, then Paybill, then callback: one payment', once(await stored(a), ca), JSON.stringify(await stored(a)))
+
+  await paybill(b, cb); await wait(1000)
+  const again = await status(b)
+  await callback(b, cb)
+  check('Paybill, then status check, then callback: one payment', !again.error && again.data === null && once(await stored(b), cb), JSON.stringify({ again, s: await stored(b) }))
+
+  await Promise.all([paybill(c, cc), status(c), callback(c, cc), status(c), paybill(c, cc)])
+  check('all reports at the same moment: one payment', once(await stored(c), cc), JSON.stringify(await stored(c)))
+
+  await status(d); await paybill(d, cd); await paybill(d, cd2); await callback(d, cd)
+  const two = await stored(d)
+  check('a customer who really pays twice is counted twice', two.codes.join() === [cd, cd2].sort().join(), JSON.stringify(two))
+
+  await paybill(e, ce); await wait(1000); await callback(e, ce); await status(e)
+  check('Paybill, then callback, then status check: one payment', once(await stored(e), ce), JSON.stringify(await stored(e)))
+}
+
 // 7. Daily cron: auth, overdue, reminders exactly once
 const unauth = await fetch(`${BASE}/api/cron/daily`)
 check('cron refuses requests without the secret', unauth.status === 401, unauth.status)
