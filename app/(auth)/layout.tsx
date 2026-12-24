@@ -29,8 +29,8 @@ export default function AuthLayout({ children }: LayoutProps<'/'>) {
 
         <div className="relative max-w-lg">
           <h2 className="text-4xl font-semibold leading-[1.1] tracking-tight text-white xl:text-[2.75rem]">
-            The whole business,<br />
-            <span className="text-primary">in one place.</span>
+            Quantum Wellness<br />
+            <span className="text-primary">in the New Earth.</span>
           </h2>
           <ul className="mt-10 space-y-6">
             {POINTS.map(({ icon: Icon, title, body }) => (
@@ -54,7 +54,7 @@ export default function AuthLayout({ children }: LayoutProps<'/'>) {
       </aside>
 
       {/* Form */}
-      <main className="flex items-center justify-center bg-background px-5 py-10 sm:px-8">
+      <main className="flex items-center justify-center overflow-x-hidden bg-background px-6 py-10 sm:px-8">
         <div className="w-full max-w-[400px] animate-rise">{children}</div>
       </main>
     </div>

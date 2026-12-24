@@ -5,7 +5,7 @@ import type { Profile, Role } from '@/lib/types'
 
 type Claims = {
   sub: string; email?: string
-  app_metadata?: { app_role?: Role; supplier_id?: string | null }
+  app_metadata?: { app_role?: Role; supplier_id?: string | null; customer_id?: string | null }
   user_metadata?: { full_name?: string }
 }
 
@@ -21,7 +21,8 @@ export const getProfile = cache(async (): Promise<Profile | null> => {
   if (!role) return getFreshProfile()          // older sessions without the claim
   return {
     id: c.sub, email: c.email ?? '', full_name: c.user_metadata?.full_name || c.email || '',
-    role, supplier_id: c.app_metadata?.supplier_id ?? null, active: true,
+    role, supplier_id: c.app_metadata?.supplier_id ?? null,
+    customer_id: c.app_metadata?.customer_id ?? null, active: true,
   } as Profile
 })
 
@@ -32,7 +33,7 @@ export const getFreshProfile = cache(async (): Promise<Profile | null> => {
   const sub = auth?.claims?.sub
   if (!sub) return null
   const { data } = await supabase.from('profiles')
-    .select('id, full_name, email, role, supplier_id, active').eq('id', sub).single()
+    .select('id, full_name, email, role, supplier_id, customer_id, active').eq('id', sub).single()
   return (data as Profile) ?? null
 })
 
@@ -41,7 +42,7 @@ export async function requireRole(...roles: Role[]): Promise<Profile> {
   const profile = await getProfile()
   if (!profile || !profile.active) redirect('/login')
   if (roles.length && !roles.includes(profile.role)) {
-    redirect(profile.role === 'supplier' ? '/supplier' : '/dashboard')
+    redirect(profile.role === 'supplier' ? '/supplier' : profile.role === 'customer' ? '/portal' : '/dashboard')
   }
   return profile
 }

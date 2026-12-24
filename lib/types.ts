@@ -1,4 +1,4 @@
-export type Role = 'admin' | 'lead' | 'supplier' | 'viewer' | 'agent' | 'finance' | 'rider' | 'care'
+export type Role = 'admin' | 'lead' | 'supplier' | 'viewer' | 'agent' | 'finance' | 'rider' | 'care' | 'customer'
 
 export const ROLE_LABEL: Record<Role, string> = {
   admin: 'Admin',
@@ -9,6 +9,7 @@ export const ROLE_LABEL: Record<Role, string> = {
   finance: 'Finance',
   rider: 'Rider',
   care: 'Care Team',
+  customer: 'Customer',
 }
 
 export type Profile = {
@@ -17,6 +18,7 @@ export type Profile = {
   email: string | null
   role: Role
   supplier_id: string | null
+  customer_id: string | null
   active: boolean
 }
 

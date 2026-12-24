@@ -6,9 +6,10 @@ import { date, money } from '@/lib/format'
 import { PageHeader } from '@/components/page-header'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import { ReceiptSendButton } from './receipt-actions'
 
 export default async function ReceiptPage(props: PageProps<'/receipts/[id]'>) {
-  await requireRole('admin', 'lead', 'viewer')
+  const me = await requireRole('admin', 'lead', 'viewer')
   const { id } = await props.params
   const supabase = await createClient()
   const [{ data: receipt }, { data: lines }] = await Promise.all([
@@ -67,10 +68,14 @@ export default async function ReceiptPage(props: PageProps<'/receipts/[id]'>) {
         </CardContent>
       </Card>
 
-      <div className="flex gap-2">
-        <Link href={`/api/receipts/${receipt.id}/pdf`} target="_blank" className="text-sm underline">View PDF</Link>
-        <Link href={`/api/receipts/${receipt.id}/pdf?download`} className="text-sm underline">Download PDF</Link>
-      </div>
+      {me.role !== 'viewer'
+        ? <ReceiptSendButton receiptId={receipt.id} sent={Boolean(receipt.sent_at)} />
+        : (
+          <div className="flex gap-2">
+            <Link href={`/api/receipts/${receipt.id}/pdf`} target="_blank" className="text-sm underline">View PDF</Link>
+            <Link href={`/api/receipts/${receipt.id}/pdf?download`} className="text-sm underline">Download PDF</Link>
+          </div>
+        )}
     </div>
   )
 }

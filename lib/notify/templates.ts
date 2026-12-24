@@ -39,6 +39,72 @@ function esc(s: string) {
   return s.replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch]!)
 }
 
+export function quotationIssued(qt: { quote_no: string; total: number; valid_until: string }, c: Cust, link: string, company: string) {
+  const sms = `${company}: Hi ${first(c.full_name)}, quotation ${qt.quote_no} for ${money(qt.total)} is ready. Valid until ${date(qt.valid_until)}. View: ${link}`
+  const subject = `Quotation ${qt.quote_no} from ${company}`
+  const text = [
+    `Dear ${c.full_name},`,
+    '',
+    `Please find quotation ${qt.quote_no} for ${money(qt.total)}, valid until ${date(qt.valid_until)}.`,
+    '',
+    `Your customer number is ${c.customer_no}.`,
+    '',
+    `Download the quotation: ${link}`,
+    '',
+    `Thank you,`,
+    company,
+  ].join('\n')
+  const html = `<p>Dear ${esc(c.full_name)},</p>
+<p>Please find quotation <strong>${esc(qt.quote_no)}</strong> for <strong>${money(qt.total)}</strong>, valid until ${date(qt.valid_until)}.</p>
+<p><a href="${link}">Download the quotation (PDF)</a></p>
+<p>Your customer number is ${esc(c.customer_no)}.</p>
+<p>Thank you,<br>${esc(company)}</p>`
+  return { sms, subject, text, html }
+}
+
+export function receiptIssued(r: { receipt_no: string; total_received: number; receipt_date: string; method: string | null }, c: Cust, link: string, company: string) {
+  const sms = `${company}: Hi ${first(c.full_name)}, receipt ${r.receipt_no} for ${money(r.total_received)} (${r.method ?? 'payment'}) is ready. View: ${link}`
+  const subject = `Payment receipt ${r.receipt_no} from ${company}`
+  const text = [
+    `Dear ${c.full_name},`,
+    '',
+    `Thank you for your payment of ${money(r.total_received)} on ${date(r.receipt_date)}.`,
+    `Your receipt number is ${r.receipt_no}.`,
+    '',
+    `Download the receipt: ${link}`,
+    '',
+    `Thank you,`,
+    company,
+  ].join('\n')
+  const html = `<p>Dear ${esc(c.full_name)},</p>
+<p>Thank you for your payment of <strong>${money(r.total_received)}</strong> on ${date(r.receipt_date)}.</p>
+<p>Your receipt number is <strong>${esc(r.receipt_no)}</strong>.</p>
+<p><a href="${link}">Download the receipt (PDF)</a></p>
+<p>Thank you,<br>${esc(company)}</p>`
+  return { sms, subject, text, html }
+}
+
+export function deliveryNoteIssued(dn: { dn_no: string; delivery_date: string; delivery_address: string | null }, c: Cust, link: string, company: string) {
+  const addr = dn.delivery_address ? ` to ${dn.delivery_address}` : ''
+  const sms = `${company}: Hi ${first(c.full_name)}, delivery note ${dn.dn_no} for ${date(dn.delivery_date)}${addr} is ready. View: ${link}`
+  const subject = `Delivery note ${dn.dn_no} from ${company}`
+  const text = [
+    `Dear ${c.full_name},`,
+    '',
+    `Your delivery (${dn.dn_no}) is scheduled for ${date(dn.delivery_date)}${addr}.`,
+    '',
+    `Download the delivery note: ${link}`,
+    '',
+    `Thank you,`,
+    company,
+  ].join('\n')
+  const html = `<p>Dear ${esc(c.full_name)},</p>
+<p>Your delivery (<strong>${esc(dn.dn_no)}</strong>) is scheduled for ${date(dn.delivery_date)}${addr ? ` to <strong>${esc(dn.delivery_address!)}</strong>` : ''}.</p>
+<p><a href="${link}">Download the delivery note (PDF)</a></p>
+<p>Thank you,<br>${esc(company)}</p>`
+  return { sms, subject, text, html }
+}
+
 export function paymentReceipt(p: { amount: number; code: string | null; company: string; customer: string },
   applied: { invoice_no: string; balance: number }[], credit: number) {
   const parts = [`${p.company}: Hi ${first(p.customer)}, we received ${money(p.amount)}${p.code ? ` (${p.code})` : ''}.`]

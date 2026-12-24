@@ -1,16 +1,33 @@
-import { Document, Page, Text, View, renderToBuffer } from '@react-pdf/renderer'
+import { Document, Page, Text, View, Image, renderToBuffer } from '@react-pdf/renderer'
 import type { ReceiptDoc } from '@/lib/data/receipt'
 import { s, kes, day } from './styles'
-import { DocHeader, PartyBlock, DetailsBox, SignatureBlocks, DocFooter } from './layout'
+import { PartyBlock, DetailsBox, DocFooter } from './layout'
+import { logoDataUri } from './logo'
 
 function ReceiptPdf({ d }: { d: ReceiptDoc }) {
   const { receipt: r, customer: c, settings: st } = d
-  const cols = [0.4, 1.8, 1.4, 1.4, 1.4]
+  const itemCols = [0.4, 3, 0.7, 1.3, 1.4]
 
   return (
     <Document title={`Receipt ${r.receipt_no}`} author={st.company_name}>
       <Page size="A4" style={s.page}>
-        <DocHeader st={st} title="RECEIPT" number={r.receipt_no} />
+        <View style={s.accentBar} fixed />
+        <Text style={{ ...s.stamp, color: '#16A34A' }}>PAID</Text>
+        <View style={s.header}>
+          <View>
+            {/* eslint-disable-next-line jsx-a11y/alt-text */}
+            <Image src={st.logo_url || logoDataUri()} style={{ height: 36, maxWidth: 140, objectFit: 'contain' }} />
+            <View style={{ marginTop: 6, fontSize: 8 }}>
+              <Text style={s.muted}>
+                {[st.phone, st.email, st.website].filter(Boolean).join('  ·  ')}
+              </Text>
+            </View>
+          </View>
+          <View>
+            <Text style={s.title}>RECEIPT</Text>
+            <Text style={[s.right, s.headingBold, { fontSize: 12, marginTop: 2 }]}>{r.receipt_no}</Text>
+          </View>
+        </View>
 
         <View style={[s.between, { marginBottom: 18 }]}>
           <PartyBlock
@@ -27,33 +44,40 @@ function ReceiptPdf({ d }: { d: ReceiptDoc }) {
           ]} />
         </View>
 
-        <View style={s.th}>
-          {['#', 'Invoice no.', 'Invoice total', 'This payment', 'Balance'].map((h, k) => (
-            <Text key={h} style={[{ flex: cols[k] }, k > 1 ? s.right : {}]}>{h}</Text>
-          ))}
-        </View>
-        {d.lines.map((l, i) => (
-          <View key={l.id} style={s.tr} wrap={false}>
-            <Text style={{ flex: cols[0] }}>{String(i + 1).padStart(2, '0')}</Text>
-            <Text style={{ flex: cols[1] }}>{l.invoice_no}</Text>
-            <Text style={[{ flex: cols[2] }, s.right]}>{kes(l.invoice_total)}</Text>
-            <Text style={[{ flex: cols[3] }, s.right]}>{kes(l.this_payment)}</Text>
-            <Text style={[{ flex: cols[4] }, s.right]}>{kes(l.balance)}</Text>
-          </View>
-        ))}
+        {d.items.length > 0 && (
+          <>
+            <Text style={[s.label, { marginBottom: 6 }]}>Items</Text>
+            <View style={s.th}>
+              {['#', 'Description', 'Qty', 'Unit price', 'Amount'].map((h, k) => (
+                <Text key={h} style={[{ flex: itemCols[k] }, k > 1 ? s.right : {}]}>{h}</Text>
+              ))}
+            </View>
+            {d.items.map((item, i) => (
+              <View key={i} style={s.tr} wrap={false}>
+                <Text style={{ flex: itemCols[0] }}>{String(i + 1).padStart(2, '0')}</Text>
+                <Text style={{ flex: itemCols[1] }}>{item.description}</Text>
+                <Text style={[{ flex: itemCols[2] }, s.right]}>{item.qty}</Text>
+                <Text style={[{ flex: itemCols[3] }, s.right]}>{kes(item.unit_price)}</Text>
+                <Text style={[{ flex: itemCols[4] }, s.right]}>{kes(item.line_total)}</Text>
+              </View>
+            ))}
+          </>
+        )}
 
         <View style={{ alignSelf: 'flex-end', width: 220, marginTop: 10 }}>
+          {d.lines.map((l) => (
+            <View key={l.id} style={[s.between, { paddingVertical: 2 }]}>
+              <Text style={s.muted}>{l.invoice_no}</Text>
+              <Text>{kes(l.this_payment)}</Text>
+            </View>
+          ))}
           <View style={[s.between, { borderTopWidth: 1, borderTopColor: '#111', paddingTop: 4, marginTop: 2 }]}>
             <Text style={s.bold}>Total received</Text>
             <Text style={[s.bold, { fontSize: 11 }]}>{kes(r.total_received)}</Text>
           </View>
         </View>
 
-        {d.issuedBy && (
-          <Text style={{ marginTop: 12, fontSize: 9 }}>Received by {d.issuedBy.full_name}.</Text>
-        )}
-
-        <SignatureBlocks leftLabel="For Terebra" rightLabel="Customer copy" st={st} />
+        <Text style={{ marginTop: 20, fontSize: 9 }}>Received by Accounts Office.</Text>
 
         <DocFooter text="Confirms funds received into Terebra accounts." st={st} />
       </Page>

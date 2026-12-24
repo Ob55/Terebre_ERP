@@ -7,7 +7,21 @@ import { createClient } from '@/lib/supabase/server'
 import { friendly } from '@/lib/errors'
 import { readManual } from '@/lib/manual'
 import { productLabels } from '@/lib/sku'
+import { sendQuotation } from '@/lib/send-quotation'
+import { describeSend } from '@/lib/send-invoice'
 import type { ActionState } from '@/lib/types'
+
+export async function resendQuotation(_: ActionState, f: FormData): Promise<ActionState> {
+  const me = await assertRole('admin', 'lead')
+  if (typeof me === 'string') return { error: me }
+  const id = String(f.get('quote_id'))
+  const r = await sendQuotation(await createClient(), id)
+  revalidatePath(`/quotations/${id}`)
+  revalidatePath('/quotations')
+  if (r.error) return { error: r.error }
+  const failed = r.results.filter((x) => x.status === 'failed')
+  return failed.length ? { error: describeSend(r.results) } : { ok: describeSend(r.results) }
+}
 
 type LineIn = {
   kind: 'product' | 'mix' | 'new_mix'; product_id?: string; custom_mix_id?: string

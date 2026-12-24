@@ -26,6 +26,7 @@ function CommissionStatementPdf({ d }: { d: CommissionStatementDoc }) {
   return (
     <Document title={`Commission Statement ${st.statement_no}`} author={settings.company_name}>
       <Page size="A4" style={s.page}>
+        <View style={s.accentBar} fixed />
         <DocHeader st={settings} title="COMMISSION STATEMENT" number={st.statement_no} />
 
         <View style={[s.between, { marginBottom: 18 }]}>

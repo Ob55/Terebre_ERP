@@ -144,6 +144,16 @@ try {
   const credit = must(await db.from('customer_credits').select('amount').eq('customer_id', rich.id)).reduce((t, x) => t + Number(x.amount), 0)
   check('a stranger cannot spend a customer’s credit', s7.customer_id !== rich.id && credit === 9000 && s7.invoices[0].status === 'unpaid', { s7, credit })
 
+  // 6b. A portal account registered with somebody else's (unverified) number must not collect their orders
+  const p8 = phone()
+  const portal = must(await db.from('customers').insert({ full_name: 'Portal User', phone: p8 }).select('id').single())
+  const user = must(await db.auth.admin.createUser({ email: `portal-${randomUUID()}@terebra.local`, password: randomUUID(), email_confirm: true })).user
+  try {
+    must(await db.from('profiles').upsert({ id: user.id, full_name: 'Portal User', role: 'customer', customer_id: portal.id }).select('id'))
+    const o8 = order({ phone: p8 }); await call('orders', o8)
+    check('an order is not attached to a portal account with the same phone', (await so(o8.key)).customer_id !== portal.id)
+  } finally { await db.auth.admin.deleteUser(user.id) }
+
   // 7. Last pack: two buyers at once
   await setStock(prod.imara.id, 1)
   const race = await Promise.all([call('orders', order()), call('orders', order())])

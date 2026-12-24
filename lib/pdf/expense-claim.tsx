@@ -15,6 +15,7 @@ function ExpenseClaimPdf({ d }: { d: ExpenseClaimDoc }) {
   return (
     <Document title={`Expense Claim ${e.expense_no}`} author={settings.company_name}>
       <Page size="A4" style={s.page}>
+        <View style={s.accentBar} fixed />
         <DocHeader st={settings} title="EXPENSE CLAIM" number={e.expense_no} />
 
         <View style={[s.between, { marginBottom: 18 }]}>

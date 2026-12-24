@@ -2,7 +2,7 @@ import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
 
 // Paths reachable without a session.
-const PUBLIC_PREFIXES = ['/login', '/auth', '/api/pay', '/api/cron', '/api/shop/', '/i/']
+const PUBLIC_PREFIXES = ['/login', '/register', '/auth', '/api/auth/register', '/api/pay', '/api/cron', '/api/shop/', '/i/']
 
 export async function updateSession(request: NextRequest) {
   let response = NextResponse.next({ request })
@@ -50,6 +50,11 @@ export async function updateSession(request: NextRequest) {
     const { data: profile } = await supabase.from('profiles').select('role').eq('id', claims.sub).single()
     role = profile?.role
   }
+
+  // Customers live in their own portal; staff never see it.
+  const inCustomerPortal = path === '/portal' || path.startsWith('/portal/')
+  if (role === 'customer' && !inCustomerPortal && !path.startsWith('/auth')) return redirect('/portal')
+  if (role !== 'customer' && inCustomerPortal) return redirect('/dashboard')
 
   // Suppliers live in their own portal; staff never see it.
   // Exactly the portal ("/supplier" or "/supplier/..."), not /suppliers or /supplier-invoices.

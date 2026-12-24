@@ -30,6 +30,7 @@ function PayslipPdf({ d }: { d: PayslipDoc }) {
   return (
     <Document title={`Payslip ${p.payslip_no}`} author={settings.company_name}>
       <Page size="A4" style={s.page}>
+        <View style={s.accentBar} fixed />
         <DocHeader st={settings} title="PAYSLIP" number={p.payslip_no} />
 
         <View style={{ marginBottom: 18 }}>

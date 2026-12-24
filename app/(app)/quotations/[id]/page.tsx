@@ -50,7 +50,7 @@ export default async function QuotationPage(props: PageProps<'/quotations/[id]'>
         </CardContent></Card>
       </div>
 
-      {canWrite && isActive && <QuoteActions quoteId={qt.id} status={qt.status} />}
+      {canWrite && <QuoteActions quoteId={qt.id} status={qt.status} sent={qt.status === 'sent'} />}
 
       <Card>
         <CardHeader><CardTitle>Lines</CardTitle></CardHeader>
@@ -83,10 +83,12 @@ export default async function QuotationPage(props: PageProps<'/quotations/[id]'>
         </CardContent>
       </Card>
 
-      <div className="flex gap-2">
-        <Link href={`/api/quotations/${qt.id}/pdf`} target="_blank" className="text-sm underline">View PDF</Link>
-        <Link href={`/api/quotations/${qt.id}/pdf?download`} className="text-sm underline">Download PDF</Link>
-      </div>
+      {!canWrite && (
+        <div className="flex gap-2">
+          <Link href={`/api/quotations/${qt.id}/pdf`} target="_blank" className="text-sm underline">View PDF</Link>
+          <Link href={`/api/quotations/${qt.id}/pdf?download`} className="text-sm underline">Download PDF</Link>
+        </div>
+      )}
     </div>
   )
 }

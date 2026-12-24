@@ -51,10 +51,13 @@ begin
   if v_total > 250000 then raise exception 'SHOP:too_large'; end if;  -- M-Pesa limit per transaction
 
   -- Anyone can type any phone number, so an existing customer's details are never changed, and a
-  -- customer holding credit is not reused (create_sales_order would spend it on this order).
+  -- customer holding credit is not reused (create_sales_order would spend it on this order). Nor is one
+  -- with a portal login: portal phone numbers are not verified, so somebody who registered with this
+  -- number would see the order. Needs profiles.customer_id (20261221000095_customer_portal.sql).
   select c.id into v_cust from public.customers c
    where c.phone = v_phone and c.active
      and coalesce((select sum(amount) from public.customer_credits where customer_id = c.id), 0) <= 0
+     and not exists (select 1 from public.profiles where customer_id = c.id)
    order by c.created_at limit 1;
   if v_cust is null then
     insert into public.customers (full_name, phone, email, notes)

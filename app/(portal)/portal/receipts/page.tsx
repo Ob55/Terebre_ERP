@@ -1,0 +1,57 @@
+import Link from 'next/link'
+import { redirect } from 'next/navigation'
+import { getProfile } from '@/lib/auth'
+import { createClient } from '@/lib/supabase/server'
+import { date as formatDate, money } from '@/lib/format'
+
+export const metadata = { title: 'My Receipts' }
+
+export default async function PortalReceipts() {
+  const profile = await getProfile()
+  if (!profile || profile.role !== 'customer') redirect('/login')
+
+  const db = await createClient()
+  const { data: receipts } = await db.from('receipts')
+    .select('id, receipt_no, date, total')
+    .eq('customer_id', profile.customer_id!)
+    .order('date', { ascending: false })
+
+  return (
+    <div>
+      <h1 className="text-xl font-semibold">Receipts</h1>
+
+      {!receipts?.length ? (
+        <p className="mt-6 text-muted-foreground">No receipts yet.</p>
+      ) : (
+        <div className="mt-4 overflow-x-auto">
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="border-b text-left text-muted-foreground">
+                <th className="pb-2 font-medium">Receipt #</th>
+                <th className="pb-2 font-medium">Date</th>
+                <th className="pb-2 text-right font-medium">Amount</th>
+                <th className="pb-2 font-medium">PDF</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y">
+              {receipts.map((r) => (
+                <tr key={r.id}>
+                  <td className="py-2.5 font-medium">{r.receipt_no}</td>
+                  <td className="py-2.5">{formatDate(r.date)}</td>
+                  <td className="py-2.5 text-right">{money(r.total)}</td>
+                  <td className="py-2.5">
+                    <Link href={`/api/receipts/${r.id}/pdf`}
+                          className="text-primary underline-offset-4 hover:underline"
+                          target="_blank">
+                      Download
+                    </Link>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </div>
+  )
+}
