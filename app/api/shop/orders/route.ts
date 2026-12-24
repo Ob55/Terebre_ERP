@@ -3,7 +3,7 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { isKenyanMobile, normalizePhone } from '@/lib/phone'
 import { MAX_QTY, itemsOnOffer } from '@/lib/shop/catalogue'
 import { isUuid, preflight, reply } from '@/lib/shop/http'
-import { orderNotes } from '@/lib/shop/notes'
+import { UNKNOWN_NAME, orderNotes } from '@/lib/shop/notes'
 import { promptOrder, promptsExhausted, submitCode } from '@/lib/shop/orders'
 
 export const maxDuration = 30
@@ -25,7 +25,7 @@ export async function POST(req: Request) {
   const phone = normalizePhone(text(b.phone, 30))
   const code = b.mpesa_code === undefined ? null : text(b.mpesa_code, 40).replace(/\s/g, '').toUpperCase()
   const fields: Record<string, string> = {}
-  if (name.length < 2) fields.name = 'Enter your name.'
+  if (code === null && name.length < 2) fields.name = 'Enter your name.'
   if (!isKenyanMobile(phone)) fields.phone = 'Enter a Kenyan M-Pesa number, e.g. 0712 345 678.'
   if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) fields.email = 'Enter a valid email address.'
   if (code !== null && !/^[A-Z0-9]{10}$/.test(code)) fields.mpesa_code = 'Enter the 10-character code from the M-Pesa message.'
@@ -53,7 +53,7 @@ export async function POST(req: Request) {
   await db.rpc('expire_web_orders')
 
   const { error } = await db.rpc('create_web_order', { p: {
-    web_key: b.key, name, phone, email,
+    web_key: b.key, name: name || UNKNOWN_NAME, phone, email,
     notes: orderNotes({ address: b.fulfilment === 'delivery' ? address : null, name, email }),
     items: items.map((i) => ({ sku: i.tea!.sku, label: i.tea!.label, qty: i.qty })),
   } })

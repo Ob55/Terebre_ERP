@@ -1,12 +1,15 @@
 import { requireRole } from '@/lib/auth'
 import { callbackUrl, isSandbox, mpesaConfigured } from '@/lib/mpesa/daraja'
+import { createClient } from '@/lib/supabase/server'
+import { dateTime } from '@/lib/format'
 import { PageHeader } from '@/components/page-header'
 import { StatusBadge } from '@/components/status-badge'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { RegisterButton, SimulateForm } from './mpesa-tools'
+import { ConnectPaybill, RegisterButton, SimulateForm } from './mpesa-tools'
 
 export default async function MpesaSettingsPage() {
   await requireRole('admin')
+  const { data: st } = await (await createClient()).from('settings').select('paybill_no, paybill_auto_at').eq('id', 1).single()
   const configured = mpesaConfigured()
   const publicBase = process.env.MPESA_PUBLIC_URL || process.env.NEXT_PUBLIC_SITE_URL || ''
   const reachable = publicBase.startsWith('https://')
@@ -15,6 +18,16 @@ export default async function MpesaSettingsPage() {
   return (
     <div className="max-w-4xl space-y-6">
       <PageHeader title="M-Pesa" description="Safaricom Daraja: paybill confirmations (C2B) and payment prompts (STK Push)." />
+      <Card>
+        <CardHeader>
+          <CardTitle>Paybill {st?.paybill_no ?? '(not set)'}: automatic confirmation</CardTitle>
+          <CardDescription>
+            {st?.paybill_auto_at ? `On since ${dateTime(st.paybill_auto_at)}. Safaricom reports every payment, and website codes are confirmed by the system.`
+              : 'Off: staff confirm website codes by hand. Connect the Paybill and the system confirms them by itself.'}
+          </CardDescription>
+        </CardHeader>
+        <CardContent><ConnectPaybill connected={Boolean(st?.paybill_auto_at)} /></CardContent>
+      </Card>
       <Card>
         <CardHeader><CardTitle>Status</CardTitle></CardHeader>
         <CardContent className="grid gap-3 text-sm sm:grid-cols-2">

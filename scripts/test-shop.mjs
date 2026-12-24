@@ -54,6 +54,7 @@ const available = async (id) => Number(must(await db.from('v_stock').select('ava
 const setStock = async (id, n) => { const d = n - await available(id); if (d) must(await db.from('stock_movements').insert({ product_id: id, qty: d, type: 'adjustment', reason: 'shop test' })) }
 const stockWas = { imara: await available(prod.imara.id), moto: await available(prod.moto.id) }
 
+const paybill0 = must(await db.from('settings').select('paybill_no, paybill_auto_at').eq('id', 1).single())
 try {
   must(await db.from('settings').update({ shop_open: false }).eq('id', 1))
   must(await db.from('products').update({ active: true, sell_online: true, cleared_for_sale: true, kebs_permit_ref: 'TEST-1', sell_price: 4000 }).in('sku', [skus.imara, skus.moto]))
@@ -228,6 +229,24 @@ try {
   const pub = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY)
   check('the public cannot read or confirm codes', !(await pub.from('payment_codes').select('id')).data?.length && Boolean((await pub.rpc('confirm_payment_code', { p_id: (await claim(short)).id, p_staff: true })).error)
     && Boolean((await pub.rpc('submit_payment_code', { p_key: ks.key, p_code: code(), p_name: 'x' })).error))
+
+  // Paybill connected: the system confirms codes, and only our own Paybill's payments count
+  must(await db.from('settings').update({ paybill_no: '3293165', paybill_auto_at: new Date().toISOString() }).eq('id', 1).select('id'))
+  const report = (id, amount, extra = {}) => fetch(`${BASE}/api/pay/c2b/confirmation/${T}`, { method: 'POST', headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ TransID: id, TransTime: '20261224150000', TransAmount: String(amount), BusinessShortCode: '3293165', BillRefNumber: 'x', MSISDN: '254700000000', FirstName: 'WANJA', LastName: 'KAMAU', ...extra }) })
+  const wrong = byCode({ name: '' }), rw = await call('orders', wrong)
+  check('a Paybill order needs no name', rw.body.state === 'checking', rw.body)
+  must(await db.from('payment_codes').update({ created_at: new Date(Date.now() - 60_000).toISOString() }).eq('code', wrong.mpesa_code).select('id'))
+  check('a code that never arrives asks the customer to check it', (await call(`orders/${wrong.key}`)).body.state === 'code_not_found')
+  const right = code(), fixed = await call(`orders/${wrong.key}/code`, { mpesa_code: right })
+  check('the corrected code replaces the wrong one', fixed.body.state === 'checking' && (await claim(wrong.mpesa_code)).status === 'rejected', fixed.body)
+  await report(right, 4000)
+  const done = await until(async () => { const r = (await call(`orders/${wrong.key}`)).body; return r.state === 'paid' ? r : null })
+  const who = must(await db.from('customers').select('full_name').eq('id', (await so(wrong.key)).customer_id).single()).full_name
+  check('the system confirms it and takes the name from the payment', done?.receipt === right && /wanja/i.test(who), { done, who })
+  const fake = code(); await report(fake, 4000, { BusinessShortCode: '174379' }); await until(async () => must(await db.from('payments').select('id').eq('mpesa_trans_id', fake))[0])
+  const kf = byCode({ mpesa_code: fake })
+  check('a test-system payment does not pay an order', (await call('orders', kf)).body.state === 'checking' && (await call(`orders/${kf.key}`)).body.state !== 'paid')
   }
 
   // 7. Last pack: two buyers at once
@@ -258,6 +277,7 @@ try {
   check('the public database key cannot call the order functions', Boolean((await anon.rpc('create_web_order', { p: {} })).error) && Boolean((await anon.rpc('expire_web_orders')).error))
 } finally {
   // Leave the local catalogue as it was found: settle leftovers, then restore flags and stock.
+  await db.from('settings').update(paybill0).eq('id', 1)
   await db.from('payment_codes').update({ status: 'rejected' }).eq('status', 'pending').like('phone', '254799%')
   await db.from('stk_requests').update({ status: 'failed' }).in('checkout_request_id', pushes.map((p) => p.id)).eq('status', 'sent')
   await db.from('sales_orders').update({ expires_at: new Date(Date.now() - 1000).toISOString() }).eq('source', 'web').eq('status', 'open').in('customer_id',

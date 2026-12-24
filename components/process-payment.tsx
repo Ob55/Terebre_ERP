@@ -92,8 +92,9 @@ export function SaleForm({ isAdmin = false }: { isAdmin?: boolean }) {
         <div className="space-y-1.5"><Label htmlFor="ps_phone">Phone</Label>
           <Input id="ps_phone" name="phone" type="tel" required autoFocus placeholder="07XX XXX XXX" value={phone} onChange={(e) => setPhone(e.target.value)} />
           {found && <p className="text-xs text-green-700">Existing customer: {found}</p>}</div>
-        <div className="space-y-1.5"><Label htmlFor="ps_name">Customer name</Label>
-          <Input id="ps_name" name="full_name" required placeholder="Full name" value={name} onChange={(e) => setName(e.target.value)} /></div>
+        {method === 'code' ? <div className="space-y-1.5"><Label>Customer name</Label><p className="text-sm leading-9 text-muted-foreground">Taken from the M-Pesa payment</p></div>
+        : <div className="space-y-1.5"><Label htmlFor="ps_name">Customer name</Label>
+          <Input id="ps_name" name="full_name" required placeholder="Full name" value={name} onChange={(e) => setName(e.target.value)} /></div>}
         <div className="space-y-1.5"><Label htmlFor="ps_email">Email for the receipt (optional)</Label>
           <Input id="ps_email" name="email" type="email" placeholder="name@example.com" value={email} onChange={(e) => setEmail(e.target.value)} /></div>
       </section>
@@ -154,9 +155,7 @@ export function SaleForm({ isAdmin = false }: { isAdmin?: boolean }) {
           </div>
         ) : method === 'cash' ? (
           <div className="space-y-1.5 sm:w-1/2">
-            <Label htmlFor="ps_cash">Cash receipt number (optional)</Label>
-            <Input id="ps_cash" name="cash_ref" maxLength={60} placeholder="From your receipt book" />
-            <p className="text-xs text-muted-foreground">Count the {money(total)} before you save.</p>
+            <p className="text-xs text-muted-foreground">Count the {money(total)} before you save. The system creates the receipt number.</p>
           </div>
         ) : (
           <div className="space-y-1.5 sm:w-1/2">
@@ -198,6 +197,7 @@ function SaleOutcome({ state }: { state: NonNullable<SaleState> }) {
   if (state.kind === 'paid') return (
     <div className="space-y-3 rounded-xl border border-green-200 bg-green-50 p-4 text-sm">
       <p className="flex items-center gap-2 text-base font-semibold text-green-800"><CheckCircle2 className="size-5" /> Paid {money(state.total ?? 0)}</p>
+      {state.receiptNo && <p className="text-green-900">Receipt number <strong>{state.receiptNo}</strong></p>}
       <p className="text-green-900">The sale is recorded, the stock is updated and the customer has been sent a receipt.</p>
       {links}
     </div>

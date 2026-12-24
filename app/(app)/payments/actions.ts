@@ -48,11 +48,24 @@ export async function recordPayment(_: ActionState, f: FormData): Promise<Action
   const email = String(f.get('email') ?? '').trim().toLowerCase()
   if (email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return { error: 'That email address does not look right.' }
 
+  // Safaricom may already have reported this code: use that payment instead of recording it twice.
+  if (method === 'mpesa' && invoiceId) {
+    const { data: arrived } = await supabase.from('payments').select('id').eq('mpesa_trans_id', String(f.get('mpesa_code') ?? '').trim().toUpperCase())
+      .eq('match_status', 'unmatched').maybeSingle()
+    if (arrived) {
+      const { error } = await supabase.rpc('apply_payment', { p_payment: arrived.id, p_invoice: invoiceId })
+      if (error) return { error: friendly(error) }
+      await sendReceipt(supabase, arrived.id)
+      refreshAll()
+      redirect(`/payments/${arrived.id}?recorded=matched`)
+    }
+  }
+
   const m = readManual(f)
   const { data: pay, error } = await supabase.from('payments').insert({
     source: 'manual', method,
     mpesa_trans_id: method === 'mpesa' ? String(f.get('mpesa_code') ?? '') : null,
-    reference: method === 'mpesa' ? null : String(f.get('reference') ?? '').trim() || (method === 'cash' ? `CASH-${billRef ?? receivedOn}` : null),
+    reference: method === 'mpesa' ? null : method === 'cash' ? `CASH-${billRef ?? receivedOn}` : String(f.get('reference') ?? '').trim() || null,
     amount, bill_ref: billRef,
     payer_name: String(f.get('payer_name') ?? '').trim() || null,
     msisdn: String(f.get('msisdn') ?? '').trim() || null,
@@ -70,7 +83,10 @@ export async function recordPayment(_: ActionState, f: FormData): Promise<Action
     : await supabase.rpc('match_payment', { p_payment: pay.id })
   // The payment row already exists: never return to the form (a resubmit would record it twice).
   if (mErr) { refreshAll(); redirect(`/payments/${pay.id}?recorded=unmatched`) }
-  if (status !== 'unmatched') await sendReceipt(supabase, pay.id)
+  if (status !== 'unmatched') {
+    if (method === 'cash') await supabase.rpc('create_receipt', { p_payment: pay.id })   // numbered by the system
+    await sendReceipt(supabase, pay.id)
+  }
 
   refreshAll()
   redirect(`/payments/${pay.id}?recorded=${status}`)
@@ -122,7 +138,7 @@ export async function decideCode(_: ActionState, f: FormData): Promise<ActionSta
   const supabase = await createClient()
   const db = createAdminClient()
   if (f.get('decision') === 'confirm') {
-    const { data: paymentId, error } = await supabase.rpc('confirm_payment_code', { p_id: id, p_staff: true })
+    const { data: paymentId, error } = await supabase.rpc('confirm_payment_code', { p_id: id, p_staff: true, p_name: String(f.get('payer_name') ?? '').trim().slice(0, 100) || null })
     if (error) return { error: friendly(error) }
     await finishPayment(db, paymentId)
     refreshAll(paymentId)

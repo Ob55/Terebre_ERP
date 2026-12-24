@@ -3,6 +3,7 @@
 import Link from 'next/link'
 import { decideCode } from './actions'
 import { useFormAction } from '@/lib/use-form-action'
+import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
 import { FormMessage } from '@/components/form-message'
 import { dateTime, money } from '@/lib/format'
@@ -33,7 +34,9 @@ function CodeRow({ c, canDecide }: { c: PendingCode; canDecide: boolean }) {
       <input type="hidden" name="id" value={c.id} />
       <div><p className="text-xs text-muted-foreground">M-Pesa code</p><p className="font-mono text-base font-semibold tracking-wide">{c.code}</p></div>
       <div><p className="text-xs text-muted-foreground">Amount</p><p className="text-base font-semibold tabular-nums">{money(c.amount)}</p></div>
-      <div><p className="text-xs text-muted-foreground">Client</p><p className="font-medium">{c.payer_name}</p><p className="text-xs text-muted-foreground">{displayPhone(c.phone)}</p></div>
+      <div><p className="text-xs text-muted-foreground">Client</p>{c.payer_name === 'M-Pesa customer' && canDecide
+        ? <Input name="payer_name" aria-label="Name on the M-Pesa statement" placeholder="Name on statement" className="h-8 w-44" />
+        : <p className="font-medium">{c.payer_name}</p>}<p className="text-xs text-muted-foreground">{displayPhone(c.phone)}</p></div>
       <div><p className="text-xs text-muted-foreground">Order</p>{c.sales_orders && <Link href={`/sales-orders/${c.sales_orders.id}`} className="font-medium underline">{c.sales_orders.so_no}</Link>}
         <p className="text-xs text-muted-foreground">{dateTime(c.created_at)}</p></div>
       {canDecide && (

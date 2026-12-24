@@ -3,6 +3,8 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import { stkPush } from '@/lib/mpesa/daraja'
 import { finishPayment, settleStk } from '@/lib/mpesa/settle'
 
+// Safaricom reports a payment within seconds. After this long without it, ask the customer to check the code.
+const CODE_WAIT_MS = 40_000
 const PROMPTS_PER_PHONE = 3
 const WINDOW_MS = 10 * 60_000
 
@@ -10,7 +12,7 @@ type Prompt = {
   status: string; result_code: number | null; mpesa_receipt: string | null
   phone: string; checkout_request_id: string | null; created_at: string
 }
-type Code = { code: string; status: string; created_at: string }
+type Code = { id: string; code: string; status: string; created_at: string }
 type Invoice = {
   id: string; invoice_no: string; total: number; amount_paid: number; status: string
   invoice_lines: { description: string; qty: number; line_total: number }[]; stk_requests: Prompt[]
@@ -18,7 +20,7 @@ type Invoice = {
 
 async function load(db: SupabaseClient, key: string) {
   const { data, error } = await db.from('sales_orders')
-    .select(`id, so_no, status, customers(phone), payment_codes(code, status, created_at), invoices(id, invoice_no, total, amount_paid, status,
+    .select(`id, so_no, status, customers(phone), payment_codes(id, code, status, created_at), invoices(id, invoice_no, total, amount_paid, status,
              invoice_lines(description, qty, line_total), stk_requests(status, result_code, mpesa_receipt, phone, checkout_request_id, created_at))`)
     .eq('web_key', key).eq('source', 'web').maybeSingle()
   if (error) throw new Error(error.message)
@@ -62,10 +64,26 @@ async function claim(db: SupabaseClient, id: string, column: 'web_prompt_at' | '
   return Boolean(data?.length)
 }
 
+// Does Safaricom report our Paybill payments to us? If not, staff confirm codes by hand.
+async function paybillConnected(db: SupabaseClient) {
+  const { data } = await db.from('settings').select('paybill_auto_at').eq('id', 1).single()
+  return Boolean(data?.paybill_auto_at)
+}
+
 export async function orderStatus(db: SupabaseClient, key: string) {
   let o = await load(db, key)
   if (!o) return null
   // Don't wait for the callback: after 8 seconds ask Safaricom too, at most every 5 seconds.
+  if (stateOf(o) === 'checking') {
+    // The payment may have landed at the same moment as the code, so look again on every check.
+    const code = o.codes[0]
+    const { data: pay } = await db.from('payments').select('id').eq('mpesa_trans_id', code.code).eq('match_status', 'unmatched').maybeSingle()
+    if (pay) {
+      const { data: paymentId } = await db.rpc('confirm_payment_code', { p_id: code.id })
+      if (paymentId) { after(() => finishPayment(db, paymentId)); return view((await load(db, key)) ?? o) }
+    }
+    if (Date.now() - Date.parse(code.created_at) > CODE_WAIT_MS && await paybillConnected(db)) return { ...view(o), state: 'code_not_found' }
+  }
   const last = o.prompts[0]
   if (stateOf(o) === 'waiting' && last.checkout_request_id && Date.now() - Date.parse(last.created_at) > 8_000
       && await claim(db, o.id, 'web_checked_at', 5)) {
@@ -124,7 +142,7 @@ export async function submitCode(db: SupabaseClient, key: string, code: string, 
   const o = await load(db, key)
   if (!o) return { error: 'not_found' }
   if (paymentId) after(() => finishPayment(db, paymentId))
-  else await db.rpc('notify_staff', {
+  else if (!(await paybillConnected(db))) await db.rpc('notify_staff', {
     p_title: `Check M-Pesa code ${code}`,
     p_body: `${o.soNo}: ${name || 'A customer'} says they paid KES ${Number(o.inv.total).toLocaleString()} to the Paybill. Find the code on the M-Pesa statement, then confirm it.`,
     p_link: '/payments?tab=confirm',

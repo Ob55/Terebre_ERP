@@ -110,3 +110,22 @@ export function parseMpesaTime(t: string | number | undefined) {
   if (!/^\d{14}$/.test(s)) return new Date().toISOString()
   return `${s.slice(0, 4)}-${s.slice(4, 6)}-${s.slice(6, 8)}T${s.slice(8, 10)}:${s.slice(10, 12)}:${s.slice(12, 14)}+03:00`
 }
+
+// Ask Safaricom to report every payment to the real Paybill. Independent of MPESA_ENV, so the Paybill can be
+// connected while phone prompts are still in test mode. The key and secret are used once and never stored.
+export async function registerPaybill(shortcode: string, key: string, secret: string) {
+  const base = process.env.VERCEL ? 'https://api.safaricom.co.ke' : process.env.MPESA_BASE_URL
+  if (!base) throw new Error('The Paybill can only be connected from the live ERP.')
+  const auth = await fetch(`${base}/oauth/v1/generate?grant_type=client_credentials`, {
+    headers: { Authorization: `Basic ${Buffer.from(`${key}:${secret}`).toString('base64')}` }, cache: 'no-store',
+  })
+  const signIn = await auth.json().catch(() => ({}))
+  if (!auth.ok || !signIn.access_token) throw new Error('Safaricom did not accept that key and secret. Check that they are the live ones, not the sandbox ones.')
+  const res = await fetch(`${base}/mpesa/c2b/v2/registerurl`, {
+    method: 'POST', cache: 'no-store',
+    headers: { Authorization: `Bearer ${signIn.access_token}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ ShortCode: shortcode, ResponseType: 'Completed', ConfirmationURL: callbackUrl('c2b/confirmation'), ValidationURL: callbackUrl('c2b/validation') }),
+  })
+  const json = await res.json().catch(() => ({}))
+  if (!res.ok || !['0', '00000000'].includes(String(json.ResponseCode))) throw new Error(`Safaricom said: ${json.errorMessage ?? json.ResponseDescription ?? `HTTP ${res.status}`}`)
+}

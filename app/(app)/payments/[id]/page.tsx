@@ -30,9 +30,10 @@ export default async function PaymentPage(props: PageProps<'/payments/[id]'>) {
   const supabase = await createClient()
   const { data: p } = await supabase.from('payments').select('*, customers(id, full_name, customer_no), invoices(sales_orders(id, so_no, source))').eq('id', id).maybeSingle()
   if (!p) notFound()
-  const [{ data: allocs }, { data: credits }] = await Promise.all([
+  const [{ data: allocs }, { data: credits }, { data: receipt }] = await Promise.all([
     supabase.from('payment_allocations').select('amount, invoices(id, invoice_no)').eq('payment_id', id),
     supabase.from('customer_credits').select('amount').eq('payment_id', id).gt('amount', 0),
+    supabase.from('receipts').select('id, receipt_no').eq('payment_id', id).limit(1).maybeSingle(),
   ])
   const customer = p.customers as unknown as { id: string; full_name: string; customer_no: string } | null
   const order = (p.invoices as unknown as { sales_orders: { id: string; so_no: string; source: string } | null } | null)?.sales_orders
@@ -90,6 +91,7 @@ export default async function PaymentPage(props: PageProps<'/payments/[id]'>) {
             const inv = a.invoices as unknown as { id: string; invoice_no: string }
             return <div key={k}><p className="text-muted-foreground">Applied to</p><Link href={`/invoices/${inv.id}`} className="font-medium hover:underline">{inv.invoice_no}</Link> {money(a.amount)}</div>
           })}
+          {receipt && <div><p className="text-muted-foreground">Receipt number</p><Link href={`/receipts/${receipt.id}`} className="font-medium hover:underline">{receipt.receipt_no}</Link></div>}
           {(credits ?? []).length > 0 && <div><p className="text-muted-foreground">Held as credit</p><p className="font-medium">{money(credits!.reduce((s, c) => s + Number(c.amount), 0))}</p></div>}
           {p.manual_reason && <div className="sm:col-span-3"><p className="text-muted-foreground">Notes</p><p>{p.manual_reason}</p></div>}
         </CardContent>

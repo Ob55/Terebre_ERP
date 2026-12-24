@@ -38,10 +38,12 @@ export function RecordPaymentForm({ invoices, isAdmin, defaultInvoice, hideInvoi
             <Input id="mpesa_code" name="mpesa_code" required pattern="[A-Za-z0-9]{10}" maxLength={10} placeholder="e.g. TLXXXXXXXX"
                    className="uppercase" title="10 letters and digits from the M-Pesa message" />
           </div>
+        ) : method === 'cash' ? (
+          <div className="space-y-1.5"><Label>Receipt number</Label><p className="text-sm leading-9 text-muted-foreground">Created by the system when you save</p></div>
         ) : (
           <div className="space-y-1.5">
-            <Label htmlFor="reference">{method === 'cash' ? 'Cash receipt number (optional)' : 'Reference (slip, cheque or receipt no.)'}</Label>
-            <Input id="reference" name="reference" required={method !== 'cash'} />
+            <Label htmlFor="reference">Reference (slip, cheque or receipt no.)</Label>
+            <Input id="reference" name="reference" required />
           </div>
         )}
         <div className="space-y-1.5">
