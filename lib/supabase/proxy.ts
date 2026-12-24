@@ -2,7 +2,7 @@ import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
 
 // Paths reachable without a session.
-const PUBLIC_PREFIXES = ['/login', '/auth', '/api/pay', '/api/cron', '/i/']
+const PUBLIC_PREFIXES = ['/login', '/auth', '/api/pay', '/api/cron', '/api/shop/', '/i/']
 
 export async function updateSession(request: NextRequest) {
   let response = NextResponse.next({ request })

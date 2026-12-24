@@ -82,6 +82,7 @@ export async function saveSettings(_: ActionState, f: FormData): Promise<ActionS
     default_supplier_id: text(f, 'default_supplier_id'),
     invoice_footer: text(f, 'invoice_footer'),
     vat_registered: f.get('vat_registered') === 'on',
+    shop_open: f.get('shop_open') === 'on',
     address: text(f, 'postal_address') ?? text(f, 'address'),
   }
   if (logoResult.url !== undefined) updates.logo_url = logoResult.url

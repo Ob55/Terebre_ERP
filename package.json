@@ -13,9 +13,10 @@
     "test:pages": "node --env-file=.env.test.local scripts/smoke-pages.mjs",
     "db:push": "supabase db push --dry-run --db-url \"postgresql://postgres.$SUPABASE_PROJECT_REF:$SUPABASE_DB_PASSWORD@aws-1-eu-central-1.pooler.supabase.com:5432/postgres\"",
     "test:collect": "node --env-file=.env.test.local scripts/test-collect.mjs",
-    "dev:test": "env $(grep -v \"^#\" .env.test.local | xargs) next dev -p 3010",
+    "dev:test": "env $(grep -v \"^#\" .env.test.local | xargs) MPESA_ENV=sandbox MPESA_BASE_URL=http://127.0.0.1:3999 MPESA_CONSUMER_KEY=test MPESA_CONSUMER_SECRET=test SHOP_ORIGINS=http://localhost:5173,http://localhost:4173 next dev -p 3010",
     "preview": "next build && next start -p 3010",
     "test:buy": "node --env-file=.env.test.local scripts/test-buy.mjs",
+    "test:shop": "node --env-file=.env.test.local scripts/test-shop.mjs",
     "test:corrections": "node --env-file=.env.test.local scripts/test-corrections.mjs",
     "tunnel": "node scripts/tunnel.mjs"
   },

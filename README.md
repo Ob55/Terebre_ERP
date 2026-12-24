@@ -19,6 +19,7 @@ Permissions are enforced in the database (RLS policies and `SECURITY DEFINER` fu
 
 - **Sell**: products with price history, custom mixes, customers, sales order → invoice (due in 7 days), invoice PDF, send by SMS/email with a signed public link, credit notes, void, customer statements.
 - **Collect**: M-Pesa paybill (C2B) payments post and match themselves (by invoice number, customer number or phone). STK Push "pay now" prompts, SMS receipts, an unmatched queue with match suggestions, manual payments, daily reminders (day 5, due date, day 10) and overdue flags.
+- **Online shop**: `/api/shop/*` serves terebra.africa/shop. Guest orders become sales orders marked Online, paid by M-Pesa prompt; unpaid ones expire. Opened in Settings, and only for products cleared for sale with a KEBS permit number.
 - **Buy**: suppliers, purchase orders (PDF), supplier portal, goods received notes (raise stock), supplier invoices (approve or dispute), supplier payments, payables ageing.
 - **Stock and oversight**: stock ledger, reservations, adjustments, low-stock alerts, dashboard, receivables and payables ageing, CSV exports, opening-balance import, audit log of every change.
 
@@ -44,6 +45,7 @@ All variables are listed in `.env.example`. Never commit `.env.local`.
 | Supabase | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_PROJECT_REF`, `SUPABASE_DB_PASSWORD` |
 | Security | `CRON_SECRET` (Vercel Cron bearer), `LINK_SECRET` (signs public invoice links) |
 | M-Pesa | `MPESA_ENV` (`sandbox` or `production`), `MPESA_CONSUMER_KEY`, `MPESA_CONSUMER_SECRET`, `MPESA_C2B_SHORTCODE`, `MPESA_STK_SHORTCODE`, `MPESA_PASSKEY`, `MPESA_CALLBACK_TOKEN`, `MPESA_PUBLIC_URL` |
+| Online shop | `SHOP_ORIGINS` (websites allowed to call `/api/shop/*`; blank = terebra.africa) |
 | SMS / email | `AT_USERNAME`, `AT_API_KEY`, `AT_SENDER_ID` (Africa's Talking), `RESEND_API_KEY`, `EMAIL_FROM` |
 
 Without SMS or email keys, messages are stored in the outbox with status `logged` (visible under Notifications), so everything works in development.
@@ -100,6 +102,7 @@ npm run test:rls                  # roles, permissions and business rules
 npm run dev:test                  # dev server on the local database, then:
 npm run test:pages                # every page and PDF for every role
 npm run test:collect              # M-Pesa callbacks, duplicates, STK, reminders cron
+npm run test:shop                 # online shop: orders, stock, M-Pesa, expiry (fake Safaricom)
 npm run test:buy                  # POs, supplier portal, GRN, supplier invoices and payments
 npm run test:corrections          # void payment, cancel order, reverse GRN, void supplier invoice, credit notes (no server needed)
 ```

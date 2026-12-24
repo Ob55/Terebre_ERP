@@ -1,7 +1,8 @@
 // Safaricom Daraja: OAuth, C2B register/simulate, STK Push and STK status.
 // Callback URLs avoid the words Daraja rejects ("mpesa", "safaricom", "query", "exec"...): they live under /api/pay.
 
-const BASE = () => (process.env.MPESA_ENV === 'production' ? 'https://api.safaricom.co.ke' : 'https://sandbox.safaricom.co.ke')
+// MPESA_BASE_URL (never used in production) points tests at a fake Safaricom, so they cannot prompt a real phone.
+const BASE = () => (process.env.MPESA_ENV === 'production' ? 'https://api.safaricom.co.ke' : process.env.MPESA_BASE_URL || 'https://sandbox.safaricom.co.ke')
 
 export const mpesaConfigured = () => Boolean(process.env.MPESA_CONSUMER_KEY && process.env.MPESA_CONSUMER_SECRET)
 export const isSandbox = () => process.env.MPESA_ENV !== 'production'

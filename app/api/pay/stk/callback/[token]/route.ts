@@ -2,8 +2,8 @@ import { after } from 'next/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { checkCallback } from '@/lib/mpesa/guard'
 import { parseMpesaTime } from '@/lib/mpesa/daraja'
-import { sendReceipt } from '@/lib/payments'
 import { recordStkOutcome } from '@/lib/mpesa/stk'
+import { finishStkPayment } from '@/lib/mpesa/settle'
 
 type Item = { Name: string; Value?: string | number }
 type Stk = {
@@ -35,10 +35,7 @@ export async function POST(req: Request, ctx: RouteContext<'/api/pay/stk/callbac
     raw: body,
   })
   if (inserted) {
-    after(async () => {
-      const { data: status } = await db.rpc('match_payment', { p_payment: inserted })
-      if (status && status !== 'unmatched') await sendReceipt(db, inserted)
-    })
+    after(() => finishStkPayment(db, inserted))
   }
   return Response.json({ ResultCode: 0, ResultDesc: 'Accepted' })
 }

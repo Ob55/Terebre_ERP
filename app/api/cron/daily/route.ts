@@ -3,6 +3,7 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { notify } from '@/lib/notify'
 import { reminder } from '@/lib/notify/templates'
 import { money } from '@/lib/format'
+import { settleStk } from '@/lib/mpesa/settle'
 
 export const maxDuration = 60
 
@@ -23,6 +24,15 @@ export async function GET(req: Request) {
   const db = createAdminClient()
   const t = today()
   const summary: Record<string, unknown> = { date: t }
+
+  // 0. Online shop: find out what happened to prompts that never got a callback, then cancel unpaid
+  // orders. Before the reminders, so shoppers who left are never chased for payment.
+  const { data: pending } = await db.from('stk_requests')
+    .select('checkout_request_id, invoices!inner(sales_orders!inner(source))')
+    .eq('status', 'sent').eq('invoices.sales_orders.source', 'web').not('checkout_request_id', 'is', null).limit(50)
+  await Promise.all((pending ?? []).map((k) => settleStk(db, k.checkout_request_id as string)))
+  const { data: expired, error: xErr } = await db.rpc('expire_web_orders')
+  summary.web_orders_expired = xErr ? `error: ${xErr.message}` : expired
 
   // 1. Overdue
   const { data: overdue, error: oErr } = await db.rpc('mark_overdue')

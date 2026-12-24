@@ -28,6 +28,8 @@ export async function saveProduct(_: ActionState, f: FormData): Promise<ActionSt
     active: f.get('active') === 'on',
     product_line: validLines.includes(productLine) ? productLine : null,
     sell_online: f.get('sell_online') === 'on',
+    cleared_for_sale: f.get('cleared_for_sale') === 'on',
+    kebs_permit_ref: String(f.get('kebs_permit_ref') ?? '').trim() || null,
     min_order_qty: num('min_order_qty') || 1,
     member_discount_pct: num('member_discount_pct') || 0,
   }
@@ -35,6 +37,8 @@ export async function saveProduct(_: ActionState, f: FormData): Promise<ActionSt
   if ([row.cost_price, row.sell_price, row.low_stock_level].some((n) => Number.isNaN(n) || n < 0)) {
     return { error: 'Prices and the low-stock level must be zero or more.' }
   }
+
+  if (row.cleared_for_sale && !row.kebs_permit_ref) return { error: 'Enter the KEBS permit number before clearing this product for sale.' }
 
   const supabase = await createClient()
   const q = id

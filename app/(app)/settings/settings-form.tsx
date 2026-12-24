@@ -17,7 +17,7 @@ export type Settings = {
   bank_name: string | null; bank_branch: string | null; account_name: string | null
   account_number: string | null; swift_code: string | null
   customer_terms_days: number; supplier_terms_days: number; reminder_days: number[]
-  default_supplier_id: string | null; invoice_footer: string | null; vat_registered: boolean
+  default_supplier_id: string | null; invoice_footer: string | null; vat_registered: boolean; shop_open: boolean
   logo_url: string | null; signature_url: string | null; stamp_url: string | null
   quote_validity_days: number; brand_color: string | null
 }
@@ -121,6 +121,15 @@ export function SettingsForm({ settings: s, suppliers, kinds }: {
             <Label htmlFor="invoice_footer">Invoice footer</Label>
             <Textarea id="invoice_footer" name="invoice_footer" defaultValue={s.invoice_footer ?? ''} rows={2} />
           </div>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader><CardTitle>Online shop</CardTitle><CardDescription>terebra.africa/shop. Only teas marked “Cleared for sale” with a KEBS permit number are sold.</CardDescription></CardHeader>
+        <CardContent>
+          <label className="flex items-center gap-2 text-sm">
+            <input type="checkbox" name="shop_open" defaultChecked={s.shop_open} /> Online shop open
+          </label>
         </CardContent>
       </Card>
 

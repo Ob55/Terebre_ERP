@@ -12,7 +12,7 @@ export default async function ProductPage(props: PageProps<'/products/[id]'>) {
   const { id } = await props.params
   const supabase = await createClient()
   const [{ data: product }, { data: history }, { data: stock }, { data: lines }] = await Promise.all([
-    supabase.from('products').select('id, name, sku, line, sell_price, cost_price, pack_size, unit, active, type, low_stock_level, description, category, reorder_level, weight_g, shelf_life_days, product_line, sell_online, min_order_qty, member_discount_pct').eq('id', id).maybeSingle(),
+    supabase.from('products').select('id, name, sku, line, sell_price, cost_price, pack_size, unit, active, type, low_stock_level, description, category, reorder_level, weight_g, shelf_life_days, product_line, sell_online, min_order_qty, member_discount_pct, cleared_for_sale, kebs_permit_ref').eq('id', id).maybeSingle(),
     supabase.from('product_price_history').select('id, effective_from, cost_price, sell_price').eq('product_id', id).order('effective_from', { ascending: false }),
     supabase.from('v_stock').select('on_hand, reserved, available').eq('product_id', id).maybeSingle(),
     supabase.from('products').select('line'),

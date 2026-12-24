@@ -4,9 +4,8 @@ import { revalidatePath } from 'next/cache'
 import { assertRole } from '@/lib/auth'
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
-import { mpesaConfigured, stkPush, stkStatus } from '@/lib/mpesa/daraja'
-import { recordStkOutcome } from '@/lib/mpesa/stk'
-import { sendReceipt } from '@/lib/payments'
+import { mpesaConfigured, stkPush } from '@/lib/mpesa/daraja'
+import { settleStk } from '@/lib/mpesa/settle'
 import { isKenyanMobile, normalizePhone } from '@/lib/phone'
 import type { ActionState } from '@/lib/types'
 
@@ -100,26 +99,13 @@ async function queryStk(id: string): Promise<ActionState> {
   if (!req?.checkout_request_id) return { error: 'Prompt not found.' }
   if (req.status !== 'sent') { refresh(req.invoice_id, req.customer_id); return { ok: `Already ${req.status}.` } }
 
-  let r: { ResultCode: string; ResultDesc: string }
-  try {
-    r = await stkStatus(req.checkout_request_id)
-  } catch (e) {
-    const msg = e instanceof Error ? e.message : String(e)
-    // Daraja answers with an error while the customer is still looking at the prompt.
-    if (/process/i.test(msg)) return { ok: 'Still waiting for the customer to enter their PIN. Try again in a moment.' }
-    return { error: `M-Pesa status check failed: ${msg}` }
-  }
-  const inserted = await recordStkOutcome(db, req.checkout_request_id, {
-    resultCode: Number(r.ResultCode), resultDesc: r.ResultDesc, raw: { query: r },
-  })
-  if (inserted) {
-    const { data: status } = await db.rpc('match_payment', { p_payment: inserted })
-    if (status && status !== 'unmatched') await sendReceipt(db, inserted)
-  }
+  const r = await settleStk(db, req.checkout_request_id)
+  if (r.state === 'waiting') return { ok: 'Still waiting for the customer to enter their PIN. Try again in a moment.' }
+  if (r.state === 'unknown') return { error: `M-Pesa status check failed: ${r.resultDesc}` }
   refresh(req.invoice_id, req.customer_id)
-  return Number(r.ResultCode) === 0
+  return r.resultCode === 0
     ? { ok: 'Paid. The payment is recorded and matched.' }
-    : { error: `Not paid: ${r.ResultDesc}` }
+    : { error: `Not paid: ${r.resultDesc}` }
 }
 
 export type StkProgress = {
