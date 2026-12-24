@@ -60,10 +60,10 @@ async function claim(db: SupabaseClient, id: string, column: 'web_prompt_at' | '
 export async function orderStatus(db: SupabaseClient, key: string) {
   let o = await load(db, key)
   if (!o) return null
-  // No callback after 30 seconds: ask Safaricom, at most every 15 seconds.
+  // Don't wait for the callback: after 8 seconds ask Safaricom too, at most every 5 seconds.
   const last = o.prompts[0]
-  if (stateOf(o) === 'waiting' && last.checkout_request_id && Date.now() - Date.parse(last.created_at) > 30_000
-      && await claim(db, o.id, 'web_checked_at', 15)) {
+  if (stateOf(o) === 'waiting' && last.checkout_request_id && Date.now() - Date.parse(last.created_at) > 8_000
+      && await claim(db, o.id, 'web_checked_at', 5)) {
     await settleStk(db, last.checkout_request_id)
     o = (await load(db, key)) ?? o
   }

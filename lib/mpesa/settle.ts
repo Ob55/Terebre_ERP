@@ -1,5 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
-import { stkStatus } from '@/lib/mpesa/daraja'
+import { callbackUrl, isSandbox, stkStatus } from '@/lib/mpesa/daraja'
 import { recordStkOutcome } from '@/lib/mpesa/stk'
 import { sendReceipt } from '@/lib/payments'
 import { loadReceipt } from '@/lib/data/receipt'
@@ -46,6 +46,8 @@ async function sendOnlineReceipt(db: SupabaseClient, paymentId: string, email: s
   }
 }
 
+const callbackHost = () => { try { return new URL(callbackUrl('stk/callback')).host } catch { return 'NO VALID ADDRESS' } }
+
 export type Settled = { state: 'waiting' | 'settled' | 'unknown'; resultCode?: number; resultDesc?: string }
 
 // Ask Safaricom what happened to a prompt that is still "sent" and record the answer the same way the
@@ -56,9 +58,13 @@ export async function settleStk(db: SupabaseClient, checkoutRequestId: string): 
     r = await stkStatus(checkoutRequestId)
   } catch (e) {
     const msg = e instanceof Error ? e.message : String(e)
-    return /process/i.test(msg) ? { state: 'waiting' } : { state: 'unknown', resultDesc: msg }
+    if (/process/i.test(msg)) return { state: 'waiting' }
+    // Without this line a wrong key, shortcode or callback address looks like a customer who has not paid yet.
+    console.error(`[mpesa] status check failed (${isSandbox() ? 'sandbox' : 'production'}, shortcode ${process.env.MPESA_STK_SHORTCODE}, callbacks to ${callbackHost()}): ${msg}`)
+    return { state: 'unknown', resultDesc: msg }
   }
   const resultCode = Number(r.ResultCode)
+  console.info(`[mpesa] status check answered ${r.ResultCode}: ${r.ResultDesc}`)
   if (resultCode === 4999) return { state: 'waiting' }   // Daraja's other way of saying "still processing"
   const inserted = await recordStkOutcome(db, checkoutRequestId, { resultCode, resultDesc: r.ResultDesc, raw: { query: r } })
   if (inserted) await finishStkPayment(db, inserted)
