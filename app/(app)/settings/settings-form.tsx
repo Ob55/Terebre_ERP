@@ -131,8 +131,8 @@ export function SettingsForm({ settings: s, suppliers, kinds, shopTestUrl }: {
             <input type="checkbox" name="shop_open" defaultChecked={s.shop_open} /> Online shop open
           </label>
           <p className="mt-3 text-sm text-muted-foreground">
-            To check a payment yourself, open the <a href={shopTestUrl} target="_blank" rel="noreferrer" className="font-medium text-foreground underline">private test link</a>.
-            It adds a KES 1 item only people with the link can see. The shop must be open.
+            To check a payment, open the <a href={shopTestUrl} target="_blank" rel="noreferrer" className="font-medium text-foreground underline">test link</a>.
+            It shows a KES 1 item. While M-Pesa is in test mode every visitor sees that item; untick the box above to hide it.
           </p>
         </CardContent>
       </Card>

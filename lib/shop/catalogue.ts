@@ -13,11 +13,14 @@ const teas = [
   { slug: 'safi', sku: 'TRB-HT-007-060G-P01', label: 'Safi Renew, 60 g' },
 ]
 
-// A KES 1 item for checking payments, offered only with the private test link from Settings. It is the only
-// thing the live shop sells while M-Pesa is still in test mode.
+// A KES 1 item for checking payments. While M-Pesa is in test mode it is the only thing the live shop sells, and
+// everyone sees it. Once live M-Pesa keys are set it leaves the public shop and needs the test link from Settings.
 const TEST = { slug: 'test', sku: 'TEST-KES-1', label: 'Payment test item' }
 export const TEST_SKU = TEST.sku
 
-export const itemsOnOffer = (testCode: unknown) => [...(paymentsReady() ? teas : []), ...(isShopTestCode(testCode) ? [TEST] : [])]
+export const itemsOnOffer = (testCode: unknown) => {
+  if (!paymentsReady()) return [TEST]
+  return isShopTestCode(testCode) ? [...teas, TEST] : teas
+}
 
 export const MAX_QTY = 10
