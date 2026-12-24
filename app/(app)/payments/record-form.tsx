@@ -12,17 +12,17 @@ import { money } from '@/lib/format'
 
 type OpenInvoice = { id: string; invoice_no: string; customer: string; balance: number }
 
-// hideInvoice: the invoice is already chosen (the payment popup), so no invoice picker.
-export function RecordPaymentForm({ invoices, isAdmin, defaultInvoice, hideInvoice }: { invoices: OpenInvoice[]; isAdmin: boolean; defaultInvoice?: string; hideInvoice?: boolean }) {
+// hideInvoice: the invoice is already chosen (the payment popup), so no invoice picker. cash: opened from the Cash tab.
+export function RecordPaymentForm({ invoices, isAdmin, defaultInvoice, hideInvoice, cash }: { invoices: OpenInvoice[]; isAdmin: boolean; defaultInvoice?: string; hideInvoice?: boolean; cash?: boolean }) {
   const [state, action, pending] = useFormAction(recordPayment)
-  const [method, setMethod] = useState('mpesa')
+  const [method, setMethod] = useState(cash ? 'cash' : 'mpesa')
   const [invoice, setInvoice] = useState(defaultInvoice ?? '')
   const inv = invoices.find((i) => i.id === invoice)
   const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Nairobi' }).format(new Date())
   return (
     <form onSubmit={action} className="space-y-4">
       <div className="grid gap-4 sm:grid-cols-2">
-        <div className="space-y-1.5">
+        {cash ? <input type="hidden" name="method" value="cash" /> : <div className="space-y-1.5">
           <Label htmlFor="method">Paid by</Label>
           <select id="method" name="method" value={method} onChange={(e) => setMethod(e.target.value)} className={selectClass}>
             <option value="mpesa">M-Pesa paybill</option>
@@ -31,7 +31,7 @@ export function RecordPaymentForm({ invoices, isAdmin, defaultInvoice, hideInvoi
             {isAdmin && <option value="cash">Cash (Admin exception)</option>}
             <option value="other">Other</option>
           </select>
-        </div>
+        </div>}
         {method === 'mpesa' ? (
           <div className="space-y-1.5">
             <Label htmlFor="mpesa_code">M-Pesa transaction code</Label>
@@ -40,8 +40,8 @@ export function RecordPaymentForm({ invoices, isAdmin, defaultInvoice, hideInvoi
           </div>
         ) : (
           <div className="space-y-1.5">
-            <Label htmlFor="reference">Reference (slip, cheque or receipt no.)</Label>
-            <Input id="reference" name="reference" required />
+            <Label htmlFor="reference">{method === 'cash' ? 'Cash receipt number (optional)' : 'Reference (slip, cheque or receipt no.)'}</Label>
+            <Input id="reference" name="reference" required={method !== 'cash'} />
           </div>
         )}
         <div className="space-y-1.5">
@@ -69,9 +69,9 @@ export function RecordPaymentForm({ invoices, isAdmin, defaultInvoice, hideInvoi
         <div className="space-y-1.5"><Label htmlFor="msisdn">Payer phone</Label><Input id="msisdn" name="msisdn" type="tel" /></div>
       </div>
       <ManualEntryFields isAdmin={isAdmin} dateLabel="Booking date" />
-      <p className="text-xs text-muted-foreground">Each M-Pesa code can only be recorded once, so the automatic confirmation will never double-post it.</p>
+      {method === 'mpesa' && <p className="text-xs text-muted-foreground">Each M-Pesa code can only be recorded once, so the automatic confirmation will never double-post it.</p>}
       <div className="flex items-center gap-4">
-        <Button type="submit" disabled={pending}>{pending ? 'Saving…' : 'Record payment'}</Button>
+        <Button type="submit" disabled={pending}>{pending ? 'Saving…' : cash ? 'Record cash payment' : 'Record payment'}</Button>
         <FormMessage state={state} />
       </div>
     </form>

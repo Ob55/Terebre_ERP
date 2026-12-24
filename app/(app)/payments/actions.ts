@@ -43,7 +43,7 @@ export async function recordPayment(_: ActionState, f: FormData): Promise<Action
   const { data: pay, error } = await supabase.from('payments').insert({
     source: 'manual', method,
     mpesa_trans_id: method === 'mpesa' ? String(f.get('mpesa_code') ?? '') : null,
-    reference: method === 'mpesa' ? null : String(f.get('reference') ?? '').trim() || null,
+    reference: method === 'mpesa' ? null : String(f.get('reference') ?? '').trim() || (method === 'cash' ? `CASH-${billRef ?? receivedOn}` : null),
     amount, bill_ref: billRef,
     payer_name: String(f.get('payer_name') ?? '').trim() || null,
     msisdn: String(f.get('msisdn') ?? '').trim() || null,

@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, useTransition } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { CheckCircle2, Loader2, Plus, Smartphone, Trash2, Wallet } from 'lucide-react'
+import { Banknote, CheckCircle2, Loader2, Plus, Smartphone, Trash2, Wallet } from 'lucide-react'
 import { findCustomer, processSale, saleProducts, type SaleProduct, type SaleState } from '@/app/(app)/payments/process-actions'
 import { orderForPayment, type OrderForPayment } from '@/app/(app)/payments/stk-actions'
 import { OrderSummary, PromptPay, Waiting } from '@/app/(app)/payments/take-payment'
@@ -36,10 +36,10 @@ export function ProcessPaymentButton({ invoiceId, isAdmin = false, className, la
           <DialogHeader className="pr-8">
             <DialogTitle className="text-lg">Process payment</DialogTitle>
             <DialogDescription>
-              {invoiceId ? 'Pay what is still owed on this invoice.' : 'Choose the products and quantities; the total is worked out. Then prompt the customer’s phone or enter their M-Pesa code.'}
+              {invoiceId ? 'Pay what is still owed on this invoice.' : 'Choose the products and quantities; the total is worked out. Then take the payment by M-Pesa' + (isAdmin ? ' or in cash.' : '.')}
             </DialogDescription>
           </DialogHeader>
-          {open && (invoiceId ? <InvoicePayment key={run} invoiceId={invoiceId} isAdmin={isAdmin} /> : <SaleForm key={run} />)}
+          {open && (invoiceId ? <InvoicePayment key={run} invoiceId={invoiceId} isAdmin={isAdmin} /> : <SaleForm key={run} isAdmin={isAdmin} />)}
         </DialogContent>
       </Dialog>
     </>
@@ -50,11 +50,11 @@ type Line = { key: number; product_id: string; qty: string }
 let seq = 0
 const blank = (): Line => ({ key: ++seq, product_id: '', qty: '1' })
 
-export function SaleForm() {
+export function SaleForm({ isAdmin = false }: { isAdmin?: boolean }) {
   const [products, setProducts] = useState<SaleProduct[] | null>(null)
   useEffect(() => { saleProducts().then(setProducts) }, [])
   const [lines, setLines] = useState<Line[]>(() => [blank()])
-  const [method, setMethod] = useState<'prompt' | 'code'>('prompt')
+  const [method, setMethod] = useState<'prompt' | 'code' | 'cash'>('prompt')
   const [phone, setPhone] = useState('')
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
@@ -136,8 +136,9 @@ export function SaleForm() {
 
       <section className="space-y-3">
         <Label>How is the customer paying?</Label>
-        <div className="grid gap-2 sm:grid-cols-2">
-          {([['prompt', 'M-Pesa prompt to their phone', 'They get a PIN request now'], ['code', 'Already paid to the paybill', 'Enter the M-Pesa code from their message']] as const).map(([m, title, hint]) => (
+        <div className={cn('grid gap-2', isAdmin ? 'sm:grid-cols-3' : 'sm:grid-cols-2')}>
+          {([['prompt', 'M-Pesa prompt to their phone', 'They get a PIN request now'], ['code', 'Already paid to the paybill', 'Enter the M-Pesa code from their message'],
+            ...(isAdmin ? [['cash', 'Cash', 'They paid in notes and coins'] as const] : [])] as const).map(([m, title, hint]) => (
             <button key={m} type="button" onClick={() => setMethod(m)}
               className={cn('rounded-xl border p-3 text-left transition-colors', method === m ? 'border-primary bg-primary/10 ring-1 ring-primary' : 'hover:bg-muted')}>
               <p className="text-sm font-medium">{title}</p>
@@ -151,6 +152,12 @@ export function SaleForm() {
             <Input id="ps_prompt" name="prompt_phone" type="tel" placeholder="07XX XXX XXX" />
             <p className="text-xs text-muted-foreground">Leave empty to use the customer’s phone.</p>
           </div>
+        ) : method === 'cash' ? (
+          <div className="space-y-1.5 sm:w-1/2">
+            <Label htmlFor="ps_cash">Cash receipt number (optional)</Label>
+            <Input id="ps_cash" name="cash_ref" maxLength={60} placeholder="From your receipt book" />
+            <p className="text-xs text-muted-foreground">Count the {money(total)} before you save.</p>
+          </div>
         ) : (
           <div className="space-y-1.5 sm:w-1/2">
             <Label htmlFor="ps_code">M-Pesa code</Label>
@@ -162,8 +169,8 @@ export function SaleForm() {
 
       <div className="flex flex-wrap items-center gap-4 border-t pt-4">
         <Button type="submit" disabled={pending || !products?.length || total <= 0}>
-          {method === 'prompt' ? <Smartphone /> : <CheckCircle2 />}
-          {pending ? 'Working…' : method === 'prompt' ? `Send M-Pesa prompt · ${money(total)}` : `Record payment · ${money(total)}`}
+          {method === 'prompt' ? <Smartphone /> : method === 'cash' ? <Banknote /> : <CheckCircle2 />}
+          {pending ? 'Working…' : method === 'prompt' ? `Send M-Pesa prompt · ${money(total)}` : `${method === 'cash' ? 'Record cash' : 'Record payment'} · ${money(total)}`}
         </Button>
         {state?.error && <FormMessage state={state} />}
       </div>
@@ -207,12 +214,12 @@ function InvoicePrompt({ invoiceId }: { invoiceId: string }) {
   return <PromptPay order={order} />
 }
 
-// Paying an existing invoice (from its page): what was bought, then prompt or code.
+// Paying an existing invoice (from its page): what was bought, then prompt, code or cash.
 function InvoicePayment({ invoiceId, isAdmin }: { invoiceId: string; isAdmin: boolean }) {
   const [order, setOrder] = useState<OrderForPayment | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [loading, start] = useTransition()
-  const [mode, setMode] = useState<'prompt' | 'code'>('prompt')
+  const [mode, setMode] = useState<'prompt' | 'code' | 'cash'>('prompt')
   useEffect(() => {
     start(async () => { const r = await orderForPayment(invoiceId); if ('error' in r) setError(r.error); else setOrder(r) })
   }, [invoiceId])
@@ -222,13 +229,13 @@ function InvoicePayment({ invoiceId, isAdmin }: { invoiceId: string; isAdmin: bo
     <div className="space-y-5">
       <OrderSummary order={order} />
       <div className="inline-flex rounded-lg bg-muted p-1 text-sm">
-        {([['prompt', 'M-Pesa prompt'], ['code', 'Already paid · enter code']] as const).map(([m, l]) => (
+        {([['prompt', 'M-Pesa prompt'], ['code', 'Already paid · enter code'], ...(isAdmin ? [['cash', 'Cash'] as const] : [])] as const).map(([m, l]) => (
           <button key={m} type="button" onClick={() => setMode(m)}
             className={cn('rounded-md px-3 py-1.5 font-medium', mode === m ? 'bg-background neu-raised' : 'text-muted-foreground hover:text-foreground')}>{l}</button>
         ))}
       </div>
       {mode === 'prompt' ? <PromptPay order={order} /> : (
-        <RecordPaymentForm isAdmin={isAdmin} hideInvoice defaultInvoice={order.invoiceId}
+        <RecordPaymentForm key={mode} cash={mode === 'cash'} isAdmin={isAdmin} hideInvoice defaultInvoice={order.invoiceId}
           invoices={[{ id: order.invoiceId, invoice_no: order.invoiceNo, customer: order.customer, balance: order.balance }]} />
       )}
     </div>

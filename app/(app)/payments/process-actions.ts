@@ -33,8 +33,8 @@ export type SaleState = {
 } | null
 
 // Process payment: customer (found by phone, or created), the products and quantities → a sale that is
-// delivered at once (stock goes down), then paid either by an M-Pesa prompt to a phone or with the
-// code of a payment already made to the paybill.
+// delivered at once (stock goes down), then paid by an M-Pesa prompt to a phone, with the code of a
+// payment already made to the paybill, or in cash (Admin only, SOP 3).
 export async function processSale(_: SaleState, f: FormData): Promise<SaleState> {
   const me = await assertRole('admin', 'lead')
   if (typeof me === 'string') return { error: me }
@@ -42,7 +42,9 @@ export async function processSale(_: SaleState, f: FormData): Promise<SaleState>
   const name = String(f.get('full_name') ?? '').trim().replace(/\s+/g, ' ')
   const phone = normalizePhone(String(f.get('phone') ?? ''))
   const email = String(f.get('email') ?? '').trim().toLowerCase()
-  const method = f.get('method') === 'code' ? 'code' : 'prompt'
+  const chosen = f.get('method')
+  const method = chosen === 'code' || chosen === 'cash' ? chosen : 'prompt'
+  if (method === 'cash' && me.role !== 'admin') return { error: 'Cash payments need Admin approval (SOP 3).' }
   const code = String(f.get('mpesa_code') ?? '').trim().toUpperCase()
   const promptPhone = normalizePhone(String(f.get('prompt_phone') ?? '') || String(f.get('phone') ?? ''))
   let lines: { product_id: string; qty: number }[]
@@ -113,9 +115,13 @@ export async function processSale(_: SaleState, f: FormData): Promise<SaleState>
   const { data: inv } = await supabase.from('v_invoice_balance').select('balance').eq('id', invoiceId).single()
   const owed = Math.round(Number(inv?.balance ?? 0) * 100) / 100
 
-  if (method === 'code') {
+  if (method !== 'prompt') {
     const { data: pay, error } = await supabase.from('payments').insert({
-      source: 'manual', method: 'mpesa', mpesa_trans_id: code, amount: owed, bill_ref: invoiceNo,
+      source: 'manual', amount: owed,
+      ...(method === 'cash'
+        ? { method: 'cash', reference: String(f.get('cash_ref') ?? '').trim() || `CASH-${invoiceNo}` }
+        : { method: 'mpesa', mpesa_trans_id: code }),
+      bill_ref: invoiceNo,
       payer_name: name, msisdn: phone, received_at: new Date().toISOString(),
     }).select('id').single()
     if (error) { refresh(); return { error: `The sale was saved, but the payment was not: ${friendly(error)}`, soId, invoiceId } }
