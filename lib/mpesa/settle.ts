@@ -58,7 +58,10 @@ export async function settleStk(db: SupabaseClient, checkoutRequestId: string): 
     r = await stkStatus(checkoutRequestId)
   } catch (e) {
     const msg = e instanceof Error ? e.message : String(e)
-    if (/process/i.test(msg)) return { state: 'waiting' }
+    if (/process/i.test(msg)) {
+      console.info(`[mpesa] status check: ${msg} (${isSandbox() ? 'sandbox' : 'production'}, shortcode ${process.env.MPESA_STK_SHORTCODE}, callbacks to ${callbackHost()})`)
+      return { state: 'waiting' }
+    }
     // Without this line a wrong key, shortcode or callback address looks like a customer who has not paid yet.
     console.error(`[mpesa] status check failed (${isSandbox() ? 'sandbox' : 'production'}, shortcode ${process.env.MPESA_STK_SHORTCODE}, callbacks to ${callbackHost()}): ${msg}`)
     return { state: 'unknown', resultDesc: msg }
