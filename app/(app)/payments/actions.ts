@@ -4,6 +4,11 @@ import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { assertRole } from '@/lib/auth'
 import { createClient } from '@/lib/supabase/server'
+import { createAdminClient } from '@/lib/supabase/admin'
+import { finishPayment } from '@/lib/mpesa/settle'
+import { notify } from '@/lib/notify'
+import { origins } from '@/lib/shop/http'
+import { typedEmail } from '@/lib/shop/notes'
 import { friendly } from '@/lib/errors'
 import { readManual } from '@/lib/manual'
 import { sendReceipt } from '@/lib/payments'
@@ -39,6 +44,10 @@ export async function recordPayment(_: ActionState, f: FormData): Promise<Action
     billRef = inv?.invoice_no ?? billRef
   }
 
+  // Receipt email typed in the payment popup: saved to the customer, so the receipt goes there.
+  const email = String(f.get('email') ?? '').trim().toLowerCase()
+  if (email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return { error: 'That email address does not look right.' }
+
   const m = readManual(f)
   const { data: pay, error } = await supabase.from('payments').insert({
     source: 'manual', method,
@@ -51,6 +60,10 @@ export async function recordPayment(_: ActionState, f: FormData): Promise<Action
     is_manual: m.is_manual, manual_reason: m.manual_reason, ...(m.txn_date && { txn_date: m.txn_date }),
   }).select('id').single()
   if (error) return { error: friendly(error) }
+  if (email && invoiceId) {
+    const { data: inv } = await supabase.from('invoices').select('customer_id').eq('id', invoiceId).single()
+    if (inv) await supabase.from('customers').update({ email }).eq('id', inv.customer_id)
+  }
 
   const { data: status, error: mErr } = invoiceId
     ? await supabase.rpc('apply_payment', { p_payment: pay.id, p_invoice: invoiceId }).then((r) => ({ data: r.error ? null : 'matched', error: r.error }))
@@ -98,4 +111,34 @@ export async function voidPayment(_: ActionState, f: FormData): Promise<ActionSt
   if (error) return { error: friendly(error) }
   refreshAll(id)
   return { ok: 'Payment voided. It no longer counts anywhere, and its M-Pesa code can be recorded again.' }
+}
+
+// A website customer typed an M-Pesa code. "confirm": staff found the money on the M-Pesa statement, so the
+// order is paid and the receipt is emailed. "reject": it is not there, and the customer can enter another code.
+export async function decideCode(_: ActionState, f: FormData): Promise<ActionState> {
+  const me = await assertRole('admin', 'lead')
+  if (typeof me === 'string') return { error: me }
+  const id = String(f.get('id'))
+  const supabase = await createClient()
+  const db = createAdminClient()
+  if (f.get('decision') === 'confirm') {
+    const { data: paymentId, error } = await supabase.rpc('confirm_payment_code', { p_id: id, p_staff: true })
+    if (error) return { error: friendly(error) }
+    await finishPayment(db, paymentId)
+    refreshAll(paymentId)
+    return { ok: 'Paid. The receipt is on its way to the customer.' }
+  }
+  const { error } = await supabase.rpc('reject_payment_code', { p_id: id })
+  if (error) return { error: friendly(error) }
+  const { data: c } = await db.from('payment_codes').select('code, sales_orders(so_no, web_key, notes)').eq('id', id).single()
+  const so = c?.sales_orders as unknown as { so_no: string; web_key: string; notes: string | null } | null
+  const to = typedEmail(so?.notes ?? null)
+  if (so && to) {
+    await notify({
+      channel: 'email', to, subject: `We could not find your payment for order ${so.so_no}`, template: 'payment_code_rejected',
+      body: `We could not find M-Pesa code ${c!.code} among our Paybill payments.\n\nPlease check the code in your M-Pesa message and enter it again within 2 hours:\n${origins()[0]}/order?ref=${so.web_key}\n\nIf you have paid, your money is safe. Reply to this email or message us and we will help.`,
+    })
+  }
+  refreshAll()
+  return { ok: 'Rejected. The customer can enter another code.' }
 }

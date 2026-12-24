@@ -36,7 +36,7 @@ export default async function PaymentPage(props: PageProps<'/payments/[id]'>) {
   ])
   const customer = p.customers as unknown as { id: string; full_name: string; customer_no: string } | null
   const order = (p.invoices as unknown as { sales_orders: { id: string; so_no: string; source: string } | null } | null)?.sales_orders
-  const online = p.source === 'mpesa' && order?.source === 'web'
+  const online = p.method === 'mpesa' && order?.source === 'web'
 
   let suggestions: { value: string; label: string; why: string }[] = []
   let invoiceOptions: { value: string; label: string }[] = []
@@ -80,7 +80,7 @@ export default async function PaymentPage(props: PageProps<'/payments/[id]'>) {
       <Card>
         <CardContent className="grid gap-4 pt-6 text-sm sm:grid-cols-3">
           {[
-            ['Via', online ? 'Website payment (M-Pesa)' : p.source === 'mpesa' ? 'M-Pesa (automatic)' : `${p.method} (recorded by staff)`],
+            ['Via', online ? p.source === 'mpesa' ? 'Website payment (M-Pesa)' : 'Website payment (Paybill code, confirmed by staff)' : p.source === 'mpesa' ? 'M-Pesa (automatic)' : `${p.method} (recorded by staff)`],
             ['Payer', [p.payer_name, p.msisdn && displayPhone(p.msisdn)].filter(Boolean).join(' · ') || '—'],
             ['Account number typed', p.bill_ref ?? '—'],
           ].map(([k, v]) => <div key={k}><p className="text-muted-foreground">{k}</p><p className="font-medium">{v}</p></div>)}

@@ -7,20 +7,25 @@ import { renderReceiptPdf } from '@/lib/pdf/receipt'
 import type { Attachment } from '@/lib/notify/email'
 import { typedEmail } from '@/lib/shop/notes'
 
-// After a prompt's payment is stored: match it to its invoice, send the receipt and, for an online
-// order, tell staff there is something to pack. Use the admin (service-role) client.
+// After a prompt's payment is stored: match it to its invoice, then send the receipt.
+// Use the admin (service-role) client.
 export async function finishStkPayment(db: SupabaseClient, paymentId: string) {
   const { data: status } = await db.rpc('match_payment', { p_payment: paymentId })
   if (!status || status === 'unmatched') return
-  const { data: req } = await db.from('stk_requests')
-    .select('amount, invoices(sales_orders(id, so_no, source, notes))').eq('payment_id', paymentId).maybeSingle()
-  const so = (req?.invoices as unknown as { sales_orders: { id: string; so_no: string; source: string; notes: string | null } | null } | null)?.sales_orders
+  await finishPayment(db, paymentId)
+}
+
+// Send the receipt for a matched payment and, for an online order, tell staff there is something to pack.
+export async function finishPayment(db: SupabaseClient, paymentId: string) {
+  const { data: pay } = await db.from('payments')
+    .select('amount, invoices(sales_orders(id, so_no, source, notes))').eq('id', paymentId).maybeSingle()
+  const so = (pay?.invoices as unknown as { sales_orders: { id: string; so_no: string; source: string; notes: string | null } | null } | null)?.sales_orders
   if (so?.source !== 'web') { await sendReceipt(db, paymentId); return }
 
   await sendOnlineReceipt(db, paymentId, typedEmail(so.notes))
   const { error } = await db.rpc('notify_staff', {
     p_title: `Online order ${so.so_no} is paid`,
-    p_body: `KES ${Number(req!.amount).toLocaleString()} by M-Pesa. Open it for the pick-up or delivery details.`,
+    p_body: `KES ${Number(pay!.amount).toLocaleString()} by M-Pesa. Open it for the pick-up or delivery details.`,
     p_link: `/sales-orders/${so.id}`,
   })
   if (error) console.error('[shop] staff alert failed', error.message)

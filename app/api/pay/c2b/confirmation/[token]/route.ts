@@ -3,6 +3,7 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { checkCallback } from '@/lib/mpesa/guard'
 import { parseMpesaTime } from '@/lib/mpesa/daraja'
 import { sendReceipt } from '@/lib/payments'
+import { finishPayment } from '@/lib/mpesa/settle'
 
 type C2B = {
   TransID: string; TransTime: string; TransAmount: string; BusinessShortCode: string
@@ -44,6 +45,13 @@ export async function POST(req: Request, ctx: RouteContext<'/api/pay/c2b/confirm
   const inserted = data?.[0]?.id
   if (inserted) {
     after(async () => {
+      // A website customer may have typed this code already.
+      const { data: claim } = await db.from('payment_codes').select('id').eq('code', body.TransID).eq('status', 'pending').maybeSingle()
+      if (claim) {
+        const { error: cErr } = await db.rpc('confirm_payment_code', { p_id: claim.id })
+        if (!cErr) return finishPayment(db, inserted)
+        console.warn('[mpesa:c2b] website code not confirmed:', cErr.message)
+      }
       const { data: status, error: mErr } = await db.rpc('match_payment', { p_payment: inserted })
       if (mErr) return console.error('[mpesa:c2b] match failed', mErr.message)
       if (status !== 'unmatched') await sendReceipt(db, inserted)

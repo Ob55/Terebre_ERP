@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, useTransition } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { Banknote, CheckCircle2, Loader2, Plus, Smartphone, Trash2, Wallet } from 'lucide-react'
-import { findCustomer, processSale, saleProducts, type SaleProduct, type SaleState } from '@/app/(app)/payments/process-actions'
+import { findCustomer, paybillNumber, processSale, saleProducts, type SaleProduct, type SaleState } from '@/app/(app)/payments/process-actions'
 import { orderForPayment, type OrderForPayment } from '@/app/(app)/payments/stk-actions'
 import { OrderSummary, PromptPay, Waiting } from '@/app/(app)/payments/take-payment'
 import { RecordPaymentForm } from '@/app/(app)/payments/record-form'
@@ -163,6 +163,7 @@ export function SaleForm({ isAdmin = false }: { isAdmin?: boolean }) {
             <Label htmlFor="ps_code">M-Pesa code</Label>
             <Input id="ps_code" name="mpesa_code" required pattern="[A-Za-z0-9]{10}" maxLength={10} placeholder="e.g. TLXXXXXXXX" className="uppercase"
                    title="10 letters and digits from the M-Pesa message" />
+            <PaybillHint amount={total} />
           </div>
         )}
       </section>
@@ -177,6 +178,13 @@ export function SaleForm({ isAdmin = false }: { isAdmin?: boolean }) {
       <p className="text-xs text-muted-foreground">Saving creates the sale and its invoice and takes the products out of stock. The receipt goes to the customer by SMS, and by email if given.</p>
     </form>
   )
+}
+
+function PaybillHint({ amount }: { amount: number }) {
+  const [no, setNo] = useState<string | null>(null)
+  useEffect(() => { paybillNumber().then(setNo) }, [])
+  if (!no) return null
+  return <p className="text-xs text-muted-foreground">Paybill <strong className="text-foreground">{no}</strong> · Account: the customer’s name · {money(amount)}. Each code works once.</p>
 }
 
 function SaleOutcome({ state }: { state: NonNullable<SaleState> }) {
@@ -234,8 +242,9 @@ function InvoicePayment({ invoiceId, isAdmin }: { invoiceId: string; isAdmin: bo
             className={cn('rounded-md px-3 py-1.5 font-medium', mode === m ? 'bg-background neu-raised' : 'text-muted-foreground hover:text-foreground')}>{l}</button>
         ))}
       </div>
+      {mode === 'code' && <PaybillHint amount={order.balance} />}
       {mode === 'prompt' ? <PromptPay order={order} /> : (
-        <RecordPaymentForm key={mode} cash={mode === 'cash'} isAdmin={isAdmin} hideInvoice defaultInvoice={order.invoiceId}
+        <RecordPaymentForm email={order.email} key={mode} cash={mode === 'cash'} isAdmin={isAdmin} hideInvoice defaultInvoice={order.invoiceId}
           invoices={[{ id: order.invoiceId, invoice_no: order.invoiceNo, customer: order.customer, balance: order.balance }]} />
       )}
     </div>

@@ -64,7 +64,9 @@ export async function processSale(_: SaleState, f: FormData): Promise<SaleState>
   // Check before saving anything, so a mistake never leaves a half-made sale behind.
   if (method === 'code') {
     const { data: used } = await supabase.from('payments').select('id').eq('mpesa_trans_id', code).limit(1).maybeSingle()
-    if (used) return { error: `M-Pesa code ${code} has already been recorded.` }
+    if (used) return { error: `M-Pesa code ${code} has already been used.` }
+    const { data: claimed } = await supabase.from('payment_codes').select('id').eq('code', code).eq('status', 'pending').limit(1).maybeSingle()
+    if (claimed) return { error: `M-Pesa code ${code} belongs to a website order. Confirm it under Payments > To confirm.` }
   }
   const ids = [...new Set(lines.map((l) => l.product_id))]
   const [{ data: prods }, { data: stock }] = await Promise.all([
@@ -152,4 +154,12 @@ export async function findCustomer(phoneText: string): Promise<{ full_name: stri
   const { data } = await (await createClient()).from('customers').select('full_name, email, customer_no')
     .eq('phone', phone).eq('active', true).order('created_at').limit(1).maybeSingle()
   return data
+}
+
+// Our Paybill, shown beside the M-Pesa code box so staff can tell the customer where to pay.
+export async function paybillNumber(): Promise<string | null> {
+  const me = await assertRole('admin', 'lead')
+  if (typeof me === 'string') return null
+  const { data } = await (await createClient()).from('settings').select('paybill_no').eq('id', 1).single()
+  return data?.paybill_no ?? null
 }

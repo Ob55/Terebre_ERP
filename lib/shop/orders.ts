@@ -1,6 +1,7 @@
+import { after } from 'next/server'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { stkPush } from '@/lib/mpesa/daraja'
-import { settleStk } from '@/lib/mpesa/settle'
+import { finishPayment, settleStk } from '@/lib/mpesa/settle'
 
 const PROMPTS_PER_PHONE = 3
 const WINDOW_MS = 10 * 60_000
@@ -9,6 +10,7 @@ type Prompt = {
   status: string; result_code: number | null; mpesa_receipt: string | null
   phone: string; checkout_request_id: string | null; created_at: string
 }
+type Code = { code: string; status: string; created_at: string }
 type Invoice = {
   id: string; invoice_no: string; total: number; amount_paid: number; status: string
   invoice_lines: { description: string; qty: number; line_total: number }[]; stk_requests: Prompt[]
@@ -16,14 +18,15 @@ type Invoice = {
 
 async function load(db: SupabaseClient, key: string) {
   const { data, error } = await db.from('sales_orders')
-    .select(`id, so_no, status, customers(phone), invoices(id, invoice_no, total, amount_paid, status,
+    .select(`id, so_no, status, customers(phone), payment_codes(code, status, created_at), invoices(id, invoice_no, total, amount_paid, status,
              invoice_lines(description, qty, line_total), stk_requests(status, result_code, mpesa_receipt, phone, checkout_request_id, created_at))`)
     .eq('web_key', key).eq('source', 'web').maybeSingle()
   if (error) throw new Error(error.message)
   const inv = (data?.invoices as unknown as Invoice[] | undefined)?.[0]
   if (!data || !inv) return null
   const prompts = [...inv.stk_requests].sort((a, b) => b.created_at.localeCompare(a.created_at))
-  return { id: data.id as string, soNo: data.so_no as string, status: data.status as string, inv, prompts,
+  const codes = [...(data.payment_codes as unknown as Code[])].sort((a, b) => b.created_at.localeCompare(a.created_at))
+  return { id: data.id as string, soNo: data.so_no as string, status: data.status as string, inv, prompts, codes,
            phone: (data.customers as unknown as { phone: string }).phone }
 }
 type Order = NonNullable<Awaited<ReturnType<typeof load>>>
@@ -31,7 +34,9 @@ type Order = NonNullable<Awaited<ReturnType<typeof load>>>
 function stateOf(o: Order) {
   if (o.inv.status === 'paid' || o.prompts.some((p) => p.status === 'success')) return 'paid'
   if (o.status === 'cancelled' || o.inv.status === 'void') return 'expired'
-  const last = o.prompts[0]
+  const last = o.prompts[0], code = o.codes[0]
+  if (code?.status === 'pending') return 'checking'
+  if (code?.status === 'rejected' && !(last && last.created_at > code.created_at)) return 'code_rejected'
   if (!last) return 'unpaid'
   return last.status === 'sent' ? 'waiting' : last.status === 'cancelled' ? 'cancelled' : 'failed'
 }
@@ -44,7 +49,7 @@ function view(o: Order) {
   return {
     state, orderNo: o.soNo, total: Number(o.inv.total),
     reason: state === 'failed' ? REASON[o.prompts[0]?.result_code ?? -1] ?? null : null,
-    receipt: o.prompts.find((p) => p.status === 'success')?.mpesa_receipt ?? null,
+    receipt: o.prompts.find((p) => p.status === 'success')?.mpesa_receipt ?? o.codes.find((c) => c.status === 'confirmed')?.code ?? null,
     items: o.inv.invoice_lines.map((l) => ({ name: l.description, qty: Number(l.qty), total: Number(l.line_total) })),
   }
 }
@@ -88,7 +93,7 @@ export async function promptOrder(db: SupabaseClient, key: string) {
       o = (await load(db, key)) ?? o
     }
   }
-  if (['paid', 'expired', 'waiting'].includes(stateOf(o))) return view(o)
+  if (['paid', 'expired', 'waiting', 'checking'].includes(stateOf(o))) return view(o)
   if (await promptsExhausted(db, o.phone)) return { ...view(o), error: 'too_many_prompts' }
   if (!(await claim(db, o.id, 'web_prompt_at', 20))) return { ...view(o), error: 'wait' }
 
@@ -105,4 +110,24 @@ export async function promptOrder(db: SupabaseClient, key: string) {
     return { ...view(o), error: 'prompt_failed' }
   }
   return view((await load(db, key)) ?? o)
+}
+
+// The customer paid to the Paybill and typed the M-Pesa code. Confirmed at once if Safaricom already sent us
+// that payment; otherwise staff confirm it under Payments > To confirm. Returns the order, or an error code.
+export async function submitCode(db: SupabaseClient, key: string, code: string, name: string) {
+  const { data: paymentId, error } = await db.rpc('submit_payment_code', { p_key: key, p_code: code, p_name: name })
+  if (error) {
+    const shop = /^SHOP:([a-z_]+)/.exec(error.message)?.[1] ?? (error.code === '23505' ? 'code_used' : null)
+    if (!shop) console.error('[shop] payment code failed', error.message)
+    return { error: shop ?? 'server' }
+  }
+  const o = await load(db, key)
+  if (!o) return { error: 'not_found' }
+  if (paymentId) after(() => finishPayment(db, paymentId))
+  else await db.rpc('notify_staff', {
+    p_title: `Check M-Pesa code ${code}`,
+    p_body: `${o.soNo}: ${name || 'A customer'} says they paid KES ${Number(o.inv.total).toLocaleString()} to the Paybill. Find the code on the M-Pesa statement, then confirm it.`,
+    p_link: '/payments?tab=confirm',
+  })
+  return { order: view(o) }
 }

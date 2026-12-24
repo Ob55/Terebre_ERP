@@ -13,7 +13,7 @@ import { money } from '@/lib/format'
 type OpenInvoice = { id: string; invoice_no: string; customer: string; balance: number }
 
 // hideInvoice: the invoice is already chosen (the payment popup), so no invoice picker. cash: opened from the Cash tab.
-export function RecordPaymentForm({ invoices, isAdmin, defaultInvoice, hideInvoice, cash }: { invoices: OpenInvoice[]; isAdmin: boolean; defaultInvoice?: string; hideInvoice?: boolean; cash?: boolean }) {
+export function RecordPaymentForm({ invoices, isAdmin, defaultInvoice, hideInvoice, cash, email }: { invoices: OpenInvoice[]; isAdmin: boolean; defaultInvoice?: string; hideInvoice?: boolean; cash?: boolean; email?: string | null }) {
   const [state, action, pending] = useFormAction(recordPayment)
   const [method, setMethod] = useState(cash ? 'cash' : 'mpesa')
   const [invoice, setInvoice] = useState(defaultInvoice ?? '')
@@ -67,6 +67,7 @@ export function RecordPaymentForm({ invoices, isAdmin, defaultInvoice, hideInvoi
         )}
         <div className="space-y-1.5"><Label htmlFor="payer_name">Payer name</Label><Input id="payer_name" name="payer_name" /></div>
         <div className="space-y-1.5"><Label htmlFor="msisdn">Payer phone</Label><Input id="msisdn" name="msisdn" type="tel" /></div>
+        {hideInvoice && <div className="space-y-1.5"><Label htmlFor="email">Email for the receipt (optional)</Label><Input id="email" name="email" type="email" placeholder="customer@example.com" defaultValue={email ?? ''} /></div>}
       </div>
       <ManualEntryFields isAdmin={isAdmin} dateLabel="Booking date" />
       {method === 'mpesa' && <p className="text-xs text-muted-foreground">Each M-Pesa code can only be recorded once, so the automatic confirmation will never double-post it.</p>}

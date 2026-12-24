@@ -181,6 +181,55 @@ try {
     check('an order is not attached to a portal account with the same phone', (await so(o8.key)).customer_id !== portal.id)
   } finally { await db.auth.admin.deleteUser(user.id) }
 
+  // 6b. Paid to the Paybill: the customer types the M-Pesa code
+  {
+  await setStock(prod.imara.id, 20)
+  const byCode = (o = {}) => order({ mpesa_code: code(), ...o })
+  const claim = async (c) => must(await db.from('payment_codes').select('id, status, payment_id').eq('code', c).order('created_at', { ascending: false }).limit(1))[0]
+  const c2b = (id, amount) => fetch(`${BASE}/api/pay/c2b/confirmation/${T}`, { method: 'POST', headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ TransID: id, TransTime: '20261224150000', TransAmount: String(amount), BusinessShortCode: '3293165', BillRefNumber: 'SHOP TEST', MSISDN: '254700000000', FirstName: 'SHOP' }) })
+  const mails = async (to) => must(await db.from('notification_outbox').select('id').eq('to_address', to).eq('template', 'payment_receipt'))
+  const sent0 = pushes.length, k1 = byCode({ email: `k1-${randomUUID().slice(0, 8)}@terebra.local` }), rk1 = await call('orders', k1)
+  check('a typed code does not mark the order paid', rk1.body.state === 'checking' && (await so(k1.key)).invoices[0].status === 'unpaid', rk1.body)
+  check('no M-Pesa prompt is sent for a Paybill order', pushes.length === sent0)
+  check('no receipt is emailed before the payment is confirmed', (await mails(k1.email)).length === 0)
+  check('the same request again is the same order', (await call('orders', k1)).body.orderNo === rk1.body.orderNo)
+  const reuse = await call('orders', byCode({ mpesa_code: k1.mpesa_code.toLowerCase() }))
+  check('another order cannot use the same code', reuse.status === 409 && reuse.body.error === 'code_used', reuse.body)
+  const manual = await db.from('payments').insert({ source: 'manual', method: 'mpesa', mpesa_trans_id: k1.mpesa_code, amount: 1 })
+  check('staff cannot record a code that is waiting for a website order', /To confirm/.test(manual.error?.message ?? ''), manual.error)
+  check('confirming without the money or a staff check is refused', Boolean((await db.rpc('confirm_payment_code', { p_id: (await claim(k1.mpesa_code)).id })).error))
+  await c2b(k1.mpesa_code, 4000)
+  const auto = await until(async () => { const r = (await call(`orders/${k1.key}`)).body; return r.state === 'paid' ? r : null })
+  check('it is paid by itself when Safaricom reports that code', auto?.receipt === k1.mpesa_code, auto)
+  check('and the receipt is emailed to the address typed', Boolean(await until(async () => (await mails(k1.email)).length === 1)))
+  check('a code that paid an order is used up', (await call('orders', byCode({ mpesa_code: k1.mpesa_code }))).body.error === 'code_used')
+
+  const early = code(); await c2b(early, 4000); await until(async () => must(await db.from('payments').select('id').eq('mpesa_trans_id', early))[0])
+  check('a payment that arrived first confirms the order at once', (await call('orders', byCode({ mpesa_code: early }))).body.state === 'paid')
+  const short = code(); await c2b(short, 10); await until(async () => must(await db.from('payments').select('id').eq('mpesa_trans_id', short))[0])
+  const ks = byCode({ mpesa_code: short })
+  check('a payment that is too small does not pay the order', (await call('orders', ks)).body.state === 'checking' && Boolean((await db.rpc('confirm_payment_code', { p_id: (await claim(short)).id, p_staff: true })).error))
+
+  const k2 = byCode(); await call('orders', k2)
+  must(await db.rpc('reject_payment_code', { p_id: (await claim(k2.mpesa_code)).id }))
+  check('a rejected code asks for another', (await call(`orders/${k2.key}`)).body.state === 'code_rejected')
+  const second = code(), r2 = await call(`orders/${k2.key}/code`, { mpesa_code: second })
+  check('the customer can enter another code', r2.body.state === 'checking', r2.body)
+  must(await db.rpc('confirm_payment_code', { p_id: (await claim(second)).id, p_staff: true }))
+  check('staff confirmation pays the order', (await so(k2.key)).invoices[0].status === 'paid' && (await call(`orders/${k2.key}`)).body.receipt === second)
+  const twice = code(), both = await Promise.all([call('orders', byCode({ mpesa_code: twice })), call('orders', byCode({ mpesa_code: twice }))])
+  check('two orders racing with one code: one wins', both.filter((r) => r.status === 200).length === 1 && both.some((r) => r.body.error === 'code_used'), both.map((r) => r.body))
+  const bad = await call('orders', byCode({ mpesa_code: 'ABC', email: '' }))
+  check('a bad code and a missing email are refused', Boolean(bad.body.fields?.mpesa_code && bad.body.fields?.email), bad.body)
+  await db.from('sales_orders').update({ expires_at: new Date(Date.now() - 60_000).toISOString() }).eq('web_key', ks.key)
+  await db.rpc('expire_web_orders')
+  check('an order whose code is being checked does not expire', (await so(ks.key)).status === 'open')
+  const pub = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY)
+  check('the public cannot read or confirm codes', !(await pub.from('payment_codes').select('id')).data?.length && Boolean((await pub.rpc('confirm_payment_code', { p_id: (await claim(short)).id, p_staff: true })).error)
+    && Boolean((await pub.rpc('submit_payment_code', { p_key: ks.key, p_code: code(), p_name: 'x' })).error))
+  }
+
   // 7. Last pack: two buyers at once
   await setStock(prod.imara.id, 1)
   const race = await Promise.all([call('orders', order()), call('orders', order())])
@@ -209,6 +258,7 @@ try {
   check('the public database key cannot call the order functions', Boolean((await anon.rpc('create_web_order', { p: {} })).error) && Boolean((await anon.rpc('expire_web_orders')).error))
 } finally {
   // Leave the local catalogue as it was found: settle leftovers, then restore flags and stock.
+  await db.from('payment_codes').update({ status: 'rejected' }).eq('status', 'pending').like('phone', '254799%')
   await db.from('stk_requests').update({ status: 'failed' }).in('checkout_request_id', pushes.map((p) => p.id)).eq('status', 'sent')
   await db.from('sales_orders').update({ expires_at: new Date(Date.now() - 1000).toISOString() }).eq('source', 'web').eq('status', 'open').in('customer_id',
     must(await db.from('customers').select('id').like('phone', '254799%')).map((c) => c.id))
