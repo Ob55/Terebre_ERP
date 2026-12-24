@@ -41,8 +41,8 @@ function Field({ label, name, defaultValue, type = 'text', hint }: {
   )
 }
 
-export function SettingsForm({ settings: s, suppliers, kinds, shopTestUrl }: {
-  settings: Settings; suppliers: { id: string; name: string }[]; kinds: DocKind[]; shopTestUrl: string
+export function SettingsForm({ settings: s, suppliers, kinds, shopUrl }: {
+  settings: Settings; suppliers: { id: string; name: string }[]; kinds: DocKind[]; shopUrl: string
 }) {
   const [state, action, pending] = useFormAction(saveSettings)
   const year = new Date().getFullYear()
@@ -131,8 +131,8 @@ export function SettingsForm({ settings: s, suppliers, kinds, shopTestUrl }: {
             <input type="checkbox" name="shop_open" defaultChecked={s.shop_open} /> Online shop open
           </label>
           <p className="mt-3 text-sm text-muted-foreground">
-            To check a payment, open the <a href={shopTestUrl} target="_blank" rel="noreferrer" className="font-medium text-foreground underline">test link</a>.
-            It shows a KES 1 item. While M-Pesa is in test mode every visitor sees that item; untick the box above to hide it.
+            To check a payment, buy the KES 1 item in <a href={shopUrl} target="_blank" rel="noreferrer" className="font-medium text-foreground underline">the shop</a>.
+            Every visitor sees it. To hide it, untick “Cleared for sale” on the product TEST-KES-1.
           </p>
         </CardContent>
       </Card>

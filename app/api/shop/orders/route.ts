@@ -12,12 +12,12 @@ export const OPTIONS = preflight
 const text = (v: unknown, max: number) => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, max) : '')
 
 // Guest checkout: create the order and its invoice, then send the M-Pesa prompt.
-// Body: { key, name, phone, email?, fulfilment: 'pickup' | 'delivery', address?, consent, items: [{ slug, qty }], test? }
+// Body: { key, name, phone, email?, fulfilment: 'pickup' | 'delivery', address?, consent, items: [{ slug, qty }] }
 export async function POST(req: Request) {
   let b: Record<string, unknown>
   try { b = await req.json() } catch { return reply(req, { error: 'invalid' }, 400) }
   if (!b || typeof b !== 'object' || b.company_website) return reply(req, { error: 'invalid' }, 400)   // honeypot
-  const offer = mpesaConfigured() ? itemsOnOffer(b.test) : []
+  const offer = mpesaConfigured() ? itemsOnOffer() : []
   if (!offer.length) return reply(req, { error: 'closed' }, 409)
 
   const name = text(b.name, 100), email = text(b.email, 200).toLowerCase(), address = text(b.address, 300)

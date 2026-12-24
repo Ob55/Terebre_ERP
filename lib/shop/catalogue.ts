@@ -1,4 +1,3 @@
-import { isShopTestCode } from '@/lib/links'
 import { paymentsReady } from '@/lib/shop/http'
 
 // What the website sells: public tea name -> ERP product. The website only ever sees the slug, and
@@ -13,14 +12,11 @@ const teas = [
   { slug: 'safi', sku: 'TRB-HT-007-060G-P01', label: 'Safi Renew, 60 g' },
 ]
 
-// A KES 1 item for checking payments. While M-Pesa is in test mode it is the only thing the live shop sells, and
-// everyone sees it. Once live M-Pesa keys are set it leaves the public shop and needs the test link from Settings.
+// A KES 1 item for checking payments. Every visitor sees it, and it takes a real payment when M-Pesa is live.
+// To hide it, untick "Cleared for sale" on the product.
 const TEST = { slug: 'test', sku: 'TEST-KES-1', label: 'Payment test item' }
 export const TEST_SKU = TEST.sku
 
-export const itemsOnOffer = (testCode: unknown) => {
-  if (!paymentsReady()) return [TEST]
-  return isShopTestCode(testCode) ? [...teas, TEST] : teas
-}
+export const itemsOnOffer = () => (paymentsReady() ? [...teas, TEST] : [TEST])
 
 export const MAX_QTY = 10

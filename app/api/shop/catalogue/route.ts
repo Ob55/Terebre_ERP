@@ -7,7 +7,7 @@ export const OPTIONS = preflight
 
 export async function GET(req: Request) {
   const closed = { open: false, items: [] }
-  const offer = mpesaConfigured() ? itemsOnOffer(new URL(req.url).searchParams.get('test')) : []
+  const offer = mpesaConfigured() ? itemsOnOffer() : []
   if (!offer.length) return reply(req, closed)
   const db = createAdminClient()
   const { data: st } = await db.from('settings').select('shop_open').eq('id', 1).single()

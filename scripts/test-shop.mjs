@@ -1,7 +1,7 @@
 // Online shop end-to-end against the LOCAL stack, with a fake Safaricom on port 3999.
 // Needs `npm run dev:test` running (it points MPESA_BASE_URL at the fake).
 import http from 'node:http'
-import { createHmac, randomUUID } from 'node:crypto'
+import { randomUUID } from 'node:crypto'
 import { createClient } from '@supabase/supabase-js'
 
 const BASE = process.env.BASE_URL ?? 'http://localhost:3010'
@@ -75,13 +75,9 @@ try {
   check('CORS allows the website only', c1.headers.get('access-control-allow-origin') === 'http://localhost:5173'
     && !(await call('catalogue', null, { origin: 'https://evil.example' })).headers.get('access-control-allow-origin'))
 
-  // 2b. The KES 1 test item: only with the private link
-  const testCode = createHmac('sha256', process.env.LINK_SECRET).update('shop-test').digest('base64url').slice(0, 22)
-  const withCode = await call(`catalogue?test=${testCode}`)
-  check('test item is listed only with the private code', !tea('test') && withCode.body.items.some((i) => i.slug === 'test' && i.price === 1)
-    && !(await call('catalogue?test=AAAAAAAAAAAAAAAAAAAAAA')).body.items.some((i) => i.slug === 'test'), withCode.body)
-  const t0 = await call('orders', order({ items: [{ slug: 'test', qty: 1 }] })), t1 = await call('orders', order({ items: [{ slug: 'test', qty: 1 }], test: testCode }))
-  check('test item is sold only with the private code', t0.status === 400 && t1.body.state === 'waiting' && t1.body.total === 1, [t0.body, t1.body])
+  // 2b. The KES 1 test item is on sale to everyone
+  const t1 = await call('orders', order({ items: [{ slug: 'test', qty: 1 }] }))
+  check('test item is listed and sold at KES 1', tea('test')?.price === 1 && t1.body.state === 'waiting' && t1.body.total === 1, [tea('test'), t1.body])
 
   // 2c. Website enquiries
   const enquiry = (o = {}) => call('enquiries', { name: 'Enquiry Test', email: 'asker@terebra.local', message: `Hello ${randomUUID()}`, ...o })
