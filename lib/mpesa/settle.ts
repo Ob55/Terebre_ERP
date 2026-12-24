@@ -46,7 +46,12 @@ async function sendOnlineReceipt(db: SupabaseClient, paymentId: string, email: s
   }
 }
 
-const callbackHost = () => { try { return new URL(callbackUrl('stk/callback')).host } catch { return 'NO VALID ADDRESS' } }
+// For the logs: which M-Pesa this is and where it sends its confirmations. No secrets.
+const setup = () => {
+  let host = 'NO VALID ADDRESS'
+  try { host = new URL(callbackUrl('stk/callback')).host } catch { /* keep the warning */ }
+  return `${isSandbox() ? 'sandbox' : 'production'}, shortcode ${process.env.MPESA_STK_SHORTCODE}, callbacks to ${host}`
+}
 
 export type Settled = { state: 'waiting' | 'settled' | 'unknown'; resultCode?: number; resultDesc?: string }
 
@@ -58,16 +63,13 @@ export async function settleStk(db: SupabaseClient, checkoutRequestId: string): 
     r = await stkStatus(checkoutRequestId)
   } catch (e) {
     const msg = e instanceof Error ? e.message : String(e)
-    if (/process/i.test(msg)) {
-      console.info(`[mpesa] status check: ${msg} (${isSandbox() ? 'sandbox' : 'production'}, shortcode ${process.env.MPESA_STK_SHORTCODE}, callbacks to ${callbackHost()})`)
-      return { state: 'waiting' }
-    }
+    if (/process/i.test(msg)) return { state: 'waiting' }
     // Without this line a wrong key, shortcode or callback address looks like a customer who has not paid yet.
-    console.error(`[mpesa] status check failed (${isSandbox() ? 'sandbox' : 'production'}, shortcode ${process.env.MPESA_STK_SHORTCODE}, callbacks to ${callbackHost()}): ${msg}`)
+    console.error(`[mpesa] status check failed (${setup()}): ${msg}`)
     return { state: 'unknown', resultDesc: msg }
   }
   const resultCode = Number(r.ResultCode)
-  console.info(`[mpesa] status check answered ${r.ResultCode}: ${r.ResultDesc}`)
+  console.info(`[mpesa] status check answered ${r.ResultCode}: ${r.ResultDesc} (${setup()})`)
   if (resultCode === 4999) return { state: 'waiting' }   // Daraja's other way of saying "still processing"
   const inserted = await recordStkOutcome(db, checkoutRequestId, { resultCode, resultDesc: r.ResultDesc, raw: { query: r } })
   if (inserted) await finishStkPayment(db, inserted)
