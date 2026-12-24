@@ -1,6 +1,6 @@
 import { createAdminClient } from '@/lib/supabase/admin'
 import { sendSms, smsConfigured } from './sms'
-import { sendEmail, emailConfigured } from './email'
+import { sendEmail, emailConfigured, type Attachment } from './email'
 import { isTestAddress } from './test-address'
 export { isTestAddress }
 
@@ -10,6 +10,7 @@ export type Message = {
   subject?: string
   body: string
   html?: string
+  attachments?: Attachment[]
   template: string
   related?: { table: string; id: string }
 }
@@ -39,7 +40,7 @@ export async function notify(msg: Message): Promise<SendResult> {
   // Never really send from the test setup (NOTIFY_SEND=off), or to test addresses such as admin@terebra.local.
   const blocked = process.env.NOTIFY_SEND === 'off' || (msg.channel === 'email' && isTestAddress(msg.to))
   if (!configured || blocked) {
-    console.info(`[notify:${msg.channel}] (not sent: ${blocked ? 'test address or sending off' : 'provider not configured'}) to=${msg.to} ${msg.subject ?? ''}\n${msg.body}`)
+    console.info(`[notify:${msg.channel}] (not sent: ${blocked ? 'test address or sending off' : 'provider not configured'}) to=${msg.to} ${msg.subject ?? ''}${msg.attachments?.map((a) => ` [${a.filename}, ${a.content.length} bytes]`).join('') ?? ''}\n${msg.body}`)
     await db.from('notification_outbox').update({ status: 'logged' }).eq('id', row.id)
     return { channel: msg.channel, to: msg.to, status: 'logged' }
   }
@@ -47,7 +48,7 @@ export async function notify(msg: Message): Promise<SendResult> {
   try {
     const ref = msg.channel === 'sms'
       ? await sendSms(msg.to, msg.body)
-      : await sendEmail(msg.to, msg.subject ?? 'Terebra Agri Services', msg.body, msg.html)
+      : await sendEmail(msg.to, msg.subject ?? 'Terebra Agri Services', msg.body, msg.html, msg.attachments)
     await db.from('notification_outbox')
       .update({ status: 'sent', provider_ref: ref, sent_at: new Date().toISOString() })
       .eq('id', row.id)

@@ -28,13 +28,15 @@ export default async function PaymentPage(props: PageProps<'/payments/[id]'>) {
   const { id } = await props.params
   const sp = await props.searchParams
   const supabase = await createClient()
-  const { data: p } = await supabase.from('payments').select('*, customers(id, full_name, customer_no)').eq('id', id).maybeSingle()
+  const { data: p } = await supabase.from('payments').select('*, customers(id, full_name, customer_no), invoices(sales_orders(id, so_no, source))').eq('id', id).maybeSingle()
   if (!p) notFound()
   const [{ data: allocs }, { data: credits }] = await Promise.all([
     supabase.from('payment_allocations').select('amount, invoices(id, invoice_no)').eq('payment_id', id),
     supabase.from('customer_credits').select('amount').eq('payment_id', id).gt('amount', 0),
   ])
   const customer = p.customers as unknown as { id: string; full_name: string; customer_no: string } | null
+  const order = (p.invoices as unknown as { sales_orders: { id: string; so_no: string; source: string } | null } | null)?.sales_orders
+  const online = p.source === 'mpesa' && order?.source === 'web'
 
   let suggestions: { value: string; label: string; why: string }[] = []
   let invoiceOptions: { value: string; label: string }[] = []
@@ -78,11 +80,12 @@ export default async function PaymentPage(props: PageProps<'/payments/[id]'>) {
       <Card>
         <CardContent className="grid gap-4 pt-6 text-sm sm:grid-cols-3">
           {[
-            ['Via', p.source === 'mpesa' ? 'M-Pesa (automatic)' : `${p.method} (recorded by staff)`],
+            ['Via', online ? 'Website payment (M-Pesa)' : p.source === 'mpesa' ? 'M-Pesa (automatic)' : `${p.method} (recorded by staff)`],
             ['Payer', [p.payer_name, p.msisdn && displayPhone(p.msisdn)].filter(Boolean).join(' · ') || '—'],
             ['Account number typed', p.bill_ref ?? '—'],
           ].map(([k, v]) => <div key={k}><p className="text-muted-foreground">{k}</p><p className="font-medium">{v}</p></div>)}
           {customer && <div><p className="text-muted-foreground">Customer</p><Link href={`/customers/${customer.id}`} className="font-medium hover:underline">{customer.full_name} ({customer.customer_no})</Link></div>}
+          {online && <div><p className="text-muted-foreground">Online order</p><Link href={`/sales-orders/${order.id}`} className="font-medium hover:underline">{order.so_no}</Link></div>}
           {(allocs ?? []).map((a, k) => {
             const inv = a.invoices as unknown as { id: string; invoice_no: string }
             return <div key={k}><p className="text-muted-foreground">Applied to</p><Link href={`/invoices/${inv.id}`} className="font-medium hover:underline">{inv.invoice_no}</Link> {money(a.amount)}</div>

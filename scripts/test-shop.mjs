@@ -105,6 +105,11 @@ try {
   const alert = await until(async () => must(await db.from('notifications').select('id').eq('link', `/sales-orders/${s1.id}`).limit(1)).length)
   check('invoice paid, one payment stored, staff alerted', (await so(o1.key)).invoices[0].status === 'paid'
     && must(await db.from('payments').select('id').eq('mpesa_trans_id', rc)).length === 1 && Boolean(alert))
+  const pay1 = must(await db.from('payments').select('id').eq('mpesa_trans_id', rc).single()).id
+  const mail1 = await until(async () => { const m = must(await db.from('notification_outbox').select('to_address, subject').eq('related_id', pay1).eq('channel', 'email')); return m.length && m })
+  const rcpt = must(await db.from('receipts').select('receipt_no, total_received, transaction_ref, receipt_lines(this_payment, balance)').eq('payment_id', pay1))
+  check('one official receipt is issued for the payment', rcpt.length === 1 && Number(rcpt[0].total_received) === 8000 && rcpt[0].transaction_ref === rc && Number(rcpt[0].receipt_lines[0]?.balance) === 0, rcpt)
+  check('one receipt email goes to the address typed at checkout', mail1?.length === 1 && mail1[0].to_address === 'shopper@terebra.local', mail1)
   await call(`orders/${o1.key}/pay`, {})
   check('a paid order is never prompted again', pushes.filter((p) => p.PhoneNumber === mine[0].PhoneNumber).length === 1)
 
@@ -144,6 +149,16 @@ try {
   const credit = must(await db.from('customer_credits').select('amount').eq('customer_id', rich.id)).reduce((t, x) => t + Number(x.amount), 0)
   check('a stranger cannot spend a customer’s credit', s7.customer_id !== rich.id && credit === 9000 && s7.invoices[0].status === 'unpaid', { s7, credit })
 
+  const o9 = order({ phone: p6, email: 'else@terebra.local' }); await call('orders', o9)
+  const rc6 = code()
+  await callback(pushes.at(-1).id, 0, rc6, 4000)
+  const mail6 = await until(async () => {
+    const p = must(await db.from('payments').select('id').eq('mpesa_trans_id', rc6))
+    const m = p.length ? must(await db.from('notification_outbox').select('to_address').eq('related_id', p[0].id).eq('channel', 'email')) : []
+    return m.length && m
+  })
+  check('the receipt goes to the typed email, not the one on file', mail6?.length === 1 && mail6[0].to_address === 'else@terebra.local', mail6)
+
   // 6b. A portal account registered with somebody else's (unverified) number must not collect their orders
   const p8 = phone()
   const portal = must(await db.from('customers').insert({ full_name: 'Portal User', phone: p8 }).select('id').single())
@@ -161,7 +176,7 @@ try {
   check('stock never goes below zero', await available(prod.imara.id) === 0)
 
   // 8. Expiry through the daily job
-  await callback(pushes.findLast((p) => p.PhoneNumber === '254' + p6.slice(1)).id, 1032)
+  await callback(pushes.find((p) => p.PhoneNumber === '254' + p6.slice(1)).id, 1032)
   const past = new Date(Date.now() - 60_000).toISOString()
   await db.from('sales_orders').update({ expires_at: past }).in('web_key', [o1.key, o6.key, o7.key])
   const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Nairobi' }).format(new Date())

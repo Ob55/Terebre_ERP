@@ -2,43 +2,56 @@ import Link from 'next/link'
 import { requireRole } from '@/lib/auth'
 import { ProcessPaymentButton } from '@/components/process-payment'
 import { createClient } from '@/lib/supabase/server'
+import { AutoRefresh } from '@/components/auto-refresh'
 import { PageHeader } from '@/components/page-header'
 import { DataTable, type Row } from '@/components/data-table'
 import { cn } from '@/lib/utils'
 
+type Payment = {
+  id: string; received_at: string; source: string; method: string; mpesa_trans_id: string | null; reference: string | null
+  payer_name: string | null; amount: number; bill_ref: string | null; match_status: string
+  customers: { full_name: string; customer_no: string } | null
+  invoices: { invoice_no: string; sales_orders: { so_no: string; source: string } | null } | null
+}
+
 export default async function PaymentsPage(props: PageProps<'/payments'>) {
   const me = await requireRole('admin', 'lead', 'viewer')
   const sp = await props.searchParams
-  const tab = sp.tab === 'unmatched' ? 'unmatched' : 'all'
+  const tab = sp.tab === 'unmatched' || sp.tab === 'website' ? sp.tab : 'all'
   const supabase = await createClient()
+  // A website payment is an M-Pesa payment on the invoice of an online order.
+  const web = tab === 'website' ? '!inner' : ''
   let q = supabase.from('payments')
-    .select('id, received_at, source, method, mpesa_trans_id, reference, payer_name, amount, bill_ref, match_status, customers(full_name, customer_no), invoices(invoice_no)')
+    .select(`id, received_at, source, method, mpesa_trans_id, reference, payer_name, amount, bill_ref, match_status, customers(full_name, customer_no), invoices${web}(invoice_no, sales_orders${web}(so_no, source))`)
     .order('received_at', { ascending: false }).limit(500)
   if (tab === 'unmatched') q = q.eq('match_status', 'unmatched')
-  const [{ data }, { count: unmatched }] = await Promise.all([
+  if (tab === 'website') q = q.eq('source', 'mpesa').eq('invoices.sales_orders.source', 'web')
+  const [{ data, error }, { count: unmatched }] = await Promise.all([
     q,
     supabase.from('payments').select('id', { count: 'exact', head: true }).eq('match_status', 'unmatched'),
   ])
-  const rows: Row[] = (data ?? []).map((p) => {
-    const c = p.customers as unknown as { full_name: string; customer_no: string } | null
-    const inv = p.invoices as unknown as { invoice_no: string } | null
+  if (error) throw new Error(error.message)
+  const rows: Row[] = ((data ?? []) as unknown as Payment[]).map((p) => {
+    const c = p.customers, inv = p.invoices
     return {
       id: p.id, _href: `/payments/${p.id}`, code: p.mpesa_trans_id ?? p.reference ?? '—', received: p.received_at,
-      via: p.source === 'mpesa' ? 'M-Pesa (auto)' : p.method === 'mpesa' ? 'M-Pesa (manual)' : p.method,
+      via: p.source === 'mpesa' && inv?.sales_orders?.source === 'web' ? 'Website payment' : p.source === 'mpesa' ? 'M-Pesa (auto)' : p.method === 'mpesa' ? 'M-Pesa (manual)' : p.method,
       payer: p.payer_name, bill_ref: p.bill_ref, customer: c ? `${c.full_name} (${c.customer_no})` : '',
-      invoice: inv?.invoice_no ?? '', amount: p.amount, status: p.match_status,
+      invoice: inv?.invoice_no ?? '', order: inv?.sales_orders?.so_no ?? '', amount: p.amount, status: p.match_status,
     }
   })
   return (
     <div>
+      <AutoRefresh />
       <PageHeader title="Payments" description="M-Pesa paybill payments post and match themselves. Staff handle the exceptions.">
         {me.role !== 'viewer' && <ProcessPaymentButton isAdmin={me.role === 'admin'} />}
       </PageHeader>
       <nav className="mb-4 flex gap-1">
-        <Link href="/payments" className={cn('rounded-xl px-3 py-1.5 text-sm transition-shadow', tab === 'all' ? 'bg-background font-medium text-foreground neu-pressed' : 'text-muted-foreground hover:text-foreground hover:neu-raised-sm')}>All</Link>
-        <Link href="/payments?tab=unmatched" className={cn('rounded-xl px-3 py-1.5 text-sm transition-shadow', tab === 'unmatched' ? 'bg-background font-medium text-foreground neu-pressed' : 'text-muted-foreground hover:text-foreground hover:neu-raised-sm')}>
-          Unmatched {unmatched ? <span className="ml-1 rounded-full bg-destructive px-1.5 text-xs text-white">{unmatched}</span> : null}
-        </Link>
+        {([['all', 'All', '/payments'], ['website', 'Website payments', '/payments?tab=website'], ['unmatched', 'Unmatched', '/payments?tab=unmatched']] as const).map(([key, label, href]) => (
+          <Link key={key} href={href} className={cn('rounded-xl px-3 py-1.5 text-sm transition-shadow', tab === key ? 'bg-background font-medium text-foreground neu-pressed' : 'text-muted-foreground hover:text-foreground hover:neu-raised-sm')}>
+            {label} {key === 'unmatched' && unmatched ? <span className="ml-1 rounded-full bg-destructive px-1.5 text-xs text-white">{unmatched}</span> : null}
+          </Link>
+        ))}
       </nav>
       {tab === 'unmatched' && (
         <p className="mb-3 text-sm text-muted-foreground">
@@ -46,11 +59,12 @@ export default async function PaymentsPage(props: PageProps<'/payments'>) {
         </p>
       )}
       <DataTable filename={`payments-${tab}`} searchPlaceholder="Search code, payer, reference or customer" rows={rows}
-        empty={tab === 'unmatched' ? 'Nothing to match. All payments are reconciled.' : 'No payments yet.'}
+        empty={tab === 'unmatched' ? 'Nothing to match. All payments are reconciled.' : tab === 'website' ? 'No website payments yet.' : 'No payments yet.'}
         columns={[
           { key: 'code', header: 'Code / ref' }, { key: 'received', header: 'Received', kind: 'date' }, { key: 'via', header: 'Via' },
           { key: 'payer', header: 'Payer' }, { key: 'bill_ref', header: 'Account typed' }, { key: 'customer', header: 'Customer' },
-          { key: 'invoice', header: 'Invoice' }, { key: 'amount', header: 'Amount', kind: 'money' }, { key: 'status', header: 'Status', kind: 'status' },
+          { key: 'invoice', header: 'Invoice' },
+          ...(tab === 'website' ? [{ key: 'order', header: 'Order' }] : []), { key: 'amount', header: 'Amount', kind: 'money' }, { key: 'status', header: 'Status', kind: 'status' },
         ]} />
     </div>
   )

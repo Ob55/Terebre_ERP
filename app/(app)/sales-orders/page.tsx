@@ -2,6 +2,7 @@ import Link from 'next/link'
 import { Plus } from 'lucide-react'
 import { requireRole } from '@/lib/auth'
 import { createClient } from '@/lib/supabase/server'
+import { AutoRefresh } from '@/components/auto-refresh'
 import { PageHeader } from '@/components/page-header'
 import { DataTable, type Row } from '@/components/data-table'
 import { buttonVariants } from '@/components/ui/button'
@@ -19,11 +20,12 @@ export default async function SalesOrdersPage() {
     const inv = (o.invoices as unknown as Inv[])[0]
     return {
       id: o.id, _href: `/sales-orders/${o.id}`, so_no: o.so_no, date: o.txn_date, customer: `${c.full_name} (${c.customer_no})`,
-      invoice: inv?.invoice_no ?? '', total: inv?.total ?? null, payment: inv?.status ?? '', status: o.status, source: o.source === 'web' ? 'online' : '',
+      invoice: inv?.invoice_no ?? '', total: inv?.total ?? null, payment: inv?.status ?? '', status: o.status, source: o.source === 'web' ? 'website' : '',
     }
   })
   return (
     <div>
+      <AutoRefresh />
       <PageHeader title="Sales orders" description="Every order issues its invoice the moment it is saved.">
         {me.role !== 'viewer' && <Link href="/sales-orders/new" className={buttonVariants()}><Plus /> New order</Link>}
       </PageHeader>

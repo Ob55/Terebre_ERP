@@ -1,5 +1,6 @@
 import { requireRole } from '@/lib/auth'
 import { createClient } from '@/lib/supabase/server'
+import { AutoRefresh } from '@/components/auto-refresh'
 import { PageHeader } from '@/components/page-header'
 import { DataTable, type Row } from '@/components/data-table'
 
@@ -19,6 +20,7 @@ export default async function ReceiptsPage() {
   })
   return (
     <div>
+      <AutoRefresh />
       <PageHeader title="Receipts" description="Formal acknowledgement of payments received." />
       <DataTable filename="receipts" searchPlaceholder="Search receipt, customer or ref" rows={rows} columns={[
         { key: 'receipt_no', header: 'Receipt' }, { key: 'date', header: 'Date', kind: 'date' },

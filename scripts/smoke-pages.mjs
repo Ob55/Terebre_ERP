@@ -4,7 +4,7 @@ import { createServerClient } from '@supabase/ssr'
 
 const BASE = process.env.BASE_URL ?? 'http://localhost:3010'
 const PAGES = ['/dashboard', '/users', '/settings', '/settings/mpesa', '/audit', '/notifications', '/supplier']
-const STAFF_PAGES = ['/payments', '/payments?tab=unmatched', '/products', '/custom-mixes', '/customers', '/sales-orders', '/invoices', '/invoices?status=all', '/credit-notes']
+const STAFF_PAGES = ['/payments', '/payments?tab=unmatched', '/payments?tab=website', '/products', '/custom-mixes', '/customers', '/sales-orders', '/invoices', '/invoices?status=all', '/credit-notes']
 const EXPECT = {
   admin:    { '/dashboard': 200, '/users': 200, '/settings': 200, '/settings/mpesa': 200, '/audit': 200, '/notifications': 200, '/supplier': '/dashboard' },
   lead:     { '/dashboard': 200, '/users': '/dashboard', '/settings': '/dashboard', '/settings/mpesa': '/dashboard', '/audit': 200, '/notifications': 200, '/supplier': '/dashboard' },

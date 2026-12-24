@@ -49,23 +49,23 @@
 }
 
 :root {
-  --background: #E6EBE3;
+  --background: #FFFFFF;
   --foreground: #111714;
-  --card: #E6EBE3;
+  --card: #FFFFFF;
   --card-foreground: #111714;
-  --popover: #E9EEE6;
+  --popover: #FFFFFF;
   --popover-foreground: #111714;
   --primary: #94D769;
   --primary-foreground: #0E1F14;
-  --secondary: #E6EBE3;
+  --secondary: #FFFFFF;
   --secondary-foreground: #111714;
-  --muted: #DCE2D8;
+  --muted: #F3F5F3;
   --muted-foreground: #4F5A54;
-  --accent: #D6EBCB;
+  --accent: #E8F6DF;
   --accent-foreground: #0E1F14;
   --destructive: #DC2626;
-  --border: #D2D9CD;
-  --input: #D2D9CD;
+  --border: #E3E7E3;
+  --input: #E3E7E3;
   --ring: #94D769;
   --chart-1: #94D769;
   --chart-2: #4A8C2A;
@@ -84,7 +84,7 @@
 
   /* Neumorphism: one light source from the top left. Raised = lifted off the surface, inset = pressed into it. */
   --neu-light: #FFFFFF;
-  --neu-dark: #B9C3B4;
+  --neu-dark: #D3D9D3;
   --neu-raised: 6px 6px 13px var(--neu-dark), -6px -6px 13px var(--neu-light);
   --neu-raised-sm: 3px 3px 8px var(--neu-dark), -3px -3px 8px var(--neu-light);
   --neu-inset: inset 3px 3px 7px var(--neu-dark), inset -3px -3px 7px var(--neu-light);

@@ -2,6 +2,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import { notify } from '@/lib/notify'
 import { paymentReceipt } from '@/lib/notify/templates'
 import { logoUrl, receiptEmail, type ReceiptDoc } from '@/lib/notify/receipt-email'
+import type { Attachment } from '@/lib/notify/email'
 import { displayPhone } from '@/lib/phone'
 
 const METHOD: Record<string, string> = { mpesa: 'M-Pesa', bank: 'Bank transfer', cheque: 'Cheque', cash: 'Cash', other: 'Other' }
@@ -9,7 +10,8 @@ const METHOD: Record<string, string> = { mpesa: 'M-Pesa', bank: 'Bank transfer',
 // After a payment is matched (or held as credit): receipt by SMS to the customer's phone on file,
 // and by email (a document with the products, totals and our logo) when the customer has one.
 // M-Pesa masks the payer's MSISDN in C2B callbacks, so the account phone is used instead.
-export async function sendReceipt(db: SupabaseClient, paymentId: string) {
+// An online order passes the address typed at checkout and its receipt PDF.
+export async function sendReceipt(db: SupabaseClient, paymentId: string, online: { email?: string | null; attachments?: Attachment[] } = {}) {
   const { data: pay } = await db.from('payments')
     .select('id, amount, method, mpesa_trans_id, reference, match_status, customer_id, received_at').eq('id', paymentId).single()
   if (!pay || pay.match_status === 'unmatched' || !pay.customer_id) return null
@@ -38,7 +40,8 @@ export async function sendReceipt(db: SupabaseClient, paymentId: string) {
   )
   const related = { table: 'payments', id: paymentId }
   let email = null
-  if (c.email) {
+  const to = online.email || c.email
+  if (to) {
     const doc: ReceiptDoc = {
       company: { name: company, address: st?.address ?? null, phone: st?.phone ?? null, email: st?.email ?? null, kra_pin: st?.kra_pin ?? null, paybill: st?.paybill_no ?? null, logo: logoUrl(st?.logo_url) },
       receiptNo: code ?? '', paidAt: pay.received_at, method: METHOD[pay.method] ?? pay.method, amount: Number(pay.amount),
@@ -50,7 +53,7 @@ export async function sendReceipt(db: SupabaseClient, paymentId: string) {
       credit: heldCredit,
     }
     const m = receiptEmail(doc)
-    email = notify({ channel: 'email', to: c.email, subject: m.subject, body, html: m.html, template: 'payment_receipt', related })
+    email = notify({ channel: 'email', to, subject: m.subject, body, html: m.html, attachments: online.attachments, template: 'payment_receipt', related })
   }
   const [sms, mail] = await Promise.all([notify({ channel: 'sms', to: c.phone, body, template: 'payment_receipt', related }), email])
   return { sms, email: mail }

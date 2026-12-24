@@ -2,6 +2,7 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { isKenyanMobile, normalizePhone } from '@/lib/phone'
 import { MAX_QTY, TEAS } from '@/lib/shop/catalogue'
 import { isUuid, paymentsReady, preflight, reply } from '@/lib/shop/http'
+import { orderNotes } from '@/lib/shop/notes'
 import { promptOrder, promptsExhausted } from '@/lib/shop/orders'
 
 export const maxDuration = 30
@@ -41,10 +42,7 @@ export async function POST(req: Request) {
 
   const { error } = await db.rpc('create_web_order', { p: {
     web_key: b.key, name, phone, email,
-    notes: [
-      b.fulfilment === 'delivery' ? `Online order. DELIVER to: ${address}. Delivery fee to be agreed.` : 'Online order. PICK-UP at Sharp Center, Muthaiga.',
-      `Name given: ${name}.`, email && `Email given: ${email}.`,
-    ].filter(Boolean).join(' '),
+    notes: orderNotes({ address: b.fulfilment === 'delivery' ? address : null, name, email }),
     items: items.map((i) => ({ sku: i.tea!.sku, label: i.tea!.label, qty: i.qty })),
   } })
   if (error) {

@@ -8,7 +8,7 @@ export default function manifest(): MetadataRoute.Manifest {
     description: 'Purchasing, stock, invoicing and M-Pesa collections for Terebra Agri Services.',
     start_url: '/dashboard',
     display: 'standalone',
-    background_color: '#F4F6F1',
+    background_color: '#FFFFFF',
     theme_color: '#0B0B0B',
     icons: [
       { src: '/brand/icon-192.png', sizes: '192x192', type: 'image/png' },
