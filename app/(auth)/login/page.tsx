@@ -2,6 +2,7 @@
 
 import { Suspense, useState } from 'react'
 import Image from 'next/image'
+import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { ArrowLeft, Eye, EyeOff, Loader2, Lock, Mail } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
@@ -154,9 +155,9 @@ function LoginForm() {
       ) : (
         <p className="mt-8 border-t pt-6 text-sm text-muted-foreground">
           A customer?{' '}
-          <a href="/register" className="font-medium text-[#3F7A22] underline-offset-4 hover:underline">
+          <Link href="/register" className="font-medium text-[#3F7A22] underline-offset-4 hover:underline">
             Create your account
-          </a>{' '}
+          </Link>{' '}
           to view invoices and documents.
         </p>
       )}

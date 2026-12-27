@@ -26,6 +26,8 @@ export function SendButton({ invoiceId, sent }: { invoiceId: string; sent: boole
 
 export function MarkAsPaidButton({ invoiceId, balance }: { invoiceId: string; balance: number }) {
   const [state, action, pending] = useFormAction<MarkPaidResult>(markAsPaid)
+  const [open, setOpen] = useState(false)
+  const [method, setMethod] = useState('')
   if (state?.receiptId) return (
     <div className="flex flex-wrap items-center gap-3 rounded-lg border border-green-200 bg-green-50 p-3">
       <CheckCircle2 className="size-5 text-green-700" />
@@ -33,13 +35,46 @@ export function MarkAsPaidButton({ invoiceId, balance }: { invoiceId: string; ba
       <Link href={`/receipts/${state.receiptId}`} className="text-sm font-medium text-green-700 underline">View receipt</Link>
     </div>
   )
+  if (balance <= 0) return null
+  if (!open) return (
+    <Button type="button" onClick={() => setOpen(true)} className="bg-green-600 text-white hover:bg-green-700">
+      <CheckCircle2 /> Mark as paid · {money(balance)}
+    </Button>
+  )
   return (
-    <form onSubmit={action} className="flex flex-wrap items-center gap-3">
+    <form onSubmit={action} className="w-full space-y-3 rounded-lg border border-green-200 p-4">
       <input type="hidden" name="invoice_id" value={invoiceId} />
-      <Button type="submit" disabled={pending} className="bg-green-600 text-white hover:bg-green-700">
-        <CheckCircle2 /> {pending ? 'Recording payment...' : `Mark as paid · ${money(balance)}`}
-      </Button>
-      {state?.error && <FormMessage state={state} />}
+      <input type="hidden" name="balance" value={balance} />
+      <p className="text-sm">Records the full balance of {money(balance)} as received and creates a receipt. For part of the balance, use Payments.</p>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <div className="space-y-1.5">
+          <Label htmlFor="paid_method">Paid by</Label>
+          <select id="paid_method" name="method" required value={method} onChange={(e) => setMethod(e.target.value)} className={selectClass}>
+            <option value="" disabled>Choose…</option>
+            <option value="mpesa">M-Pesa</option>
+            <option value="bank">Bank transfer</option>
+            <option value="cheque">Cheque</option>
+            <option value="cash">Cash</option>
+            <option value="other">Other</option>
+          </select>
+        </div>
+        {method && (
+          <div className="space-y-1.5" key={method}>
+            <Label htmlFor="paid_reference">{method === 'mpesa' ? 'M-Pesa transaction code' : method === 'cash' ? 'Reference (optional)' : 'Reference (slip, cheque or receipt no.)'}</Label>
+            <Input id="paid_reference" name="reference" required={method !== 'cash'} className={method === 'mpesa' ? 'uppercase' : undefined}
+                   placeholder={method === 'mpesa' ? 'e.g. TLXXXXXXXX' : undefined} />
+          </div>
+        )}
+      </div>
+      <label className="flex items-start gap-2 text-sm">
+        <input type="checkbox" name="confirm" value="yes" required className="mt-0.5 size-4" />
+        I have checked that {money(balance)} was received.
+      </label>
+      <div className="flex flex-wrap items-center gap-3">
+        <Button type="submit" disabled={pending} className="bg-green-600 text-white hover:bg-green-700">{pending ? 'Recording payment…' : 'Confirm payment'}</Button>
+        <Button type="button" variant="outline" disabled={pending} onClick={() => setOpen(false)}>Cancel</Button>
+        <FormMessage state={state} />
+      </div>
     </form>
   )
 }
@@ -60,7 +95,7 @@ export function AdminActions({ invoiceId, status, balance, paid, creditable, ove
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap gap-2">
-        {balance > 0 && <MarkAsPaidButton invoiceId={invoiceId} balance={balance} />}
+        <MarkAsPaidButton invoiceId={invoiceId} balance={balance} />
         <Button variant="outline" onClick={() => toggle('void')} disabled={paid > 0} title={paid > 0 ? 'Has payments applied: use a credit note' : undefined}><Ban /> Void</Button>
         <Button variant="outline" onClick={() => toggle('credit')} disabled={creditable <= 0}><ReceiptText /> Credit note</Button>
         <Button variant="outline" onClick={() => toggle('override')}><ShieldAlert /> Override status</Button>
