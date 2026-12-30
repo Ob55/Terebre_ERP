@@ -46,8 +46,8 @@ export function PrescribeForm({ customerId, products }: { customerId: string; pr
                         className="grid size-10 place-items-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground"><Trash2 className="size-4" /></button>
               )}
             </div>
-            <div className="grid gap-3 sm:grid-cols-[2fr_1fr_6rem]">
-              <div className="min-w-0 space-y-1.5">
+            <div className="grid grid-cols-2 gap-3">
+              <div className="col-span-2 min-w-0 space-y-1.5">
                 <Label htmlFor={`product-${l.key}`}>Product</Label>
                 <select id={`product-${l.key}`} required value={l.product_id} onChange={(e) => set(l.key, { product_id: e.target.value })} className={select}>
                   <option value="" disabled>Choose a product…</option>

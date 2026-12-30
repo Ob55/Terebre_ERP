@@ -1,6 +1,7 @@
 import { redirect } from 'next/navigation'
 import { getProfile } from '@/lib/auth'
 import { createClient } from '@/lib/supabase/server'
+import { accountName } from '@/lib/shop/patient'
 import { AccountProfileForm } from './account-form'
 
 export const metadata = { title: 'My Account' }
@@ -10,10 +11,10 @@ export default async function AccountPage() {
   if (!profile || profile.role !== 'customer') redirect('/login')
 
   const db = await createClient()
-  const { data: customer } = await db.from('customers')
-    .select('id, customer_no, full_name, email, phone, location, type')
-    .eq('id', profile.customer_id!)
-    .single()
+  const [{ data: customer }, { data: st }] = await Promise.all([
+    db.from('customers').select('id, customer_no, full_name, email, phone, location, type').eq('id', profile.customer_id!).single(),
+    db.from('settings').select('paybill_no').eq('id', 1).single(),
+  ])
 
   return (
     <div className="space-y-6">
@@ -27,7 +28,7 @@ export default async function AccountPage() {
           <div>
             <p className="text-lg font-semibold">{customer?.full_name}</p>
             <p className="text-sm text-muted-foreground">
-              Customer {customer?.customer_no}
+              Patient {customer?.customer_no}
             </p>
           </div>
         </div>
@@ -40,7 +41,7 @@ export default async function AccountPage() {
         <div className="mt-3 space-y-1 text-sm">
           <p>Phone: <strong>+254 726 535597</strong></p>
           <p>Email: <strong>accounts@terebra.africa</strong></p>
-          <p>M-Pesa: Paybill <strong>522522</strong>, Account <strong>1359216707</strong></p>
+          {st?.paybill_no && <p>M-Pesa: Paybill <strong>{st.paybill_no}</strong>, Account number <strong>{accountName(customer?.full_name ?? '')}</strong> (your name)</p>}
         </div>
       </div>
     </div>

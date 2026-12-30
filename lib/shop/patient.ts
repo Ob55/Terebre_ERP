@@ -13,7 +13,8 @@ export async function shopProducts(db: SupabaseClient): Promise<ShopProduct[]> {
   ])
   if (error || sErr) throw new Error('Could not load the products.')
   const left = new Map(stock.map((s) => [s.product_id, Number(s.available)]))
-  return data.map((p) => ({ id: p.id, name: p.name, line: p.line, pack: p.pack_size || p.unit, price: Number(p.sell_price), available: Math.max(0, Math.floor(left.get(p.id) ?? 0)) }))
+  const first = (line: string) => (line === 'Herbal teas' ? 0 : 1)      // what we are known for; the rest stay A to Z
+  return data.sort((a, b) => first(a.line) - first(b.line)).map((p) => ({ id: p.id, name: p.name, line: p.line, pack: p.pack_size || p.unit, price: Number(p.sell_price), available: Math.max(0, Math.floor(left.get(p.id) ?? 0)) }))
 }
 
 /** What the patient types as the Paybill account number: their name. M-Pesa takes at most 20 characters. */

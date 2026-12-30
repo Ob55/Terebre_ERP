@@ -24,11 +24,11 @@ export default async function PortalDeliveries() {
         <p className="mt-6 text-muted-foreground">No delivery notes yet.</p>
       ) : (
         <div className="mt-4 overflow-x-auto">
-          <table className="w-full text-sm [&_td]:pr-4 [&_td]:whitespace-nowrap [&_th]:pr-4 [&_th]:whitespace-nowrap">
+          <table className="w-full text-sm [&_td]:pr-3 [&_td]:whitespace-nowrap [&_th]:pr-3 [&_th]:whitespace-nowrap">
             <thead>
               <tr className="border-b text-left text-muted-foreground">
                 <th className="pb-2 font-medium">DN #</th>
-                <th className="pb-2 font-medium">Date</th>
+                <th className="hidden pb-2 font-medium sm:table-cell">Date</th>
                 <th className="pb-2 font-medium">Status</th>
                 <th className="pb-2 font-medium">PDF</th>
               </tr>
@@ -36,8 +36,8 @@ export default async function PortalDeliveries() {
             <tbody className="divide-y">
               {dns.map((dn) => (
                 <tr key={dn.id}>
-                  <td className="py-2.5 font-medium">{dn.dn_no}</td>
-                  <td className="py-2.5">{formatDate(dn.delivery_date)}</td>
+                  <td className="py-2.5 font-medium">{dn.dn_no}<span className="block text-xs font-normal text-muted-foreground sm:hidden">{formatDate(dn.delivery_date)}</span></td>
+                  <td className="hidden py-2.5 sm:table-cell">{formatDate(dn.delivery_date)}</td>
                   <td className="py-2.5">
                     <span className={`inline-block rounded-full px-2 py-0.5 text-xs font-medium ${
                       dn.status === 'delivered' ? 'bg-green-50 text-green-700'

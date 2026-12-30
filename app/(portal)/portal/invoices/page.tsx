@@ -24,12 +24,12 @@ export default async function PortalInvoices() {
         <p className="mt-6 text-muted-foreground">No invoices yet.</p>
       ) : (
         <div className="mt-4 overflow-x-auto">
-          <table className="w-full text-sm [&_td]:pr-4 [&_td]:whitespace-nowrap [&_th]:pr-4 [&_th]:whitespace-nowrap">
+          <table className="w-full text-sm [&_td]:pr-3 [&_td]:whitespace-nowrap [&_th]:pr-3 [&_th]:whitespace-nowrap">
             <thead>
               <tr className="border-b text-left text-muted-foreground">
                 <th className="pb-2 font-medium">Invoice #</th>
-                <th className="pb-2 font-medium">Date</th>
-                <th className="pb-2 font-medium">Due</th>
+                <th className="hidden pb-2 font-medium sm:table-cell">Date</th>
+                <th className="hidden pb-2 font-medium sm:table-cell">Due</th>
                 <th className="pb-2 text-right font-medium">Amount</th>
                 <th className="pb-2 font-medium">Status</th>
                 <th className="pb-2 font-medium">PDF</th>
@@ -38,9 +38,9 @@ export default async function PortalInvoices() {
             <tbody className="divide-y">
               {invoices.map((inv) => (
                 <tr key={inv.id}>
-                  <td className="py-2.5 font-medium">{inv.invoice_no}</td>
-                  <td className="py-2.5">{formatDate(inv.invoice_date)}</td>
-                  <td className="py-2.5">{formatDate(inv.due_date)}</td>
+                  <td className="py-2.5 font-medium">{inv.invoice_no}<span className="block text-xs font-normal text-muted-foreground sm:hidden">{formatDate(inv.invoice_date)}</span></td>
+                  <td className="hidden py-2.5 sm:table-cell">{formatDate(inv.invoice_date)}</td>
+                  <td className="hidden py-2.5 sm:table-cell">{formatDate(inv.due_date)}</td>
                   <td className="py-2.5 text-right">{money(inv.total)}</td>
                   <td className="py-2.5">
                     <span className={`inline-block rounded-full px-2 py-0.5 text-xs font-medium ${

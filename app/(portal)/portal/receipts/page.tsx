@@ -24,11 +24,11 @@ export default async function PortalReceipts() {
         <p className="mt-6 text-muted-foreground">No receipts yet.</p>
       ) : (
         <div className="mt-4 overflow-x-auto">
-          <table className="w-full text-sm [&_td]:pr-4 [&_td]:whitespace-nowrap [&_th]:pr-4 [&_th]:whitespace-nowrap">
+          <table className="w-full text-sm [&_td]:pr-3 [&_td]:whitespace-nowrap [&_th]:pr-3 [&_th]:whitespace-nowrap">
             <thead>
               <tr className="border-b text-left text-muted-foreground">
                 <th className="pb-2 font-medium">Receipt #</th>
-                <th className="pb-2 font-medium">Date</th>
+                <th className="hidden pb-2 font-medium sm:table-cell">Date</th>
                 <th className="pb-2 text-right font-medium">Amount</th>
                 <th className="pb-2 font-medium">PDF</th>
               </tr>
@@ -36,8 +36,8 @@ export default async function PortalReceipts() {
             <tbody className="divide-y">
               {receipts.map((r) => (
                 <tr key={r.id}>
-                  <td className="py-2.5 font-medium">{r.receipt_no}</td>
-                  <td className="py-2.5">{formatDate(r.receipt_date)}</td>
+                  <td className="py-2.5 font-medium">{r.receipt_no}<span className="block text-xs font-normal text-muted-foreground sm:hidden">{formatDate(r.receipt_date)}</span></td>
+                  <td className="hidden py-2.5 sm:table-cell">{formatDate(r.receipt_date)}</td>
                   <td className="py-2.5 text-right">{money(r.total_received)}</td>
                   <td className="py-2.5">
                     <Link href={`/api/receipts/${r.id}/pdf`}
