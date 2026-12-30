@@ -1,7 +1,7 @@
 import Link from 'next/link'
 import {
   AlertTriangle, ArrowDownRight, ArrowRight, ArrowUpRight, Boxes, Calendar, ClipboardCheck,
-  CreditCard, DollarSign, FileWarning, MessageSquareWarning, PackageCheck, Plus, ShieldAlert,
+  CreditCard, DollarSign, FileWarning, MessageSquareWarning, PackageCheck, Phone, Plus, ShieldAlert,
   Smartphone, Star, TrendingUp, type LucideIcon,
 } from 'lucide-react'
 import { requireRole } from '@/lib/auth'
@@ -223,7 +223,7 @@ export default async function DashboardPage() {
     unmatched3d, productMargins, customerSources, todayAppts,
     frNoReply, deliveriesToMake,
     introTotal, introConverted,
-    activeCustomersRes, repeatRes,
+    activeCustomersRes, repeatRes, patientsToCall,
   ] = await Promise.all([
     safeCount(supabase.from('customers').select('id', { count: 'exact', head: true }).eq('active', true)),
     safeCount(supabase.from('customers').select('id', { count: 'exact', head: true }).gte('created_at', iso(monthStart) + 'T00:00:00+03:00')),
@@ -247,6 +247,7 @@ export default async function DashboardPage() {
     safeCount(supabase.from('appointments').select('id', { count: 'exact', head: true }).eq('is_free_intro', true).eq('converted_to_sale', true).gte('scheduled_at', iso(quarterStart) + 'T00:00:00+03:00')),
     safeQuery<Array<{ customer_id: string }>>(supabase.from('invoices').select('customer_id').in('status', ['paid', 'part_paid']).gte('invoice_date', iso(ninetyDaysAgo))),
     safeQuery<Array<{ customer_id: string }>>(supabase.from('invoices').select('customer_id').in('status', ['paid', 'part_paid'])),
+    safeCount(supabase.from('patient_conditions').select('id', { count: 'exact', head: true }).eq('status', 'waiting')),
   ])
   const introConversionRate = introTotal > 0 ? Math.round((introConverted / introTotal) * 100) : 0
   const activeCustomerIds = new Set((activeCustomersRes ?? []).map((r) => r.customer_id))
@@ -766,6 +767,7 @@ export default async function DashboardPage() {
           <ul className="p-3">
             {profile.role === 'lead' || profile.role === 'admin' ? (
               <>
+                <AttentionItem icon={Phone} tone="red" count={patientsToCall} label="Patients waiting for a call" href="/patient-conditions" />
                 <AttentionItem icon={Smartphone} tone="amber" count={Number(d.unmatched_payments ?? 0)} label="Payments to match" href="/payments?tab=unmatched" />
                 <AttentionItem icon={PackageCheck} tone="blue" count={Number(pos.ready ?? 0)} label="Goods to receive from supplier" href="/purchase-orders" />
                 <AttentionItem icon={ClipboardCheck} tone="blue" count={siToApprove.count ?? 0} label="Supplier invoices to approve" href="/supplier-invoices?tab=approve" />

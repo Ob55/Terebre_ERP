@@ -3,6 +3,10 @@ import { ChevronRight, FileText, MessageSquare, Package, Receipt, ScrollText, Sh
 import { getProfile } from '@/lib/auth'
 import { createClient } from '@/lib/supabase/server'
 import { redirect } from 'next/navigation'
+import { age } from '@/lib/format'
+import { displayPhone } from '@/lib/phone'
+import { GENDER_LABEL } from '@/lib/patient'
+import { CallStatus } from './health/call-status'
 
 export const metadata = { title: 'Dashboard' }
 
@@ -13,11 +17,14 @@ export default async function PortalHome() {
   const db = await createClient()
   const cid = profile.customer_id!
 
-  const [inv, qt, rcpt, dn] = await Promise.all([
+  const [inv, qt, rcpt, dn, { data: me }, { data: condition }] = await Promise.all([
     db.from('invoices').select('id', { count: 'exact', head: true }).eq('customer_id', cid),
     db.from('quotations').select('id', { count: 'exact', head: true }).eq('customer_id', cid),
     db.from('receipts').select('id', { count: 'exact', head: true }).eq('customer_id', cid),
     db.from('delivery_notes').select('id', { count: 'exact', head: true }).eq('customer_id', cid),
+    db.from('customers').select('full_name, date_of_birth, gender, phone, location, email').eq('id', cid).single(),
+    db.from('patient_conditions').select('condition, status, called_at').eq('customer_id', cid)
+      .order('created_at', { ascending: false }).limit(1).maybeSingle(),
   ])
 
   const docCards = [
@@ -25,6 +32,13 @@ export default async function PortalHome() {
     { href: '/portal/quotations', label: 'Quotations', count: qt.count ?? 0, icon: ScrollText, color: 'bg-amber-50 text-amber-700' },
     { href: '/portal/receipts', label: 'Receipts', count: rcpt.count ?? 0, icon: Receipt, color: 'bg-green-50 text-green-700' },
     { href: '/portal/deliveries', label: 'Deliveries', count: dn.count ?? 0, icon: Package, color: 'bg-purple-50 text-purple-700' },
+  ]
+
+  const years = age(me?.date_of_birth)
+  const details = [
+    ['Name', me?.full_name], ['Age', years === null ? null : `${years} years`],
+    ['Gender', me?.gender ? GENDER_LABEL[me.gender] : null], ['Phone', displayPhone(me?.phone)],
+    ['Location', me?.location], ['Email', me?.email],
   ]
 
   const quickActions = [
@@ -36,7 +50,37 @@ export default async function PortalHome() {
     <div className="space-y-8">
       <div>
         <h1 className="text-2xl font-semibold">Welcome, {profile.full_name}</h1>
-        <p className="mt-1 text-muted-foreground">Order products, view your documents, and share your feedback.</p>
+        <p className="mt-1 text-muted-foreground">See your details, tell the doctor how you feel, and order products.</p>
+      </div>
+
+      <div className="grid gap-4 lg:grid-cols-2">
+        <section className="rounded-xl border bg-white p-5 shadow-sm">
+          <div className="mb-4 flex items-center justify-between gap-3">
+            <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">Your details</h2>
+            <Link href="/portal/account" className="text-sm font-medium text-[#3F7A22] underline-offset-4 hover:underline">Edit contacts</Link>
+          </div>
+          <dl className="grid grid-cols-2 gap-4 text-sm">
+            {details.map(([label, value]) => (
+              <div key={label} className="min-w-0">
+                <dt className="text-muted-foreground">{label}</dt>
+                <dd className="mt-0.5 break-words font-medium">{value || 'Not given'}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+
+        <section className="flex flex-col rounded-xl border bg-white p-5 shadow-sm">
+          <h2 className="mb-4 text-sm font-semibold uppercase tracking-wide text-muted-foreground">Your condition</h2>
+          {condition ? (
+            <>
+              <p className="line-clamp-4 whitespace-pre-wrap break-words text-sm">{condition.condition}</p>
+              <div className="mt-3"><CallStatus status={condition.status} calledAt={condition.called_at} /></div>
+            </>
+          ) : <p className="text-sm text-muted-foreground">You have not told the doctor about a condition yet.</p>}
+          <Link href="/portal/health" className="mt-auto pt-4 text-sm font-medium text-[#3F7A22] underline-offset-4 hover:underline">
+            {condition ? 'See all or tell us something new' : 'Tell the doctor'}
+          </Link>
+        </section>
       </div>
 
       <section>

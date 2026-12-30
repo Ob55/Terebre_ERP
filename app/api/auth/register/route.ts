@@ -1,41 +1,58 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createAdminClient } from '@/lib/supabase/admin'
+import { createClient } from '@/lib/supabase/server'
+import { friendly } from '@/lib/errors'
+import { checkCondition, checkDetails } from '@/lib/patient'
 
-const FRESH_MS = 60 * 60_000
-
-// Last step of customer sign-up. The caller has no session yet (the email may still need confirming), so the
-// request proves nothing: it may only finish a brand-new, self-made account that has no role, and everything
-// except the id is read from that account. It can never change a staff, supplier or existing customer account.
+// Last step of patient sign-up, after the emailed code is accepted. The person is whoever the session says,
+// never an id in the request. It only finishes a self-made account that has no role yet, so it can never
+// change a staff, supplier or existing patient account. 409 means "nothing to finish here".
 export async function POST(req: NextRequest) {
-  const { userId } = await req.json().catch(() => ({}))
-  const refuse = () => NextResponse.json({ error: 'Could not complete registration. If you already have an account, sign in instead.' }, { status: 400 })
-  if (typeof userId !== 'string') return refuse()
+  const body = await req.json().catch(() => null) as { condition?: unknown; consent?: unknown } | null
+  const fail = (error: string, status = 400) => NextResponse.json({ error }, { status })
 
+  const { data } = await (await createClient()).auth.getUser()
+  const user = data.user
+  if (!user?.email || !user.email_confirmed_at) return fail('Confirm your email first.', 401)
+
+  const notPending = () => fail('This account is already set up. Sign in instead.', 409)
+  if (user.app_metadata?.app_role || user.invited_at) return notPending()
   const db = createAdminClient()
-  const { data } = await db.auth.admin.getUserById(userId)
-  const user = data?.user
-  if (!user?.email || user.app_metadata?.app_role || user.invited_at || Date.now() - Date.parse(user.created_at) > FRESH_MS) return refuse()
   const { data: pending } = await db.from('profiles').select('id')
-    .eq('id', userId).eq('role', 'viewer').is('customer_id', null).maybeSingle()
-  if (!pending) return refuse()
+    .eq('id', user.id).eq('role', 'viewer').eq('active', false).is('customer_id', null).maybeSingle()
+  if (!pending) return notPending()
 
+  const m = user.user_metadata ?? {}
   const text = (v: unknown, max: number) => (typeof v === 'string' ? v.trim().slice(0, max) : '')
-  const fullName = text(user.user_metadata?.full_name, 100), phone = text(user.user_metadata?.phone, 30)
-  if (!fullName || !phone) return NextResponse.json({ error: 'Enter your name and phone number.' }, { status: 400 })
+  const details = {
+    full_name: text(m.full_name, 150), phone: text(m.phone, 30), date_of_birth: text(m.date_of_birth, 10),
+    gender: text(m.gender, 20), location: text(m.location, 150),
+  }
+  const problem = checkDetails(details)
+  if (problem) return fail(problem)
 
   const { data: customer, error } = await db.from('customers')
-    .insert({ full_name: fullName, phone, email: user.email, type: 'individual' }).select('id').single()
-  if (error) return NextResponse.json({ error: error.message }, { status: 400 })
+    .insert({ ...details, email: user.email, type: 'individual' }).select('id').single()
+  if (error) return fail(friendly(error))
 
   // Conditional, so two requests at once cannot both win and a role set meanwhile is never overwritten.
   const { data: won, error: pErr } = await db.from('profiles')
-    .update({ full_name: fullName, phone, role: 'customer', customer_id: customer.id, active: true })
-    .eq('id', userId).eq('role', 'viewer').is('customer_id', null).select('id')
+    .update({ full_name: details.full_name, phone: details.phone, role: 'customer', customer_id: customer.id, active: true })
+    .eq('id', user.id).eq('role', 'viewer').eq('active', false).is('customer_id', null).select('id')
   if (pErr || !won?.length) {
     await db.from('customers').delete().eq('id', customer.id)   // the row made just above
-    return refuse()
+    return pErr ? fail('Could not complete registration. Try again.', 500) : notPending()
   }
-  const { error: mErr } = await db.auth.admin.updateUserById(userId, { app_metadata: { app_role: 'customer', customer_id: customer.id } })
+  const { error: mErr } = await db.auth.admin.updateUserById(user.id, { app_metadata: { app_role: 'customer', customer_id: customer.id } })
   if (mErr) console.error('[register] role not saved in the login token; the profile is used instead:', mErr.message)
-  return NextResponse.json({ ok: true })
+
+  // Missing when the person came back later to confirm: the portal then asks for it.
+  let conditionSaved = false
+  if (typeof body?.condition === 'string' && body.consent === true && !checkCondition(body.condition)) {
+    const { error: cErr } = await db.from('patient_conditions')
+      .insert({ customer_id: customer.id, condition: body.condition.trim(), consent_at: new Date().toISOString() })
+    if (cErr) console.error('[register] condition not saved:', cErr.code)
+    conditionSaved = !cErr
+  }
+  return NextResponse.json({ ok: true, conditionSaved })
 }

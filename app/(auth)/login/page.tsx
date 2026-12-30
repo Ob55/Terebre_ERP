@@ -19,7 +19,6 @@ const NOTICES: Record<string, string> = {
 
 function friendly(message: string) {
   if (/invalid login credentials/i.test(message)) return 'That email and password don’t match. Check them and try again.'
-  if (/email not confirmed/i.test(message)) return 'Open the invite email we sent you and set a password first.'
   if (/rate limit|too many/i.test(message)) return 'Too many attempts. Wait a minute and try again.'
   if (/fetch|network/i.test(message)) return 'Can’t reach the server. Check your internet connection.'
   return message
@@ -52,13 +51,33 @@ function LoginForm() {
     const supabase = createClient()
     if (mode === 'login') {
       const { data, error } = await supabase.auth.signInWithPassword({ email: email.trim(), password })
+      // Signed up but never entered the emailed code: send a fresh one and go to that step.
+      if (error && /email not confirmed/i.test(error.message)) {
+        await supabase.auth.resend({ type: 'signup', email: email.trim() })
+        router.push(`/register?verify=${encodeURIComponent(email.trim())}`)
+        return
+      }
       if (error) {
         setMessage({ kind: 'error', text: friendly(error.message) })
         setLoading(false)
         return
       }
+      let role = data.user?.app_metadata?.app_role
+      if (!role) {
+        // Email confirmed, but registration was cut short: finish it now. 409 = nothing to finish (an older staff account).
+        const res = await fetch('/api/auth/register', { method: 'POST', body: '{}' }).catch(() => null)
+        if (res?.ok) {
+          await supabase.auth.refreshSession()
+          role = 'customer'
+        } else if (res?.status !== 409) {
+          const json = await res?.json().catch(() => null)
+          await supabase.auth.signOut()
+          setMessage({ kind: 'error', text: json?.error ?? 'Could not finish setting up your account. Try again.' })
+          setLoading(false)
+          return
+        }
+      }
       markSignedIn()
-      const role = data.user?.app_metadata?.app_role
       router.replace(role === 'customer' ? '/portal' : '/')
       router.refresh()
     } else {
@@ -81,7 +100,7 @@ function LoginForm() {
       </h1>
       <p className="mt-2 text-[15px] text-muted-foreground">
         {mode === 'login'
-          ? 'Sign in to Terebra ERP with your work email.'
+          ? 'Sign in to Terebra with your email.'
           : 'Enter your email and we’ll send you a link to choose a new password.'}
       </p>
 
@@ -154,11 +173,11 @@ function LoginForm() {
         </button>
       ) : (
         <p className="mt-8 border-t pt-6 text-sm text-muted-foreground">
-          A customer?{' '}
+          New patient?{' '}
           <Link href="/register" className="font-medium text-[#3F7A22] underline-offset-4 hover:underline">
             Create your account
           </Link>{' '}
-          to view invoices and documents.
+          and tell the doctor about your condition.
         </p>
       )}
     </div>

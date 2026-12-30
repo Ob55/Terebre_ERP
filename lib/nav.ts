@@ -65,6 +65,7 @@ export const NAV: NavGroup[] = [
   {
     label: 'Health',
     items: [
+      { name: 'Patient conditions', href: '/patient-conditions', icon: 'HeartPulse', roles: [...WRITERS, 'care'], ready: true },
       { name: 'Health profiles', href: '/health', icon: 'HeartPulse', roles: STAFF, ready: true },
       { name: 'Appointments', href: '/appointments', icon: 'CalendarCheck', roles: STAFF, ready: true },
       { name: 'Formulation requests', href: '/formulation-requests', icon: 'FlaskRound', roles: STAFF, ready: true },

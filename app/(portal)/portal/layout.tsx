@@ -1,7 +1,7 @@
 import Link from 'next/link'
 import Image from 'next/image'
 import { redirect } from 'next/navigation'
-import { FileText, Home, LogOut, MessageSquare, Package, Receipt, ScrollText, ShoppingBag, User } from 'lucide-react'
+import { FileText, HeartPulse, Home, LogOut, MessageSquare, Package, Receipt, ScrollText, ShoppingBag, User } from 'lucide-react'
 import { getProfile } from '@/lib/auth'
 import { createClient } from '@/lib/supabase/server'
 import logo from '@/public/brand/logo.png'
@@ -9,6 +9,7 @@ import ignisLogo from '@/public/brand/ignis-logo.png'
 
 const NAV = [
   { href: '/portal', label: 'Home', icon: Home },
+  { href: '/portal/health', label: 'My health', icon: HeartPulse },
   { href: '/portal/shop', label: 'Shop', icon: ShoppingBag },
   { href: '/portal/invoices', label: 'Invoices', icon: FileText },
   { href: '/portal/quotations', label: 'Quotations', icon: ScrollText },

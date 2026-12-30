@@ -7,7 +7,7 @@ import { StatusBadge } from '@/components/status-badge'
 export async function CareDashboard() {
   const supabase = await createClient()
 
-  const [{ count: totalProfiles }, { data: recentCheckins }, { data: adverseEvents }, { data: upcomingAppointments }, { data: actionPlans }] = await Promise.all([
+  const [{ count: totalProfiles }, { data: recentCheckins }, { data: adverseEvents }, { data: upcomingAppointments }, { data: actionPlans }, { count: waitingCalls }] = await Promise.all([
     supabase.from('health_profiles').select('id', { count: 'exact' }),
     supabase.from('health_checkins').select('id, checkin_date, customer_id, customers(full_name)')
       .order('checkin_date', { ascending: false }).limit(10),
@@ -19,6 +19,7 @@ export async function CareDashboard() {
     supabase.from('action_plans').select('id, title, review_date, status, customer_id, customers(full_name)')
       .eq('status', 'active').lte('review_date', new Date().toISOString().slice(0, 10))
       .order('review_date').limit(10),
+    supabase.from('patient_conditions').select('id', { count: 'exact', head: true }).eq('status', 'waiting'),
   ])
 
   const card = 'rounded-2xl border border-black/[0.06] bg-card p-5 shadow-[0_1px_2px_rgba(17,23,20,0.04)]'
@@ -27,7 +28,11 @@ export async function CareDashboard() {
     <div className="space-y-6">
       <h1 className="text-xl font-bold">Care Team Dashboard</h1>
 
-      <div className="grid gap-3 sm:grid-cols-4">
+      <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-5">
+        <Link href="/patient-conditions"><Card className="h-full transition-shadow hover:shadow-md"><CardContent className="pt-5">
+          <p className="text-xs text-muted-foreground">Patients waiting for a call</p>
+          <p className={`text-2xl font-semibold tabular-nums ${waitingCalls ? 'text-red-600' : ''}`}>{waitingCalls ?? 0}</p>
+        </CardContent></Card></Link>
         <Card><CardContent className="pt-5">
           <p className="text-xs text-muted-foreground">Health profiles</p>
           <p className="text-2xl font-semibold tabular-nums">{totalProfiles ?? 0}</p>

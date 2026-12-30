@@ -1,142 +1,229 @@
 'use client'
 
-import { useState } from 'react'
+import { Suspense, useState } from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
-import { useRouter } from 'next/navigation'
-import { Eye, EyeOff, Loader2, Lock, Mail, Phone, User } from 'lucide-react'
+import { useRouter, useSearchParams } from 'next/navigation'
+import { ArrowLeft, Eye, EyeOff, KeyRound, Loader2, Lock, Mail, MapPin, Phone, User, type LucideIcon } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
+import { markSignedIn } from '@/components/layout/session-guard'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { Textarea } from '@/components/ui/textarea'
+import { todayNairobi } from '@/lib/format'
+import { CONDITION_MAX, GENDER_LABEL, checkCondition, checkDetails } from '@/lib/patient'
 import logo from '@/public/brand/logo.png'
 
+const EXISTS = 'An account with this email already exists. Try signing in instead.'
+
 function friendly(message: string) {
-  if (/already registered|already.*exist/i.test(message)) return 'An account with this email already exists. Try signing in instead.'
+  if (/already registered|already.*exist/i.test(message)) return EXISTS
   if (/password.*short|at least/i.test(message)) return 'Password must be at least 6 characters.'
-  if (/invalid.*email/i.test(message)) return 'Enter a valid email address.'
-  if (/rate limit|too many/i.test(message)) return 'Too many attempts. Wait a minute and try again.'
-  if (/fetch|network/i.test(message)) return 'Can\u2019t reach the server. Check your internet connection.'
+  if (/invalid.*email|email.*invalid/i.test(message)) return 'Enter a valid email address.'
+  if (/token|otp|expired/i.test(message)) return 'That code is wrong or has expired. Check it, or send a new code.'
+  if (/rate limit|too many|security purposes/i.test(message)) return 'Too many attempts. Wait a minute and try again.'
+  if (/fetch|network/i.test(message)) return 'Can’t reach the server. Check your internet connection.'
   return message
 }
 
+const field = 'h-12 rounded-xl bg-background text-[15px]'
+
+function IconInput({ icon: Icon, label, id, ...props }: { icon: LucideIcon; label: string; id: string } & React.ComponentProps<typeof Input>) {
+  return (
+    <div className="space-y-2">
+      <Label htmlFor={id}>{label}</Label>
+      <div className="relative">
+        <Icon className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+        <Input id={id} className={`${field} pl-10`} {...props} />
+      </div>
+    </div>
+  )
+}
+
 export default function RegisterPage() {
+  return (
+    <Suspense>
+      <RegisterForm />
+    </Suspense>
+  )
+}
+
+const EMPTY = {
+  first: '', second: '', last: '', date_of_birth: '', gender: '', phone: '', location: '',
+  condition: '', email: '', password: '',
+}
+
+function RegisterForm() {
   const router = useRouter()
-  const [fullName, setFullName] = useState('')
-  const [phone, setPhone] = useState('')
-  const [email, setEmail] = useState('')
-  const [password, setPassword] = useState('')
+  const returning = useSearchParams().get('verify')     // sent here by the login page to enter the code
+  const [f, setF] = useState({ ...EMPTY, email: returning ?? '' })
+  const [consent, setConsent] = useState(false)
+  const [step, setStep] = useState<'details' | 'code'>(returning ? 'code' : 'details')
+  const [code, setCode] = useState('')
+  const [verified, setVerified] = useState(false)
   const [show, setShow] = useState(false)
   const [message, setMessage] = useState<{ kind: 'error' | 'ok'; text: string } | null>(null)
   const [loading, setLoading] = useState(false)
 
-  async function submit(e: React.FormEvent) {
+  const set = (key: keyof typeof EMPTY) =>
+    (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => setF((v) => ({ ...v, [key]: e.target.value }))
+  const fail = (text: string) => { setMessage({ kind: 'error', text }); setLoading(false) }
+  const email = f.email.trim()
+  const details = {
+    full_name: f.first.trim() && f.last.trim() ? [f.first, f.second, f.last].map((n) => n.trim()).filter(Boolean).join(' ') : '',
+    phone: f.phone.trim(), date_of_birth: f.date_of_birth, gender: f.gender, location: f.location.trim(),
+  }
+
+  async function submitDetails(e: React.FormEvent) {
+    e.preventDefault()
+    const problem = checkDetails(details) ?? checkCondition(f.condition)
+    if (problem) return fail(problem)
+    setMessage(null)
+    setLoading(true)
+    // The condition is not sent here: it is medical, and login accounts are not the place for it.
+    const { data, error } = await createClient().auth.signUp({ email, password: f.password, options: { data: details } })
+    if (error) return fail(friendly(error.message))
+    if (!data.user?.identities?.length) return fail(EXISTS)
+    if (data.session) return finish()                     // only if email confirmation is switched off
+    setLoading(false)
+    setCode('')
+    setStep('code')
+  }
+
+  async function submitCode(e: React.FormEvent) {
     e.preventDefault()
     setMessage(null)
     setLoading(true)
+    if (!verified) {
+      const supabase = createClient()
+      const { error } = await supabase.auth.verifyOtp({ email, token: code, type: 'signup' })
+      if (error) return fail(friendly(error.message))
+      setVerified(true)
+    }
+    await finish()
+  }
 
+  async function finish() {
     const supabase = createClient()
-
-    const { data, error } = await supabase.auth.signUp({
-      email: email.trim(),
-      password,
-      options: {
-        data: { full_name: fullName.trim(), phone: phone.trim() },
-      },
-    })
-
-    if (error) {
-      setMessage({ kind: 'error', text: friendly(error.message) })
-      setLoading(false)
-      return
+    if (f.password) {
+      // If this email was signed up before but never confirmed, Supabase kept the first password and details.
+      // Only now is the owner proven, so what they typed today replaces them.
+      const { error: dErr } = await supabase.auth.updateUser({ data: details })
+      if (dErr) return fail(friendly(dErr.message))
+      const { error: pErr } = await supabase.auth.updateUser({ password: f.password })
+      if (pErr && pErr.code !== 'same_password') return fail(friendly(pErr.message))
     }
-
-    if (!data.user) {
-      setMessage({ kind: 'error', text: 'Something went wrong. Please try again.' })
-      setLoading(false)
-      return
-    }
-
-    const reg = await fetch('/api/auth/register', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ userId: data.user.id }),
-    })
-    const regJson = await reg.json()
-    if (!reg.ok) {
-      setMessage({ kind: 'error', text: regJson.error ?? 'Could not complete registration.' })
-      setLoading(false)
-      return
-    }
-
-    if (!data.session) {
-      setMessage({ kind: 'ok', text: 'Account created! We have sent a verification link to your email. Open the link to verify your account, then sign in.' })
-      setLoading(false)
-      return
-    }
-
-    router.replace('/portal')
+    const res = await fetch('/api/auth/register', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ condition: f.condition, consent }),
+    }).catch(() => null)
+    const json = await res?.json().catch(() => null)
+    if (!res?.ok && res?.status !== 409) return fail(json?.error ?? 'Could not complete registration. Try again.')
+    await supabase.auth.refreshSession()                  // picks up the patient role
+    markSignedIn()
+    router.replace(json?.conditionSaved ? '/portal' : '/portal/health')
     router.refresh()
+  }
+
+  async function resend() {
+    setMessage(null)
+    const { error } = await createClient().auth.resend({ type: 'signup', email })
+    setMessage(error ? { kind: 'error', text: friendly(error.message) } : { kind: 'ok', text: 'We sent a new code. Use the newest email.' })
+  }
+
+  const notice = message && (
+    <p role={message.kind === 'error' ? 'alert' : 'status'}
+       className={message.kind === 'error'
+         ? 'rounded-lg border border-red-200 bg-red-50 px-3.5 py-2.5 text-sm text-red-800'
+         : 'rounded-lg border border-green-200 bg-green-50 px-3.5 py-2.5 text-sm text-green-900'}>
+      {message.text}
+    </p>
+  )
+  const button = 'h-12 w-full rounded-xl bg-sidebar text-[15px] font-medium text-white hover:bg-sidebar/90'
+
+  if (step === 'code') {
+    return (
+      <div>
+        <Image src={logo} alt="Terebra Agri Services" priority className="mb-10 h-9 w-auto lg:hidden" />
+        <h1 className="text-[1.75rem] font-semibold leading-tight tracking-tight">Confirm your email</h1>
+        <p className="mt-2 text-[15px] text-muted-foreground">
+          We sent a 6-digit code to <strong className="break-all font-medium text-foreground">{email}</strong>. Enter it below.
+        </p>
+        <form onSubmit={submitCode} className="mt-8 space-y-5">
+          <IconInput
+            icon={KeyRound} label="Code" id="code" inputMode="numeric" autoComplete="one-time-code" required autoFocus
+            pattern="[0-9]{6}" maxLength={6} title="The 6 digits from the email" placeholder="123456" disabled={verified}
+            value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))}
+            className={`${field} pl-10 text-lg tracking-[0.4em]`}
+          />
+          {notice}
+          <Button type="submit" disabled={loading} className={button}>
+            {loading && <Loader2 className="size-4 animate-spin" />}
+            {loading ? 'Checking...' : verified ? 'Try again' : 'Confirm and continue'}
+          </Button>
+        </form>
+        {!verified && (
+          <div className="mt-6 flex items-center justify-between gap-4 text-sm font-medium">
+            <button type="button" onClick={() => { setStep('details'); setMessage(null) }}
+                    className="inline-flex items-center gap-1.5 text-muted-foreground hover:text-foreground">
+              <ArrowLeft className="size-4" /> Change email
+            </button>
+            <button type="button" onClick={resend} className="text-[#3F7A22] underline-offset-4 hover:underline">Send a new code</button>
+          </div>
+        )}
+      </div>
+    )
   }
 
   return (
     <div>
       <Image src={logo} alt="Terebra Agri Services" priority className="mb-10 h-9 w-auto lg:hidden" />
 
-      <h1 className="text-[1.75rem] font-semibold leading-tight tracking-tight">
-        Create your account
-      </h1>
+      <h1 className="text-[1.75rem] font-semibold leading-tight tracking-tight">Create your account</h1>
       <p className="mt-2 text-[15px] text-muted-foreground">
-        Sign up to view your invoices, quotations and delivery documents.
+        Tell us about yourself and your condition. The doctor will call you.
       </p>
 
-      <form onSubmit={submit} className="mt-8 space-y-5">
-        <div className="space-y-2">
-          <Label htmlFor="full_name">Full name</Label>
-          <div className="relative">
-            <User className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-            <Input
-              id="full_name" type="text" autoComplete="name" required autoFocus
-              placeholder="Your full name" value={fullName} onChange={(e) => setFullName(e.target.value)}
-              className="h-12 rounded-xl bg-background pl-10 text-[15px]"
-            />
+      <form onSubmit={submitDetails} className="mt-8 space-y-5">
+        <IconInput icon={User} label="First name" id="first_name" autoComplete="given-name" required autoFocus maxLength={45} value={f.first} onChange={set('first')} />
+        <IconInput icon={User} label="Second name (optional)" id="second_name" autoComplete="additional-name" maxLength={45} value={f.second} onChange={set('second')} />
+        <IconInput icon={User} label="Last name" id="last_name" autoComplete="family-name" required maxLength={45} value={f.last} onChange={set('last')} />
+
+        <div className="grid gap-5 sm:grid-cols-2 sm:gap-3">
+          <div className="space-y-2">
+            <Label htmlFor="date_of_birth">Date of birth</Label>
+            <Input id="date_of_birth" type="date" autoComplete="bday" required min="1900-01-01" max={todayNairobi()} suppressHydrationWarning
+                   value={f.date_of_birth} onChange={set('date_of_birth')} className={field} />
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="gender">Gender</Label>
+            <select id="gender" required value={f.gender} onChange={set('gender')}
+                    className="h-12 w-full rounded-xl border border-input bg-background px-3 text-[15px] outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50">
+              <option value="" disabled>Choose…</option>
+              {Object.entries(GENDER_LABEL).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+            </select>
           </div>
         </div>
 
-        <div className="space-y-2">
-          <Label htmlFor="phone">Phone number</Label>
-          <div className="relative">
-            <Phone className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-            <Input
-              id="phone" type="tel" autoComplete="tel" required
-              placeholder="07XX XXX XXX" value={phone} onChange={(e) => setPhone(e.target.value)}
-              className="h-12 rounded-xl bg-background pl-10 text-[15px]"
-            />
-          </div>
-        </div>
+        <IconInput icon={Phone} label="Phone number" id="phone" type="tel" autoComplete="tel" required placeholder="07XX XXX XXX" value={f.phone} onChange={set('phone')} />
+        <IconInput icon={MapPin} label="Location" id="location" required maxLength={150} placeholder="Your town or area" value={f.location} onChange={set('location')} />
 
         <div className="space-y-2">
-          <Label htmlFor="email">Email</Label>
-          <div className="relative">
-            <Mail className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-            <Input
-              id="email" type="email" autoComplete="email" inputMode="email" required
-              placeholder="you@example.com" value={email} onChange={(e) => setEmail(e.target.value)}
-              className="h-12 rounded-xl bg-background pl-10 text-[15px]"
-            />
-          </div>
+          <Label htmlFor="condition">Medical condition</Label>
+          <Textarea id="condition" required rows={4} maxLength={CONDITION_MAX} value={f.condition} onChange={set('condition')}
+                    placeholder="What is troubling you, and since when? Include any medicine you take."
+                    className="rounded-xl bg-background px-3.5 py-3 text-[15px]" />
         </div>
+
+        <IconInput icon={Mail} label="Email" id="email" type="email" autoComplete="email" inputMode="email" required placeholder="you@example.com" value={f.email} onChange={set('email')} />
 
         <div className="space-y-2">
           <Label htmlFor="password">Password</Label>
           <div className="relative">
             <Lock className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-            <Input
-              id="password" type={show ? 'text' : 'password'} autoComplete="new-password" required
-              minLength={6} placeholder="At least 6 characters"
-              value={password} onChange={(e) => setPassword(e.target.value)}
-              className="h-12 rounded-xl bg-background px-10 text-[15px]"
-            />
+            <Input id="password" type={show ? 'text' : 'password'} autoComplete="new-password" required minLength={6}
+                   placeholder="At least 6 characters" value={f.password} onChange={set('password')} className={`${field} px-10`} />
             <button
               type="button" onClick={() => setShow((s) => !s)}
               aria-label={show ? 'Hide password' : 'Show password'} aria-pressed={show}
@@ -147,27 +234,22 @@ export default function RegisterPage() {
           </div>
         </div>
 
-        {message && (
-          <p role={message.kind === 'error' ? 'alert' : 'status'}
-             className={message.kind === 'error'
-               ? 'rounded-lg border border-red-200 bg-red-50 px-3.5 py-2.5 text-sm text-red-800'
-               : 'rounded-lg border border-green-200 bg-green-50 px-3.5 py-2.5 text-sm text-green-900'}>
-            {message.text}
-          </p>
-        )}
+        <label className="flex items-start gap-3 text-sm text-muted-foreground">
+          <input type="checkbox" required checked={consent} onChange={(e) => setConsent(e.target.checked)} className="mt-0.5 size-4 shrink-0 accent-[#3F7A22]" />
+          I agree that the Terebra care team may read my medical information and call me about it.
+        </label>
 
-        <Button type="submit" disabled={loading}
-                className="h-12 w-full rounded-xl bg-sidebar text-[15px] font-medium text-white hover:bg-sidebar/90">
+        {notice}
+
+        <Button type="submit" disabled={loading} className={button}>
           {loading && <Loader2 className="size-4 animate-spin" />}
-          {loading ? 'Creating account...' : 'Create account'}
+          {loading ? 'Sending code...' : 'Continue'}
         </Button>
       </form>
 
       <p className="mt-8 border-t pt-6 text-sm text-muted-foreground">
         Already have an account?{' '}
-        <Link href="/login" className="font-medium text-[#3F7A22] underline-offset-4 hover:underline">
-          Sign in
-        </Link>
+        <Link href="/login" className="font-medium text-[#3F7A22] underline-offset-4 hover:underline">Sign in</Link>
       </p>
     </div>
   )

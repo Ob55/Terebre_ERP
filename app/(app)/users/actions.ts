@@ -5,7 +5,7 @@ import { assertRole } from '@/lib/auth'
 import { createAdminClient } from '@/lib/supabase/admin'
 import type { ActionState, Role } from '@/lib/types'
 
-const ROLES: Role[] = ['admin', 'lead', 'supplier', 'viewer']
+const ROLES: Role[] = ['admin', 'lead', 'supplier', 'viewer', 'care']
 
 function parseRole(form: FormData) {
   const role = String(form.get('role') ?? '') as Role

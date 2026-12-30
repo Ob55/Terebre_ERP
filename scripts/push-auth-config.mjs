@@ -1,4 +1,4 @@
-// Sets hosted Supabase Auth to the live domain: Site URL, allowed redirects, and the invite/recovery emails.
+// Sets hosted Supabase Auth to the live domain: Site URL, allowed redirects, and the invite/recovery/sign-up code emails.
 // Needs SUPABASE_ACCESS_TOKEN (a personal access token) in .env.local:
 //   node --env-file=.env.local scripts/push-auth-config.mjs [--smtp] [--templates]
 import { readFileSync } from 'node:fs'
@@ -34,6 +34,13 @@ if (process.argv.includes('--smtp')) {
 if (process.argv.includes('--templates')) Object.assign(body, {
   mailer_subjects_invite: "You're invited to Terebra ERP",
   mailer_templates_invite_content: readFileSync('supabase/templates/invite.html', 'utf8'),
+  // Patient sign-up: the email must be confirmed with a 6-digit code.
+  disable_signup: false,
+  mailer_autoconfirm: false,
+  mailer_otp_length: 6,
+  mailer_otp_exp: 3600,
+  mailer_subjects_confirmation: 'Your Terebra confirmation code',
+  mailer_templates_confirmation_content: readFileSync('supabase/templates/confirmation.html', 'utf8'),
   mailer_subjects_recovery: 'Reset your Terebra ERP password',
   mailer_templates_recovery_content: readFileSync('supabase/templates/recovery.html', 'utf8'),
 })
