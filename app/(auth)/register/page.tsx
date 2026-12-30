@@ -151,9 +151,6 @@ function RegisterForm() {
         <p className="mt-2 text-[15px] text-muted-foreground">
           We sent a 6-digit code to <strong className="break-all font-medium text-foreground">{email}</strong>. Enter it below.
         </p>
-        <p className="mt-2 text-sm text-muted-foreground">
-          If the email has a link instead of a code, open the link, then <Link href="/login" className="font-medium text-[#3F7A22] underline underline-offset-4">sign in</Link> with your email and password.
-        </p>
         <form onSubmit={submitCode} className="mt-8 space-y-5">
           <IconInput
             icon={KeyRound} label="Code" id="code" inputMode="numeric" autoComplete="one-time-code" required autoFocus
