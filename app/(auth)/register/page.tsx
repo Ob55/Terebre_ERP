@@ -213,7 +213,7 @@ function RegisterForm() {
           <Label htmlFor="condition">Medical condition</Label>
           <Textarea id="condition" required rows={4} maxLength={CONDITION_MAX} value={f.condition} onChange={set('condition')}
                     placeholder="What is troubling you, and since when? Include any medicine you take."
-                    className="rounded-xl bg-background px-3.5 py-3 text-[15px]" />
+                    className="min-h-28 rounded-xl bg-background px-3.5 py-3 text-[15px]" />
         </div>
 
         <IconInput icon={Mail} label="Email" id="email" type="email" autoComplete="email" inputMode="email" required placeholder="you@example.com" value={f.email} onChange={set('email')} />

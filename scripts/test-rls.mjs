@@ -253,5 +253,42 @@ check('stock reserved, available = on hand - reserved',
   check('viewer cannot read the audit log', (v ?? []).length === 0)
 }
 
+// --- Patient conditions: medical, so only the patient, admin, lead and care team
+{
+  const svc = createClient(URL, process.env.SUPABASE_SERVICE_ROLE_KEY, { auth: { persistSession: false } })
+  const [patient, doctor] = await Promise.all([as('patient'), as('doctor')])
+  const { data: other, error } = await svc.from('customers').insert({ full_name: 'Other Patient', phone: '0798000222' }).select('id').single()
+  if (error) throw error
+  const consent_at = new Date().toISOString(), made = []
+  try {
+    const { data: theirs, error: tErr } = await svc.from('patient_conditions').insert({ customer_id: other.id, condition: 'Private to them', consent_at }).select('id').single()
+    if (tErr) throw tErr
+    const mine = (await patient.from('customers').select('id').single()).data.id
+    const add = await patient.from('patient_conditions').insert({ customer_id: mine, condition: 'RLS test condition', consent_at }).select('id').single()
+    if (add.data) made.push(add.data.id)
+    check('patient can add their own condition', !add.error, add.error?.message)
+    const seen = await patient.from('patient_conditions').select('customer_id')
+    check('patient sees only their own conditions', seen.data?.length > 0 && seen.data.every((r) => r.customer_id === mine))
+    check('patient cannot add one for someone else', !!(await patient.from('patient_conditions').insert({ customer_id: other.id, condition: 'Not mine', consent_at })).error)
+    check('patient cannot send one already marked as called', !!(await patient.from('patient_conditions').insert({ customer_id: mine, condition: 'Trick', consent_at, status: 'called', called_at: consent_at })).error)
+    const self = await patient.from('patient_conditions').update({ status: 'called', called_at: consent_at }).eq('id', made[0]).select('id')
+    check('patient cannot mark their own as called', (self.data ?? []).length === 0)
+    for (const [name, sb] of Object.entries({ viewer, supplier, anon })) {
+      check(`${name} sees no patient conditions`, ((await sb.from('patient_conditions').select('id')).data ?? []).length === 0)
+      check(`${name} cannot mark one as called`, ((await sb.from('patient_conditions').update({ status: 'called', called_at: consent_at }).eq('id', theirs.id).select('id')).data ?? []).length === 0)
+    }
+    for (const [name, sb] of Object.entries({ admin, lead, doctor })) {
+      check(`${name} sees every patient's condition`, (await sb.from('patient_conditions').select('id').in('id', [theirs.id, made[0]])).data?.length === 2)
+    }
+    check('doctor sees the phone number to call', (await doctor.from('patient_conditions').select('customers(phone)').eq('id', theirs.id).single()).data?.customers?.phone === '254798000222')
+    check('doctor cannot rewrite what a patient wrote', !!(await doctor.from('patient_conditions').update({ condition: 'Changed' }).eq('id', theirs.id)).error)
+    const call = await doctor.from('patient_conditions').update({ status: 'called', called_at: consent_at }).eq('id', theirs.id).select('status').single()
+    check('doctor can mark one as called', call.data?.status === 'called', call.error?.message)
+  } finally {
+    if (made.length) await svc.from('patient_conditions').delete().in('id', made)
+    await svc.from('customers').delete().eq('id', other.id)
+  }
+}
+
 console.log(failures ? `\n${failures} check(s) failed` : '\nAll checks passed')
 process.exit(failures ? 1 : 0)

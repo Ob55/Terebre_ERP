@@ -3,13 +3,15 @@
 import { createServerClient } from '@supabase/ssr'
 
 const BASE = process.env.BASE_URL ?? 'http://localhost:3010'
-const PAGES = ['/dashboard', '/users', '/settings', '/settings/mpesa', '/audit', '/notifications', '/supplier']
+const PAGES = ['/dashboard', '/users', '/settings', '/settings/mpesa', '/audit', '/notifications', '/supplier', '/patient-conditions', '/portal', '/portal/health']
 const STAFF_PAGES = ['/payments', '/payments?tab=unmatched', '/payments?tab=website', '/products', '/custom-mixes', '/customers', '/sales-orders', '/invoices', '/invoices?status=all', '/credit-notes']
 const EXPECT = {
-  admin:    { '/dashboard': 200, '/users': 200, '/settings': 200, '/settings/mpesa': 200, '/audit': 200, '/notifications': 200, '/supplier': '/dashboard' },
-  lead:     { '/dashboard': 200, '/users': '/dashboard', '/settings': '/dashboard', '/settings/mpesa': '/dashboard', '/audit': 200, '/notifications': 200, '/supplier': '/dashboard' },
-  viewer:   { '/dashboard': 200, '/users': '/dashboard', '/settings': '/dashboard', '/settings/mpesa': '/dashboard', '/audit': '/dashboard', '/notifications': 200, '/supplier': '/dashboard' },
-  supplier: { '/dashboard': '/supplier', '/users': '/supplier', '/settings': '/supplier', '/settings/mpesa': '/supplier', '/audit': '/supplier', '/notifications': '/supplier', '/supplier': 200 },
+  admin:    { '/dashboard': 200, '/users': 200, '/settings': 200, '/settings/mpesa': 200, '/audit': 200, '/notifications': 200, '/supplier': '/dashboard', '/patient-conditions': 200, '/portal': '/dashboard', '/portal/health': '/dashboard' },
+  lead:     { '/dashboard': 200, '/users': '/dashboard', '/settings': '/dashboard', '/settings/mpesa': '/dashboard', '/audit': 200, '/notifications': 200, '/supplier': '/dashboard', '/patient-conditions': 200, '/portal': '/dashboard', '/portal/health': '/dashboard' },
+  viewer:   { '/dashboard': 200, '/users': '/dashboard', '/settings': '/dashboard', '/settings/mpesa': '/dashboard', '/audit': '/dashboard', '/notifications': 200, '/supplier': '/dashboard', '/patient-conditions': '/dashboard', '/portal': '/dashboard', '/portal/health': '/dashboard' },
+  supplier: { '/dashboard': '/supplier', '/users': '/supplier', '/settings': '/supplier', '/settings/mpesa': '/supplier', '/audit': '/supplier', '/notifications': '/supplier', '/supplier': 200, '/patient-conditions': '/supplier', '/portal': '/dashboard', '/portal/health': '/dashboard' },
+  patient:  { ...Object.fromEntries(PAGES.map((p) => [p, '/portal'])), '/portal/health': 200, '/portal': 200 },
+  doctor:   { '/dashboard': 200, '/users': '/dashboard', '/settings': '/dashboard', '/settings/mpesa': '/dashboard', '/audit': '/dashboard', '/notifications': '/dashboard', '/supplier': '/dashboard', '/patient-conditions': 200, '/portal': '/dashboard', '/portal/health': '/dashboard' },
   anon:     Object.fromEntries(PAGES.map((p) => [p, '/login'])),
 }
 let failures = 0
@@ -28,7 +30,7 @@ async function cookiesFor(role) {
   return [...jar].map(([n, v]) => `${n}=${v}`).join('; ')
 }
 
-for (const role of Object.keys(EXPECT)) {
+await Promise.all(Object.keys(EXPECT).map(async (role) => {
   const cookie = await cookiesFor(role)
   for (const page of PAGES) {
     const res = await fetch(BASE + page, { headers: { cookie }, redirect: 'manual' })
@@ -45,7 +47,7 @@ for (const role of Object.keys(EXPECT)) {
     if (!ok) failures++
     console.log(`${ok ? 'PASS' : 'FAIL'}  ${role.padEnd(8)} ${page.padEnd(15)} -> ${got}${ok ? '' : `  (expected ${EXPECT[role][page]})`}`)
   }
-}
+}))
 // Sell pages: staff 200, supplier bounced. Detail pages for the first record of each.
 import { createClient } from '@supabase/supabase-js'
 import { createHmac } from 'node:crypto'
@@ -55,7 +57,7 @@ const inv = await first('invoices')
 const details = [`/products/${await first('products')}`, `/customers/${await first('customers')}`, `/custom-mixes/${await first('custom_mixes')}`,
   `/sales-orders/${await first('sales_orders')}`, `/invoices/${inv}`, `/payments/${await first('payments')}`, '/payments/new', '/sales-orders/new', '/customers/new', '/custom-mixes/new', '/products/new']
 const expectSell = { admin: 200, lead: 200, viewer: 200, supplier: '/supplier' }
-for (const role of Object.keys(expectSell)) {
+await Promise.all(Object.keys(expectSell).map(async (role) => {
   const cookie = await cookiesFor(role)
   for (const page of [...STAFF_PAGES, ...details]) {
     let want = expectSell[role]
@@ -73,7 +75,7 @@ for (const role of Object.keys(expectSell)) {
     if (!ok) failures++
     console.log(`${ok ? 'PASS' : 'FAIL'}  ${role.padEnd(8)} ${page.slice(0, 40).padEnd(40)} -> ${got}${ok ? '' : `  (expected ${want})`}`)
   }
-}
+}))
 // PDFs
 {
   const cookie = await cookiesFor('lead')
@@ -121,7 +123,7 @@ for (const role of Object.keys(expectSell)) {
     if (write.includes(page)) return role === 'viewer' ? '/dashboard' : 200
     return 200
   }
-  for (const role of ['admin', 'lead', 'viewer', 'supplier']) {
+  await Promise.all(['admin', 'lead', 'viewer', 'supplier'].map(async (role) => {
     const cookie = await cookiesFor(role)
     for (const page of [...read, ...write, ...adminOnly, `/supplier/po/${ownPo}`]) {
       const res = await fetch(BASE + page, { headers: { cookie }, redirect: 'manual' })
@@ -138,7 +140,7 @@ for (const role of Object.keys(expectSell)) {
       if (!ok) failures++
       console.log(`${ok ? 'PASS' : 'FAIL'}  ${role.padEnd(8)} ${page.slice(0, 40).padEnd(40)} -> ${got}${ok ? '' : `  (expected ${w})`}`)
     }
-  }
+  }))
   const pdf = async (role, id) => {
     const r = await fetch(`${BASE}/api/purchase-orders/${id}/pdf`, { headers: { cookie: await cookiesFor(role) } })
     const b = Buffer.from(await r.arrayBuffer())

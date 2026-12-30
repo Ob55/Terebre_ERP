@@ -35,7 +35,7 @@ export default async function PortalLayout({ children }: { children: React.React
             <Image src={logo} alt="Terebra Agri Services" className="h-7 w-auto" />
           </Link>
           <div className="flex items-center gap-4">
-            <span className="text-sm text-muted-foreground">
+            <span className="hidden text-sm text-muted-foreground sm:inline">
               {customer?.full_name ?? profile.full_name}
               {customer?.customer_no && <span className="ml-1 text-xs">({customer.customer_no})</span>}
             </span>
@@ -45,7 +45,7 @@ export default async function PortalLayout({ children }: { children: React.React
               await s.auth.signOut()
               redirect('/login')
             }}>
-              <button type="submit" className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
+              <button type="submit" className="inline-flex items-center gap-1 whitespace-nowrap text-sm text-muted-foreground hover:text-foreground">
                 <LogOut className="size-4" /> Sign out
               </button>
             </form>

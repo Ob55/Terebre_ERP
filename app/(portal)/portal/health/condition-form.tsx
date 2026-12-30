@@ -16,7 +16,7 @@ export function ConditionForm({ phone }: { phone: string }) {
       <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">Tell the doctor</h2>
       <div className="space-y-2">
         <Label htmlFor="condition">Medical condition</Label>
-        <Textarea id="condition" name="condition" required rows={4} maxLength={CONDITION_MAX} className="rounded-lg text-sm"
+        <Textarea id="condition" name="condition" required rows={4} maxLength={CONDITION_MAX} className="min-h-28 rounded-lg text-sm"
                   placeholder="What is troubling you, and since when? Include any medicine you take." />
         <p className="text-sm text-muted-foreground">The doctor will call you on <strong>{phone}</strong>.</p>
       </div>
