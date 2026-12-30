@@ -7,6 +7,7 @@ import { age } from '@/lib/format'
 import { displayPhone } from '@/lib/phone'
 import { GENDER_LABEL } from '@/lib/patient'
 import { CallStatus } from './health/call-status'
+import { HealthReport } from '@/components/health-report'
 
 export const metadata = { title: 'Dashboard' }
 
@@ -23,7 +24,7 @@ export default async function PortalHome() {
     db.from('receipts').select('id', { count: 'exact', head: true }).eq('customer_id', cid),
     db.from('delivery_notes').select('id', { count: 'exact', head: true }).eq('customer_id', cid),
     db.from('customers').select('full_name, date_of_birth, gender, phone, location, email').eq('id', cid).single(),
-    db.from('patient_conditions').select('condition, status, called_at').eq('customer_id', cid)
+    db.from('patient_conditions').select('conditions, feeling, medication, status, called_at').eq('customer_id', cid)
       .order('created_at', { ascending: false }).limit(1).maybeSingle(),
   ])
 
@@ -73,7 +74,7 @@ export default async function PortalHome() {
           <h2 className="mb-4 text-sm font-semibold uppercase tracking-wide text-muted-foreground">Your condition</h2>
           {condition ? (
             <>
-              <p className="line-clamp-4 whitespace-pre-wrap break-words text-sm">{condition.condition}</p>
+              <HealthReport report={condition} clamp />
               <div className="mt-3"><CallStatus status={condition.status} calledAt={condition.called_at} /></div>
             </>
           ) : <p className="text-sm text-muted-foreground">You have not told the doctor about a condition yet.</p>}

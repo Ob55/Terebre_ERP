@@ -9,7 +9,7 @@ export const ROLE_LABEL: Record<Role, string> = {
   finance: 'Finance',
   rider: 'Rider',
   care: 'Care Team',
-  customer: 'Customer',
+  customer: 'Patient',
 }
 
 export type Profile = {

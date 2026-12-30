@@ -259,18 +259,18 @@ check('stock reserved, available = on hand - reserved',
   const [patient, doctor] = await Promise.all([as('patient'), as('doctor')])
   const { data: other, error } = await svc.from('customers').insert({ full_name: 'Other Patient', phone: '0798000222' }).select('id').single()
   if (error) throw error
-  const consent_at = new Date().toISOString(), made = []
+  const consent_at = new Date().toISOString(), made = [], rxMade = []
   try {
-    const { data: theirs, error: tErr } = await svc.from('patient_conditions').insert({ customer_id: other.id, condition: 'Private to them', consent_at }).select('id').single()
+    const { data: theirs, error: tErr } = await svc.from('patient_conditions').insert({ customer_id: other.id, feeling: 'Private to them', consent_at }).select('id').single()
     if (tErr) throw tErr
     const mine = (await patient.from('customers').select('id').single()).data.id
-    const add = await patient.from('patient_conditions').insert({ customer_id: mine, condition: 'RLS test condition', consent_at }).select('id').single()
+    const add = await patient.from('patient_conditions').insert({ customer_id: mine, feeling: 'RLS test condition', consent_at }).select('id').single()
     if (add.data) made.push(add.data.id)
     check('patient can add their own condition', !add.error, add.error?.message)
     const seen = await patient.from('patient_conditions').select('customer_id')
     check('patient sees only their own conditions', seen.data?.length > 0 && seen.data.every((r) => r.customer_id === mine))
-    check('patient cannot add one for someone else', !!(await patient.from('patient_conditions').insert({ customer_id: other.id, condition: 'Not mine', consent_at })).error)
-    check('patient cannot send one already marked as called', !!(await patient.from('patient_conditions').insert({ customer_id: mine, condition: 'Trick', consent_at, status: 'called', called_at: consent_at })).error)
+    check('patient cannot add one for someone else', !!(await patient.from('patient_conditions').insert({ customer_id: other.id, feeling: 'Not mine', consent_at })).error)
+    check('patient cannot send one already marked as called', !!(await patient.from('patient_conditions').insert({ customer_id: mine, feeling: 'Trick', consent_at, status: 'called', called_at: consent_at })).error)
     const self = await patient.from('patient_conditions').update({ status: 'called', called_at: consent_at }).eq('id', made[0]).select('id')
     check('patient cannot mark their own as called', (self.data ?? []).length === 0)
     for (const [name, sb] of Object.entries({ viewer, supplier, anon })) {
@@ -281,10 +281,34 @@ check('stock reserved, available = on hand - reserved',
       check(`${name} sees every patient's condition`, (await sb.from('patient_conditions').select('id').in('id', [theirs.id, made[0]])).data?.length === 2)
     }
     check('doctor sees the phone number to call', (await doctor.from('patient_conditions').select('customers(phone)').eq('id', theirs.id).single()).data?.customers?.phone === '254798000222')
-    check('doctor cannot rewrite what a patient wrote', !!(await doctor.from('patient_conditions').update({ condition: 'Changed' }).eq('id', theirs.id)).error)
+    check('doctor cannot rewrite what a patient wrote', !!(await doctor.from('patient_conditions').update({ feeling: 'Changed' }).eq('id', theirs.id)).error)
     const call = await doctor.from('patient_conditions').update({ status: 'called', called_at: consent_at }).eq('id', theirs.id).select('status').single()
     check('doctor can mark one as called', call.data?.status === 'called', call.error?.message)
+
+    // Prescriptions
+    const rx = (sb, items, customer = other.id) => sb.rpc('create_prescription', { p_customer: customer, p_note: 'Rest', p_items: items })
+    const line = { product_id: tonic.id, dose: '1x3', days: 7, instructions: '' }
+    const ok = await rx(doctor, [line]), own = await rx(doctor, [line], mine)
+    if (own.data) rxMade.push(own.data)
+    check('doctor can prescribe', !ok.error && !own.error, ok.error?.message ?? own.error?.message)
+    check('patient sees only their own prescriptions', (await patient.from('prescriptions').select('id').in('id', [ok.data, own.data])).data?.map((r) => r.id).join() === own.data)
+    check('patient sees only their own medicines', (await patient.from('prescription_items').select('prescription_id').in('prescription_id', [ok.data, own.data])).data?.every((r) => r.prescription_id === own.data))
+    check('a made-up dose is refused', !!(await rx(doctor, [{ ...line, dose: 'lots' }])).error)
+    check('a prescription needs a product', !!(await rx(doctor, [])).error)
+    for (const [name, sb] of Object.entries({ patient, viewer, supplier, anon })) {
+      check(`${name} cannot prescribe`, !!(await rx(sb, [line], mine)).error)
+      check(`${name} cannot cancel a prescription`, !!(await sb.rpc('cancel_prescription', { p_id: own.data })).error)
+      if (name !== 'patient') check(`${name} sees no prescriptions`, ((await sb.from('prescriptions').select('id')).data ?? []).length === 0)
+      check(`${name} cannot place a patient order directly`, !!(await sb.rpc('create_patient_order', { p_customer: mine, p_key: crypto.randomUUID(), p_notes: '', p_items: [{ product_id: tonic.id, qty: 1 }] })).error)
+    }
+    check('doctor cannot edit a prescription', !!(await doctor.from('prescriptions').update({ note: 'x' }).eq('id', ok.data)).error)
+    check('doctor can cancel one', !(await doctor.rpc('cancel_prescription', { p_id: ok.data })).error && !!(await svc.from('prescriptions').select('cancelled_at').eq('id', ok.data).single()).data.cancelled_at)
+    const order = async (items) => (await svc.rpc('create_patient_order', { p_customer: other.id, p_key: crypto.randomUUID(), p_notes: '', p_items: items })).error?.message ?? 'accepted'
+    check('patient orders refuse bad quantities', (await order([{ product_id: tonic.id, qty: 11 }])).includes('SHOP:quantity') && (await order([{ product_id: tonic.id, qty: 6 }, { product_id: tonic.id, qty: 6 }])).includes('SHOP:quantity') && (await order([{ product_id: tonic.id, qty: 3 }, { product_id: tonic.id, qty: -2 }])).includes('SHOP:quantity'))
+    check('patient orders refuse an unknown product and an empty basket', (await order([{ product_id: crypto.randomUUID(), qty: 1 }])).includes('SHOP:unavailable') && (await order([])).includes('SHOP:empty'))
+    check('patient cannot read product cost prices', ((await patient.from('products').select('cost_price')).data ?? []).length === 0)
   } finally {
+    if (rxMade.length) await svc.from('prescriptions').delete().in('id', rxMade)
     if (made.length) await svc.from('patient_conditions').delete().in('id', made)
     await svc.from('customers').delete().eq('id', other.id)
   }

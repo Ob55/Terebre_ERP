@@ -3,15 +3,15 @@
 import { createServerClient } from '@supabase/ssr'
 
 const BASE = process.env.BASE_URL ?? 'http://localhost:3010'
-const PAGES = ['/dashboard', '/users', '/settings', '/settings/mpesa', '/audit', '/notifications', '/supplier', '/patient-conditions', '/portal', '/portal/health']
+const PAGES = ['/dashboard', '/users', '/settings', '/settings/mpesa', '/audit', '/notifications', '/supplier', '/patient-conditions', '/portal', '/portal/health', '/portal/shop']
 const STAFF_PAGES = ['/payments', '/payments?tab=unmatched', '/payments?tab=website', '/products', '/custom-mixes', '/customers', '/sales-orders', '/invoices', '/invoices?status=all', '/credit-notes']
 const EXPECT = {
-  admin:    { '/dashboard': 200, '/users': 200, '/settings': 200, '/settings/mpesa': 200, '/audit': 200, '/notifications': 200, '/supplier': '/dashboard', '/patient-conditions': 200, '/portal': '/dashboard', '/portal/health': '/dashboard' },
-  lead:     { '/dashboard': 200, '/users': '/dashboard', '/settings': '/dashboard', '/settings/mpesa': '/dashboard', '/audit': 200, '/notifications': 200, '/supplier': '/dashboard', '/patient-conditions': 200, '/portal': '/dashboard', '/portal/health': '/dashboard' },
-  viewer:   { '/dashboard': 200, '/users': '/dashboard', '/settings': '/dashboard', '/settings/mpesa': '/dashboard', '/audit': '/dashboard', '/notifications': 200, '/supplier': '/dashboard', '/patient-conditions': '/dashboard', '/portal': '/dashboard', '/portal/health': '/dashboard' },
-  supplier: { '/dashboard': '/supplier', '/users': '/supplier', '/settings': '/supplier', '/settings/mpesa': '/supplier', '/audit': '/supplier', '/notifications': '/supplier', '/supplier': 200, '/patient-conditions': '/supplier', '/portal': '/dashboard', '/portal/health': '/dashboard' },
-  patient:  { ...Object.fromEntries(PAGES.map((p) => [p, '/portal'])), '/portal/health': 200, '/portal': 200 },
-  doctor:   { '/dashboard': 200, '/users': '/dashboard', '/settings': '/dashboard', '/settings/mpesa': '/dashboard', '/audit': '/dashboard', '/notifications': '/dashboard', '/supplier': '/dashboard', '/patient-conditions': 200, '/portal': '/dashboard', '/portal/health': '/dashboard' },
+  admin:    { '/dashboard': 200, '/users': 200, '/settings': 200, '/settings/mpesa': 200, '/audit': 200, '/notifications': 200, '/supplier': '/dashboard', '/patient-conditions': 200, '/portal': '/dashboard', '/portal/health': '/dashboard', '/portal/shop': '/dashboard' },
+  lead:     { '/dashboard': 200, '/users': '/dashboard', '/settings': '/dashboard', '/settings/mpesa': '/dashboard', '/audit': 200, '/notifications': 200, '/supplier': '/dashboard', '/patient-conditions': 200, '/portal': '/dashboard', '/portal/health': '/dashboard', '/portal/shop': '/dashboard' },
+  viewer:   { '/dashboard': 200, '/users': '/dashboard', '/settings': '/dashboard', '/settings/mpesa': '/dashboard', '/audit': '/dashboard', '/notifications': 200, '/supplier': '/dashboard', '/patient-conditions': '/dashboard', '/portal': '/dashboard', '/portal/health': '/dashboard', '/portal/shop': '/dashboard' },
+  supplier: { '/dashboard': '/supplier', '/users': '/supplier', '/settings': '/supplier', '/settings/mpesa': '/supplier', '/audit': '/supplier', '/notifications': '/supplier', '/supplier': 200, '/patient-conditions': '/supplier', '/portal': '/dashboard', '/portal/health': '/dashboard', '/portal/shop': '/dashboard' },
+  patient:  { ...Object.fromEntries(PAGES.map((p) => [p, '/portal'])), '/portal/health': 200, '/portal': 200, '/portal/shop': 200 },
+  doctor:   { '/dashboard': 200, '/users': '/dashboard', '/settings': '/dashboard', '/settings/mpesa': '/dashboard', '/audit': '/dashboard', '/notifications': '/dashboard', '/supplier': '/dashboard', '/patient-conditions': 200, '/portal': '/dashboard', '/portal/health': '/dashboard', '/portal/shop': '/dashboard' },
   anon:     Object.fromEntries(PAGES.map((p) => [p, '/login'])),
 }
 let failures = 0
@@ -56,7 +56,7 @@ const first = async (t) => (await svc.from(t).select('id').limit(1).single()).da
 const inv = await first('invoices')
 const details = [`/products/${await first('products')}`, `/customers/${await first('customers')}`, `/custom-mixes/${await first('custom_mixes')}`,
   `/sales-orders/${await first('sales_orders')}`, `/invoices/${inv}`, `/payments/${await first('payments')}`, '/payments/new', '/sales-orders/new', '/customers/new', '/custom-mixes/new', '/products/new']
-const expectSell = { admin: 200, lead: 200, viewer: 200, supplier: '/supplier' }
+const expectSell = { admin: 200, lead: 200, viewer: 200, supplier: '/supplier', doctor: '/dashboard', patient: '/portal' }
 await Promise.all(Object.keys(expectSell).map(async (role) => {
   const cookie = await cookiesFor(role)
   for (const page of [...STAFF_PAGES, ...details]) {

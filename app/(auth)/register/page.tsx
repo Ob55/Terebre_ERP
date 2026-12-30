@@ -10,9 +10,9 @@ import { markSignedIn } from '@/components/layout/session-guard'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { Textarea } from '@/components/ui/textarea'
+import { HealthFields } from '@/components/health-fields'
 import { todayNairobi } from '@/lib/format'
-import { CONDITION_MAX, GENDER_LABEL, checkCondition, checkDetails } from '@/lib/patient'
+import { GENDER_LABEL, NO_HEALTH, checkDetails, checkHealth } from '@/lib/patient'
 import logo from '@/public/brand/logo.png'
 
 const EXISTS = 'An account with this email already exists. Try signing in instead.'
@@ -51,13 +51,14 @@ export default function RegisterPage() {
 
 const EMPTY = {
   first: '', second: '', last: '', date_of_birth: '', gender: '', phone: '', location: '',
-  condition: '', email: '', password: '',
+  email: '', password: '',
 }
 
 function RegisterForm() {
   const router = useRouter()
   const returning = useSearchParams().get('verify')     // sent here by the login page to enter the code
   const [f, setF] = useState({ ...EMPTY, email: returning ?? '' })
+  const [health, setHealth] = useState(NO_HEALTH)
   const [consent, setConsent] = useState(false)
   const [step, setStep] = useState<'details' | 'code'>(returning ? 'code' : 'details')
   const [code, setCode] = useState('')
@@ -67,7 +68,7 @@ function RegisterForm() {
   const [loading, setLoading] = useState(false)
 
   const set = (key: keyof typeof EMPTY) =>
-    (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => setF((v) => ({ ...v, [key]: e.target.value }))
+    (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => setF((v) => ({ ...v, [key]: e.target.value }))
   const fail = (text: string) => { setMessage({ kind: 'error', text }); setLoading(false) }
   const email = f.email.trim()
   const details = {
@@ -77,7 +78,7 @@ function RegisterForm() {
 
   async function submitDetails(e: React.FormEvent) {
     e.preventDefault()
-    const problem = checkDetails(details) ?? checkCondition(f.condition)
+    const problem = checkDetails(details) ?? checkHealth(health)
     if (problem) return fail(problem)
     setMessage(null)
     setLoading(true)
@@ -116,7 +117,7 @@ function RegisterForm() {
     }
     const res = await fetch('/api/auth/register', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ condition: f.condition, consent }),
+      body: JSON.stringify({ health, consent }),
     }).catch(() => null)
     const json = await res?.json().catch(() => null)
     if (!res?.ok && res?.status !== 409) return fail(json?.error ?? 'Could not complete registration. Try again.')
@@ -209,12 +210,7 @@ function RegisterForm() {
         <IconInput icon={Phone} label="Phone number" id="phone" type="tel" autoComplete="tel" required placeholder="07XX XXX XXX" value={f.phone} onChange={set('phone')} />
         <IconInput icon={MapPin} label="Location" id="location" required maxLength={150} placeholder="Your town or area" value={f.location} onChange={set('location')} />
 
-        <div className="space-y-2">
-          <Label htmlFor="condition">Medical condition</Label>
-          <Textarea id="condition" required rows={4} maxLength={CONDITION_MAX} value={f.condition} onChange={set('condition')}
-                    placeholder="What is troubling you, and since when? Include any medicine you take."
-                    className="min-h-28 rounded-xl bg-background px-3.5 py-3 text-[15px]" />
-        </div>
+        <HealthFields value={health} onChange={setHealth} large />
 
         <IconInput icon={Mail} label="Email" id="email" type="email" autoComplete="email" inputMode="email" required placeholder="you@example.com" value={f.email} onChange={set('email')} />
 

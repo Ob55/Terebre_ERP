@@ -91,6 +91,6 @@ begin
     update public.profiles set role = u.app_role::public.user_role, customer_id = u.customer_id, active = true where id = u.id;
     update auth.users set raw_app_meta_data = raw_app_meta_data || jsonb_build_object('app_role', u.app_role, 'customer_id', u.customer_id) where id = u.id;
   end loop;
-  insert into public.patient_conditions (customer_id, condition, consent_at)
-  values (cid, 'Pain in both knees for about three months, worse in the morning. I take ibuprofen sometimes.', now());
+  insert into public.patient_conditions (customer_id, conditions, feeling, medication, consent_at)
+  values (cid, array['High blood pressure', 'Arthritis or joint pain'], 'Pain in both knees for about three months, worse in the morning.', 'Ibuprofen sometimes', now());
 end $$;

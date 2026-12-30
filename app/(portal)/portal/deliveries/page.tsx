@@ -12,9 +12,9 @@ export default async function PortalDeliveries() {
 
   const db = await createClient()
   const { data: dns } = await db.from('delivery_notes')
-    .select('id, dn_no, date, status')
+    .select('id, dn_no, delivery_date, status')
     .eq('customer_id', profile.customer_id!)
-    .order('date', { ascending: false })
+    .order('delivery_date', { ascending: false })
 
   return (
     <div>
@@ -24,7 +24,7 @@ export default async function PortalDeliveries() {
         <p className="mt-6 text-muted-foreground">No delivery notes yet.</p>
       ) : (
         <div className="mt-4 overflow-x-auto">
-          <table className="w-full text-sm">
+          <table className="w-full text-sm [&_td]:pr-4 [&_td]:whitespace-nowrap [&_th]:pr-4 [&_th]:whitespace-nowrap">
             <thead>
               <tr className="border-b text-left text-muted-foreground">
                 <th className="pb-2 font-medium">DN #</th>
@@ -37,14 +37,14 @@ export default async function PortalDeliveries() {
               {dns.map((dn) => (
                 <tr key={dn.id}>
                   <td className="py-2.5 font-medium">{dn.dn_no}</td>
-                  <td className="py-2.5">{formatDate(dn.date)}</td>
+                  <td className="py-2.5">{formatDate(dn.delivery_date)}</td>
                   <td className="py-2.5">
                     <span className={`inline-block rounded-full px-2 py-0.5 text-xs font-medium ${
                       dn.status === 'delivered' ? 'bg-green-50 text-green-700'
                         : dn.status === 'in_transit' ? 'bg-blue-50 text-blue-700'
                         : 'bg-amber-50 text-amber-700'
                     }`}>
-                      {dn.status}
+                      {dn.status.replace("_", " ")}
                     </span>
                   </td>
                   <td className="py-2.5">

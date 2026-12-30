@@ -16,7 +16,7 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import type { NavGroup } from '@/lib/nav'
+import type { NavGroup, NavItem } from '@/lib/nav'
 import logo from '@/public/brand/logo.png'
 
 const ICONS: Record<string, LucideIcon> = {
@@ -29,15 +29,17 @@ const ICONS: Record<string, LucideIcon> = {
   UserCog, Users, Wallet, Warehouse, Zap,
 }
 
-export function BrandLogo({ className }: { className?: string }) {
+const isActive = (item: NavItem, pathname: string) => pathname === item.href || (!item.exact && pathname.startsWith(item.href + '/'))
+
+export function BrandLogo({ className, home = '/dashboard' }: { className?: string; home?: string }) {
   return (
-    <Link href="/dashboard" aria-label="Terebra Agri Services, dashboard" className={cn('block', className)}>
+    <Link href={home} aria-label="Terebra Agri Services, home" className={cn('block', className)}>
       <Image src={logo} alt="Terebra Agri Services" priority className="h-8 w-auto" />
     </Link>
   )
 }
 
-function CollapsibleGroup({ group, defaultOpen }: { group: NavGroup; defaultOpen: boolean }) {
+function CollapsibleGroup({ group, defaultOpen, onNavigate }: { group: NavGroup; defaultOpen: boolean; onNavigate?: () => void }) {
   const [open, setOpen] = useState(defaultOpen)
   const pathname = usePathname()
 
@@ -50,10 +52,10 @@ function CollapsibleGroup({ group, defaultOpen }: { group: NavGroup; defaultOpen
         <ul className="space-y-0.5">
           {items.map((item) => {
             const Icon = ICONS[item.icon] ?? LayoutDashboard
-            const active = pathname === item.href || pathname.startsWith(item.href + '/')
+            const active = isActive(item, pathname)
             return (
               <li key={item.href}>
-                <NavLink item={item} Icon={Icon} active={active} />
+                <NavLink item={item} Icon={Icon} active={active} onNavigate={onNavigate} />
               </li>
             )
           })}
@@ -62,7 +64,7 @@ function CollapsibleGroup({ group, defaultOpen }: { group: NavGroup; defaultOpen
     )
   }
 
-  const hasActive = items.some((i) => pathname === i.href || pathname.startsWith(i.href + '/'))
+  const hasActive = items.some((i) => isActive(i, pathname))
 
   return (
     <div>
@@ -89,10 +91,10 @@ function CollapsibleGroup({ group, defaultOpen }: { group: NavGroup; defaultOpen
         <ul className="space-y-0.5 overflow-hidden">
           {items.map((item) => {
             const Icon = ICONS[item.icon] ?? LayoutDashboard
-            const active = pathname === item.href || pathname.startsWith(item.href + '/')
+            const active = isActive(item, pathname)
             return (
               <li key={item.href}>
-                <NavLink item={item} Icon={Icon} active={active} />
+                <NavLink item={item} Icon={Icon} active={active} onNavigate={onNavigate} />
               </li>
             )
           })}
@@ -134,20 +136,20 @@ export function NavLinks({ groups, onNavigate }: { groups: NavGroup[]; onNavigat
       {groups.map((g, gi) => {
         const items = g.items.filter((i) => i.ready)
         if (!items.length) return null
-        const hasActive = items.some((i) => pathname === i.href || pathname.startsWith(i.href + '/'))
+        const hasActive = items.some((i) => isActive(i, pathname))
         return (
-          <CollapsibleGroup key={g.label ?? gi} group={g} defaultOpen={!g.label || hasActive} />
+          <CollapsibleGroup key={g.label ?? gi} group={g} defaultOpen={!g.label || hasActive || groups.length <= 3} onNavigate={onNavigate} />
         )
       })}
     </nav>
   )
 }
 
-export function Sidebar({ groups }: { groups: NavGroup[] }) {
+export function Sidebar({ groups, home }: { groups: NavGroup[]; home?: string }) {
   return (
     <aside className="hidden w-64 shrink-0 flex-col rounded-3xl bg-card neu-raised md:flex">
       <div className="flex h-[72px] items-center px-6">
-        <BrandLogo />
+        <BrandLogo home={home} />
       </div>
       <div className="flex-1 overflow-y-auto px-3 pb-6 pt-1 [scrollbar-width:thin]">
         <NavLinks groups={groups} />

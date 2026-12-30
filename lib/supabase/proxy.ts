@@ -56,6 +56,10 @@ export async function updateSession(request: NextRequest) {
   if (role === 'customer' && !inCustomerPortal && !path.startsWith('/auth')) return redirect('/portal')
   if (role !== 'customer' && inCustomerPortal) return redirect('/dashboard')
 
+  // The doctor (Care Team) works with patients only.
+  const forDoctor = path === '/dashboard' || path === '/patient-conditions' || path.startsWith('/patient-conditions/')
+  if (role === 'care' && !forDoctor && !path.startsWith('/auth')) return redirect('/dashboard')
+
   // Suppliers live in their own portal; staff never see it.
   // Exactly the portal ("/supplier" or "/supplier/..."), not /suppliers or /supplier-invoices.
   const inPortal = path === '/supplier' || path.startsWith('/supplier/')

@@ -12,9 +12,9 @@ export default async function PortalReceipts() {
 
   const db = await createClient()
   const { data: receipts } = await db.from('receipts')
-    .select('id, receipt_no, date, total')
+    .select('id, receipt_no, receipt_date, total_received')
     .eq('customer_id', profile.customer_id!)
-    .order('date', { ascending: false })
+    .order('receipt_date', { ascending: false })
 
   return (
     <div>
@@ -24,7 +24,7 @@ export default async function PortalReceipts() {
         <p className="mt-6 text-muted-foreground">No receipts yet.</p>
       ) : (
         <div className="mt-4 overflow-x-auto">
-          <table className="w-full text-sm">
+          <table className="w-full text-sm [&_td]:pr-4 [&_td]:whitespace-nowrap [&_th]:pr-4 [&_th]:whitespace-nowrap">
             <thead>
               <tr className="border-b text-left text-muted-foreground">
                 <th className="pb-2 font-medium">Receipt #</th>
@@ -37,8 +37,8 @@ export default async function PortalReceipts() {
               {receipts.map((r) => (
                 <tr key={r.id}>
                   <td className="py-2.5 font-medium">{r.receipt_no}</td>
-                  <td className="py-2.5">{formatDate(r.date)}</td>
-                  <td className="py-2.5 text-right">{money(r.total)}</td>
+                  <td className="py-2.5">{formatDate(r.receipt_date)}</td>
+                  <td className="py-2.5 text-right">{money(r.total_received)}</td>
                   <td className="py-2.5">
                     <Link href={`/api/receipts/${r.id}/pdf`}
                           className="text-primary underline-offset-4 hover:underline"

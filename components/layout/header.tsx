@@ -13,16 +13,19 @@ export function initials(name: string) {
 }
 
 export function Header({ profile, unread, groups }: { profile: Profile; unread: number; groups: NavGroup[] }) {
+  // Search and notifications are about sales and stock, so patients and the doctor do not get them.
+  const office = profile.role !== 'customer' && profile.role !== 'care'
+  const home = profile.role === 'customer' ? '/portal' : '/dashboard'
   const name = profile.full_name || profile.email || "User"
   return (
     <header className="z-30 flex h-16 shrink-0 items-center gap-3 border-b bg-card px-4 md:h-[72px] md:rounded-3xl md:border-0 md:px-6 md:neu-raised">
-      <MobileNav groups={groups} />
-      <Link href="/dashboard" className="md:hidden" aria-label="Dashboard">
+      <MobileNav groups={groups} home={home} />
+      <Link href={home} className="md:hidden" aria-label="Home">
         <Image src={mark} alt="" className="size-7" />
       </Link>
-      <GlobalSearch />
+      {office && <GlobalSearch />}
       <div className="flex-1" />
-      <Link
+      {office && <Link
         href="/notifications"
         className="relative grid size-10 place-items-center rounded-xl text-muted-foreground transition-shadow hover:text-foreground hover:neu-raised-sm active:neu-pressed"
         aria-label={`Notifications (${unread} unread)`}
@@ -33,7 +36,7 @@ export function Header({ profile, unread, groups }: { profile: Profile; unread: 
             {unread > 99 ? '99+' : unread}
           </span>
         )}
-      </Link>
+      </Link>}
       <div className="flex items-center gap-3 border-l pl-3">
         <span className="grid size-9 place-items-center rounded-full bg-sidebar text-xs font-semibold text-primary" aria-hidden>
           {initials(name)}

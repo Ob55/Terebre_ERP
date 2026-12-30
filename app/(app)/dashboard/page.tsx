@@ -174,7 +174,7 @@ export default async function DashboardPage() {
   const profile = await requireRole('admin', 'lead', 'viewer', 'agent', 'rider', 'finance', 'care')
   if (profile.role === 'agent') return <AgentDashboard agentUserId={profile.id} />
   if (profile.role === 'rider') return <RiderDashboard riderUserId={profile.id} />
-  if (profile.role === 'care') return <CareDashboard />
+  if (profile.role === 'care') return <CareDashboard name={profile.full_name} />
   if (profile.role === 'finance') return <FinanceDashboard />
   const canWrite = profile.role !== 'viewer'
   const supabase = await createClient()

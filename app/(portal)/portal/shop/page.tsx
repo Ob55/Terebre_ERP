@@ -1,110 +1,52 @@
 import Link from 'next/link'
-import { ArrowLeft, ShoppingCart } from 'lucide-react'
-import { createClient } from '@/lib/supabase/server'
-import { TEST_SKU } from '@/lib/shop/catalogue'
+import { redirect } from 'next/navigation'
+import { ChevronRight } from 'lucide-react'
+import { getFreshProfile } from '@/lib/auth'
+import { createAdminClient } from '@/lib/supabase/admin'
+import { shopProducts } from '@/lib/shop/patient'
+import { Shop } from './shop'
 
 export const metadata = { title: 'Shop' }
 
-const kes = new Intl.NumberFormat('en-KE', { style: 'currency', currency: 'KES', minimumFractionDigits: 0 })
+type Unpaid = { web_key: string; so_no: string; payment_codes: { status: string }[]; invoices: { total: number; status: string }[] }
 
-type Product = {
-  id: string
-  name: string
-  sku: string
-  line: string
-  unit: string
-  pack_size: string | null
-  sell_price: number
-  active: boolean
-}
-
-const LINE_ORDER = ['Herbal teas', 'Extracts', 'Ointments', 'Cashew', 'Flours'] as const
-const LINE_COLORS: Record<string, string> = {
-  'Herbal teas': 'bg-[#7ED957]/15 text-[#3F7A22]',
-  Extracts: 'bg-amber-50 text-amber-700',
-  Ointments: 'bg-purple-50 text-purple-700',
-  Cashew: 'bg-orange-50 text-orange-700',
-  Flours: 'bg-sky-50 text-sky-700',
-}
-
-export default async function ShopPage() {
-  const supabase = await createClient()
-  const { data: products } = await supabase
-    .from('products')
-    .select('id, name, sku, line, unit, pack_size, sell_price, active')
-    .eq('active', true)
-    .gt('sell_price', 0)
-    .neq('sku', TEST_SKU)
-    .order('line')
-    .order('name')
-
-  const rows = (products ?? []) as Product[]
-
-  const grouped = rows.reduce<Record<string, Product[]>>((acc, p) => {
-    acc[p.line] ??= []
-    acc[p.line].push(p)
-    return acc
-  }, {})
-
-  const lines = Object.keys(grouped).sort((a, b) => {
-    const ai = LINE_ORDER.indexOf(a as (typeof LINE_ORDER)[number])
-    const bi = LINE_ORDER.indexOf(b as (typeof LINE_ORDER)[number])
-    return (ai === -1 ? 99 : ai) - (bi === -1 ? 99 : bi)
-  })
+export default async function ShopPage({ searchParams }: { searchParams: Promise<{ add?: string | string[] }> }) {
+  // Read from the database, not the login token: the admin client below skips the usual access rules.
+  const me = await getFreshProfile()
+  if (!me?.active || me.role !== 'customer') redirect('/login')
+  const { add } = await searchParams
+  const db = createAdminClient()
+  const [products, { data: customer }, { data: orders }] = await Promise.all([
+    shopProducts(db),
+    db.from('customers').select('location').eq('id', me.customer_id!).single(),
+    db.from('sales_orders').select('web_key, so_no, payment_codes(status), invoices(total, status)')
+      .eq('customer_id', me.customer_id!).eq('source', 'web').eq('status', 'open').order('created_at', { ascending: false }).limit(20),
+  ])
+  const unpaid = ((orders ?? []) as unknown as Unpaid[]).filter((o) => o.invoices[0] && !['paid', 'void'].includes(o.invoices[0].status))
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center gap-3">
-        <Link href="/portal" className="grid size-8 place-items-center rounded-lg hover:bg-muted">
-          <ArrowLeft className="size-4" />
-        </Link>
-        <div>
-          <h1 className="text-xl font-semibold">Shop</h1>
-          <p className="text-sm text-muted-foreground">{rows.length} products available</p>
-        </div>
+      <div>
+        <h1 className="text-xl font-semibold">Shop</h1>
+        <p className="mt-1 text-sm text-muted-foreground">Choose your products, then pay to our Paybill.</p>
       </div>
-
-      {lines.map((line) => (
-        <section key={line}>
-          <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-muted-foreground">{line}</h2>
-          <div className="grid gap-3 sm:grid-cols-2">
-            {grouped[line].map((p) => (
-              <div
-                key={p.id}
-                className="flex flex-col rounded-2xl bg-card p-4 neu-raised"
-              >
-                <div className="flex items-start gap-3">
-                  <span className={`mt-0.5 grid size-10 shrink-0 place-items-center rounded-lg text-xs font-bold ${LINE_COLORS[line] ?? 'bg-muted text-muted-foreground'}`}>
-                    {p.name.split(' ').map((w) => w[0]).join('').slice(0, 2).toUpperCase()}
-                  </span>
-                  <div className="min-w-0 flex-1">
-                    <p className="text-sm font-semibold leading-snug">{p.name}</p>
-                    <p className="mt-0.5 text-xs text-muted-foreground">
-                      {p.pack_size ?? p.unit} · {p.sku}
-                    </p>
-                  </div>
-                </div>
-                <div className="mt-4 flex items-end justify-between">
-                  <p className="text-lg font-semibold tabular-nums">{kes.format(Number(p.sell_price))}</p>
-                  <button
-                    type="button"
-                    className="inline-flex h-9 items-center gap-2 rounded-xl bg-[#7ED957] px-4 text-sm font-medium text-white transition-colors hover:bg-[#6BC448]"
-                  >
-                    <ShoppingCart className="size-4" />
-                    Add
-                  </button>
-                </div>
-              </div>
+      {unpaid.length > 0 && (
+        <section className="rounded-xl border bg-white p-5 shadow-sm">
+          <h2 className="text-base font-semibold">Waiting for payment</h2>
+          <ul className="mt-2 divide-y">
+            {unpaid.map((o) => (
+              <li key={o.web_key}>
+                <Link href={`/portal/shop/${o.web_key}`} className="flex min-h-12 items-center justify-between gap-3 py-2 text-sm hover:underline">
+                  <span><strong className="font-medium">{o.so_no}</strong> · Ksh {Number(o.invoices[0].total).toLocaleString('en-KE')}
+                    {o.payment_codes.some((c) => c.status === 'pending') && ' · checking your code'}</span>
+                  <ChevronRight className="size-4 text-muted-foreground" />
+                </Link>
+              </li>
             ))}
-          </div>
+          </ul>
         </section>
-      ))}
-
-      {rows.length === 0 && (
-        <div className="rounded-2xl bg-card p-10 text-center text-sm text-muted-foreground neu-raised">
-          No products available yet. Check back soon.
-        </div>
       )}
+      <Shop key={String(add ?? '')} products={products} added={String(add ?? '').split(',')} location={customer?.location ?? ''} />
     </div>
   )
 }

@@ -22,6 +22,7 @@ function browser() {
     headers: { 'content-type': 'application/json', cookie: [...jar].map(([n, v]) => `${n}=${v}`).join('; ') }, body: JSON.stringify(body) })
   return { sb, register }
 }
+const HEALTH = { conditions: ['Asthma'], other: '', feeling: '  Headache for two weeks ', medication: '' }
 const DETAILS = { full_name: 'New Middle Patient', phone: '0798000111', date_of_birth: '1990-05-20', gender: 'female', location: 'Nyeri' }
 async function signUp(extra = {}) {
   const b = browser(), email = `signup-${crypto.randomUUID()}@terebra.local`
@@ -52,7 +53,7 @@ try {
   const a = await signUp(), pa = await profile(a.id)
   check('signing up gives no session before the code', a.session === null)
   check('a new sign-up has no access', pa.active === false && pa.role === 'viewer' && !pa.customer_id, pa)
-  check('registration is refused before the code', (await a.register({ condition: 'Headache', consent: true })).status === 401)
+  check('registration is refused before the code', (await a.register({ health: HEALTH, consent: true })).status === 401)
   check('an id in the request proves nothing', (await browser().register({ userId: a.id })).status === 401)
   const { code, html } = await codeFor(a.email)
   check('the email carries a 6-digit code and no medical details', /^\d{6}$/.test(code ?? '') && !/condition/i.test(html), code)
@@ -65,13 +66,13 @@ try {
   const ok = await a.sb.auth.verifyOtp({ email: a.email, token: code, type: 'signup' })
   check('the right code signs them in', !!ok.data.session, ok.error?.message)
   check('confirming alone cannot read customers', ((await a.sb.from('customers').select('id').limit(5)).data ?? []).length === 0)
-  const res = await a.register({ condition: '  Headache for two weeks ', consent: true }), json = await res.json(), done = await profile(a.id)
+  const res = await a.register({ health: HEALTH, consent: true }), json = await res.json(), done = await profile(a.id)
   check('registration makes an active patient, never staff', res.status === 200 && json.conditionSaved && done.role === 'customer' && done.active, { json, done })
   const c = (await db.from('customers').select('full_name, email, phone, date_of_birth, gender, location').eq('id', done.customer_id).single()).data
   check('every detail is saved', c?.full_name === DETAILS.full_name && c.email === a.email && c.phone === '254798000111' && c.date_of_birth === DETAILS.date_of_birth && c.gender === 'female' && c.location === 'Nyeri', c)
   await a.sb.auth.refreshSession()
-  const own = await a.sb.from('patient_conditions').select('condition, status')
-  check('the patient sees their own condition, waiting', own.data?.length === 1 && own.data[0].condition === 'Headache for two weeks' && own.data[0].status === 'waiting', own)
+  const own = await a.sb.from('patient_conditions').select('conditions, feeling, status')
+  check('the patient sees their own condition, waiting', own.data?.length === 1 && own.data[0].feeling === 'Headache for two weeks' && own.data[0].conditions.join() === 'Asthma' && own.data[0].status === 'waiting', own)
   check('the patient sees only their own record', (await a.sb.from('customers').select('id')).data?.length === 1)
   const { data: { user } } = await db.auth.admin.getUserById(a.id)
   check('the condition is not kept in the login account', !JSON.stringify(user.user_metadata).includes('Headache'))
@@ -79,7 +80,7 @@ try {
 
   await Promise.all(['admin', 'lead', 'viewer', 'supplier', 'doctor'].map(async (name) => {
     const b = browser(), { data } = await b.sb.auth.signInWithPassword({ email: `${name}@terebra.local`, password: PASSWORD })
-    const before = await profile(data.user.id), r = await b.register({ condition: 'Headache', consent: true }), now = await profile(data.user.id)
+    const before = await profile(data.user.id), r = await b.register({ health: HEALTH, consent: true }), now = await profile(data.user.id)
     check(`the ${name} account cannot be turned into a patient`, r.status === 409 && JSON.stringify(now) === JSON.stringify(before), now)
   }))
 
@@ -91,7 +92,7 @@ try {
     return (await u.register()).status === 400 && (await profile(u.id)).active === false
   }))
   check('bad details leave the account switched off', bad.every(Boolean), bad)
-  const noConsent = await confirmed(), nc = await (await noConsent.register({ condition: 'Headache' })).json()
+  const noConsent = await confirmed(), nc = await (await noConsent.register({ health: HEALTH })).json()
   check('a condition without consent is not saved', nc.ok && nc.conditionSaved === false, nc)
 } finally {
   const ids = (await Promise.all(made.map(profile))).map((p) => p?.customer_id).filter(Boolean)

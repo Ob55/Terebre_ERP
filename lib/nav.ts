@@ -1,6 +1,6 @@
 import type { Role } from '@/lib/types'
 
-export type NavItem = { name: string; href: string; icon: string; roles: Role[]; ready: boolean }
+export type NavItem = { name: string; href: string; icon: string; roles: Role[]; ready: boolean; exact?: boolean }
 export type NavGroup = { label?: string; items: NavItem[] }
 
 const STAFF: Role[] = ['admin', 'lead', 'viewer', 'finance', 'care']
@@ -65,7 +65,7 @@ export const NAV: NavGroup[] = [
   {
     label: 'Health',
     items: [
-      { name: 'Patient conditions', href: '/patient-conditions', icon: 'HeartPulse', roles: [...WRITERS, 'care'], ready: true },
+      { name: 'Patients', href: '/patient-conditions', icon: 'HeartPulse', roles: [...WRITERS, 'care'], ready: true },
       { name: 'Health profiles', href: '/health', icon: 'HeartPulse', roles: STAFF, ready: true },
       { name: 'Appointments', href: '/appointments', icon: 'CalendarCheck', roles: STAFF, ready: true },
       { name: 'Formulation requests', href: '/formulation-requests', icon: 'FlaskRound', roles: STAFF, ready: true },
@@ -125,7 +125,25 @@ export const NAV: NavGroup[] = [
   },
 ]
 
+// The doctor works with patients only: no selling, buying, catalogue or delivery. lib/supabase/proxy.ts keeps them there.
+const DOCTOR_NAV: NavGroup[] = [{ items: [
+  { name: 'Dashboard', href: '/dashboard', icon: 'LayoutDashboard', roles: ['care'], ready: true },
+  { name: 'Patients', href: '/patient-conditions', icon: 'HeartPulse', roles: ['care'], ready: true },
+] }]
+
+const portal = (name: string, href: string, icon: string, exact = false): NavItem => ({ name, href, icon, roles: ['customer'], ready: true, exact })
+const PATIENT_NAV: NavGroup[] = [
+  { items: [portal('Home', '/portal', 'LayoutDashboard', true), portal('My health', '/portal/health', 'HeartPulse'), portal('Shop', '/portal/shop', 'ShoppingCart')] },
+  { label: 'Documents', items: [
+    portal('Invoices', '/portal/invoices', 'FileText'), portal('Quotations', '/portal/quotations', 'FileCheck'),
+    portal('Receipts', '/portal/receipts', 'ReceiptText'), portal('Deliveries', '/portal/deliveries', 'Truck'),
+  ] },
+  { label: 'Account', items: [portal('My account', '/portal/account', 'UserCog'), portal('Feedback', '/portal/contact', 'MessageCircle')] },
+]
+
 export function navFor(role: Role): NavGroup[] {
+  if (role === 'care') return DOCTOR_NAV
+  if (role === 'customer') return PATIENT_NAV
   return NAV.map((g) => ({ ...g, items: g.items.filter((i) => i.roles.includes(role)) })).filter(
     (g) => g.items.length > 0
   )

@@ -12,9 +12,9 @@ export default async function PortalInvoices() {
 
   const db = await createClient()
   const { data: invoices } = await db.from('invoices')
-    .select('id, invoice_no, date, due_date, total, status')
+    .select('id, invoice_no, invoice_date, due_date, total, status')
     .eq('customer_id', profile.customer_id!)
-    .order('date', { ascending: false })
+    .order('invoice_date', { ascending: false })
 
   return (
     <div>
@@ -24,7 +24,7 @@ export default async function PortalInvoices() {
         <p className="mt-6 text-muted-foreground">No invoices yet.</p>
       ) : (
         <div className="mt-4 overflow-x-auto">
-          <table className="w-full text-sm">
+          <table className="w-full text-sm [&_td]:pr-4 [&_td]:whitespace-nowrap [&_th]:pr-4 [&_th]:whitespace-nowrap">
             <thead>
               <tr className="border-b text-left text-muted-foreground">
                 <th className="pb-2 font-medium">Invoice #</th>
@@ -39,7 +39,7 @@ export default async function PortalInvoices() {
               {invoices.map((inv) => (
                 <tr key={inv.id}>
                   <td className="py-2.5 font-medium">{inv.invoice_no}</td>
-                  <td className="py-2.5">{formatDate(inv.date)}</td>
+                  <td className="py-2.5">{formatDate(inv.invoice_date)}</td>
                   <td className="py-2.5">{formatDate(inv.due_date)}</td>
                   <td className="py-2.5 text-right">{money(inv.total)}</td>
                   <td className="py-2.5">
@@ -48,7 +48,7 @@ export default async function PortalInvoices() {
                         : inv.status === 'overdue' ? 'bg-red-50 text-red-700'
                         : 'bg-amber-50 text-amber-700'
                     }`}>
-                      {inv.status}
+                      {inv.status.replace("_", " ")}
                     </span>
                   </td>
                   <td className="py-2.5">

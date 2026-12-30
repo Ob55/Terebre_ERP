@@ -2,13 +2,13 @@ import { NextRequest, NextResponse } from 'next/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { createClient } from '@/lib/supabase/server'
 import { friendly } from '@/lib/errors'
-import { checkCondition, checkDetails } from '@/lib/patient'
+import { checkDetails, readHealth } from '@/lib/patient'
 
 // Last step of patient sign-up, after the emailed code is accepted. The person is whoever the session says,
 // never an id in the request. It only finishes a self-made account that has no role yet, so it can never
 // change a staff, supplier or existing patient account. 409 means "nothing to finish here".
 export async function POST(req: NextRequest) {
-  const body = await req.json().catch(() => null) as { condition?: unknown; consent?: unknown } | null
+  const body = await req.json().catch(() => null) as { health?: unknown; consent?: unknown } | null
   const fail = (error: string, status = 400) => NextResponse.json({ error }, { status })
 
   const { data } = await (await createClient()).auth.getUser()
@@ -48,9 +48,10 @@ export async function POST(req: NextRequest) {
 
   // Missing when the person came back later to confirm: the portal then asks for it.
   let conditionSaved = false
-  if (typeof body?.condition === 'string' && body.consent === true && !checkCondition(body.condition)) {
+  const health = readHealth(body?.health)
+  if ('row' in health && body?.consent === true) {
     const { error: cErr } = await db.from('patient_conditions')
-      .insert({ customer_id: customer.id, condition: body.condition.trim(), consent_at: new Date().toISOString() })
+      .insert({ customer_id: customer.id, ...health.row, consent_at: new Date().toISOString() })
     if (cErr) console.error('[register] condition not saved:', cErr.code)
     conditionSaved = !cErr
   }
