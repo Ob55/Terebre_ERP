@@ -264,6 +264,13 @@ check('stock reserved, available = on hand - reserved',
     const { data: theirs, error: tErr } = await svc.from('patient_conditions').insert({ customer_id: other.id, feeling: 'Private to them', consent_at }).select('id').single()
     if (tErr) throw tErr
     const mine = (await patient.from('customers').select('id').single()).data.id
+    const before = (await svc.from('customers').select('location, member_discount, credit_balance').eq('id', mine).single()).data
+    for (const part of [{ member_discount: 50 }, { credit_balance: 9999 }, { membership_tier: 'gold' }, { loyalty_points: 999 }, { full_name: 'Someone Else' }])
+      check(`patient cannot change their own ${Object.keys(part)[0]}`, !!(await patient.from('customers').update(part).eq('id', mine)).error)
+    check('patient can change their own location', !(await patient.from('customers').update({ location: 'Thika' }).eq('id', mine)).error
+      && (await svc.from('customers').select('location, member_discount').eq('id', mine).single()).data.location === 'Thika')
+    await svc.from('customers').update({ location: before.location }).eq('id', mine)
+    check('staff can still set a discount', !(await admin.from('customers').update({ member_discount: before.member_discount }).eq('id', mine)).error)
     const add = await patient.from('patient_conditions').insert({ customer_id: mine, feeling: 'RLS test condition', consent_at }).select('id').single()
     if (add.data) made.push(add.data.id)
     check('patient can add their own condition', !add.error, add.error?.message)
