@@ -13,9 +13,9 @@ const BODY = 'Helvetica'
 const HEADING = 'Helvetica'
 
 export const s = StyleSheet.create({
-  page: { padding: 40, paddingTop: 50, fontSize: 9.5, fontFamily: BODY, color: INK },
+  page: { paddingHorizontal: 40, paddingTop: 32, paddingBottom: 50, fontSize: 9.5, fontFamily: BODY, color: INK },
   accentBar: { position: 'absolute', top: 0, left: 0, right: 0, height: 4, backgroundColor: GREEN },
-  header: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 28 },
+  header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 20 },
   brandRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   logo: { width: 26, height: 26, borderRadius: 5, backgroundColor: GREEN, color: INK, fontFamily: HEADING, fontWeight: 700, fontSize: 15, textAlign: 'center', paddingTop: 5 },
   company: { fontSize: 14, fontFamily: HEADING, fontWeight: 700, color: '#1F2937' },

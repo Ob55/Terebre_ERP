@@ -31,7 +31,7 @@ function InvoicePdf({ d }: { d: InvoiceDoc }) {
           </View>
         </View>
 
-        <View style={[s.between, { marginBottom: 18 }]}>
+        <View style={[s.between, { marginBottom: 14 }]}>
           <View>
             <Text style={s.label}>Bill to</Text>
             <Text style={s.bold}>{c.full_name}</Text>
@@ -56,8 +56,8 @@ function InvoicePdf({ d }: { d: InvoiceDoc }) {
             <Text key={h} style={[{ flex: cols[k] }, k > 0 ? s.right : {}]}>{h}</Text>
           ))}
         </View>
-        {d.lines.map((l) => (
-          <View key={l.id} style={s.tr} wrap={false}>
+        {d.lines.map((l, idx) => (
+          <View key={l.id} style={idx % 2 ? s.trAlt : s.tr} wrap={false}>
             <Text style={{ flex: cols[0] }}>{l.description}</Text>
             <Text style={[{ flex: cols[1] }, s.right]}>{Number(l.qty)}</Text>
             <Text style={[{ flex: cols[2] }, s.right]}>{kes(l.unit_price)}</Text>
@@ -65,7 +65,7 @@ function InvoicePdf({ d }: { d: InvoiceDoc }) {
           </View>
         ))}
 
-        <View style={{ alignSelf: 'flex-end', width: 220, marginTop: 10 }}>
+        <View style={{ alignSelf: 'flex-end', width: 240, marginTop: 10 }}>
           {[
             ['Subtotal', kes(i.subtotal)],
             ...(Number(i.discount) ? [['Discount', '- ' + kes(i.discount)]] : []),
