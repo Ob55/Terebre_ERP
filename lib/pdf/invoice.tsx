@@ -8,7 +8,7 @@ const STATUS: Record<string, string> = { unpaid: 'Unpaid', part_paid: 'Part paid
 
 function InvoicePdf({ d }: { d: InvoiceDoc }) {
   const { invoice: i, customer: c, settings: st } = d
-  const cols = [3.4, 0.8, 1.3, 1.1, 1.4]
+  const cols = [4.0, 1.0, 1.5, 1.5]
   return (
     <Document title={`Invoice ${i.invoice_no}`} author={st.company_name}>
       <Page size="A4" style={s.page}>
@@ -52,7 +52,7 @@ function InvoicePdf({ d }: { d: InvoiceDoc }) {
         </View>
 
         <View style={s.th}>
-          {['Description', 'Qty', 'Unit price', 'Discount', 'Amount'].map((h, k) => (
+          {['Description', 'Qty', 'Unit price', 'Amount'].map((h, k) => (
             <Text key={h} style={[{ flex: cols[k] }, k > 0 ? s.right : {}]}>{h}</Text>
           ))}
         </View>
@@ -61,8 +61,7 @@ function InvoicePdf({ d }: { d: InvoiceDoc }) {
             <Text style={{ flex: cols[0] }}>{l.description}</Text>
             <Text style={[{ flex: cols[1] }, s.right]}>{Number(l.qty)}</Text>
             <Text style={[{ flex: cols[2] }, s.right]}>{kes(l.unit_price)}</Text>
-            <Text style={[{ flex: cols[3] }, s.right]}>{Number(l.discount) ? kes(l.discount) : '—'}</Text>
-            <Text style={[{ flex: cols[4] }, s.right]}>{kes(l.line_total)}</Text>
+            <Text style={[{ flex: cols[3] }, s.right]}>{kes(l.line_total)}</Text>
           </View>
         ))}
 
