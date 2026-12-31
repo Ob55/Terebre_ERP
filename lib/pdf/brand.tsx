@@ -7,7 +7,7 @@ export function Brand({ st, hideCompanyName }: { st: { company_name: string; log
   return (
     <View style={s.brandRow}>
       {/* eslint-disable-next-line jsx-a11y/alt-text */}
-      <Image src={src} style={{ height: 50, maxWidth: 200, objectFit: 'contain' }} />
+      <Image src={src} style={{ height: 40, maxWidth: 160, objectFit: 'contain' }} />
       {!hideCompanyName && <Text style={s.company}>{st.company_name}</Text>}
     </View>
   )
