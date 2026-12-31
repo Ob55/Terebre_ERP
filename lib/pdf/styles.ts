@@ -13,7 +13,7 @@ const BODY = 'Helvetica'
 const HEADING = 'Helvetica'
 
 export const s = StyleSheet.create({
-  page: { paddingHorizontal: 40, paddingTop: 32, paddingBottom: 50, fontSize: 9.5, fontFamily: BODY, color: INK },
+  page: { paddingHorizontal: 40, paddingTop: 64, paddingBottom: 50, fontSize: 9.5, fontFamily: BODY, color: INK },
   accentBar: { position: 'absolute', top: 0, left: 0, right: 0, height: 4, backgroundColor: GREEN },
   header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 20 },
   brandRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
