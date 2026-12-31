@@ -1,7 +1,8 @@
-import { Document, Page, Text, View, renderToBuffer } from '@react-pdf/renderer'
+import { Document, Image, Page, Text, View, renderToBuffer } from '@react-pdf/renderer'
 import type { InvoiceDoc } from '@/lib/data/invoice'
-import { s, kes, day } from './styles'
+import { s, kes, day, MUTED, GREEN } from './styles'
 import { Brand } from './brand'
+import { mpesaLogoDataUri } from './logo'
 
 const STATUS: Record<string, string> = { unpaid: 'Unpaid', part_paid: 'Part paid', paid: 'Paid', overdue: 'Overdue', void: 'Void' }
 
@@ -16,7 +17,7 @@ function InvoicePdf({ d }: { d: InvoiceDoc }) {
         {i.status === 'paid' && <Text style={{ ...s.stamp, color: '#16A34A' }}>PAID</Text>}
         <View style={s.header}>
           <View>
-            <Brand st={st} />
+            <Brand st={st} hideCompanyName />
             <View style={{ marginTop: 6 }}>
               {st.address && <Text style={s.muted}>{st.address}</Text>}
               {(st.phone || st.email) && <Text style={s.muted}>{[st.phone, st.email].filter(Boolean).join('  ·  ')}</Text>}
@@ -82,7 +83,11 @@ function InvoicePdf({ d }: { d: InvoiceDoc }) {
 
         {i.status !== 'void' && d.balance > 0 && (
           <View style={s.payBox} wrap={false}>
-            <Text style={[s.bold, { fontSize: 11, marginBottom: 4 }]}>How to pay with M-Pesa</Text>
+            <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 6 }}>
+              {/* eslint-disable-next-line jsx-a11y/alt-text */}
+              <Image src={mpesaLogoDataUri()} style={{ height: 22, maxWidth: 90, objectFit: 'contain', marginRight: 8 }} />
+              <Text style={[s.bold, { fontSize: 11 }]}>How to pay with M-Pesa</Text>
+            </View>
             {st.paybill_no ? (
               <>
                 <Text>1. Lipa na M-Pesa {'>'} Pay Bill</Text>
@@ -97,10 +102,38 @@ function InvoicePdf({ d }: { d: InvoiceDoc }) {
         )}
         {i.status === 'void' && i.void_reason && <Text style={{ marginTop: 16 }}>Voided: {i.void_reason}</Text>}
 
-        <Text style={s.footer} fixed>
-          {st.invoice_footer ? st.invoice_footer + '  ·  ' : ''}
-          {st.company_name}
-        </Text>
+        {/* Terms & Conditions */}
+        <View style={{ marginTop: 18 }} wrap={false}>
+          <Text style={[s.bold, { fontSize: 9, marginBottom: 4 }]}>Terms &amp; Conditions</Text>
+          <Text style={{ fontSize: 7.5, color: MUTED, lineHeight: 1.5 }}>
+            1. Payment is due within 7 days of the invoice date unless otherwise agreed in writing.
+          </Text>
+          <Text style={{ fontSize: 7.5, color: MUTED, lineHeight: 1.5 }}>
+            2. All prices are in Kenya Shillings (KES) and inclusive of applicable charges.
+          </Text>
+          <Text style={{ fontSize: 7.5, color: MUTED, lineHeight: 1.5 }}>
+            3. Products are for wellness purposes only and are not a substitute for professional medical advice.
+          </Text>
+          <Text style={{ fontSize: 7.5, color: MUTED, lineHeight: 1.5 }}>
+            4. Returns are accepted within 14 days of delivery for unopened products in original packaging.
+          </Text>
+          <Text style={{ fontSize: 7.5, color: MUTED, lineHeight: 1.5 }}>
+            5. Terebra Botanicals reserves the right to charge interest on overdue amounts at 2% per month.
+          </Text>
+        </View>
+
+        {/* Footer */}
+        <View style={{ position: 'absolute', bottom: 18, left: 40, right: 40, borderTopWidth: 0.5, borderTopColor: '#E5E7EB', paddingTop: 6 }} fixed>
+          <Text style={{ fontSize: 8, color: '#1F2937', textAlign: 'center', fontWeight: 700 }}>
+            Terebra Botanicals is part of the Terebra Agri Services Group
+          </Text>
+          <Text style={{ fontSize: 7.5, color: GREEN, textAlign: 'center', fontStyle: 'italic', marginTop: 2 }}>
+            Quantum Wellness — from nature to soul
+          </Text>
+          <Text style={{ fontSize: 7.5, color: MUTED, textAlign: 'center', marginTop: 2 }}>
+            For more products and services from Terebra visit www.terebra.africa
+          </Text>
+        </View>
       </Page>
     </Document>
   )

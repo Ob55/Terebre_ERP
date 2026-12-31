@@ -2,13 +2,13 @@ import { Image, Text, View } from '@react-pdf/renderer'
 import { s } from './styles'
 import { logoDataUri } from './logo'
 
-export function Brand({ st }: { st: { company_name: string; logo_url?: string | null } }) {
+export function Brand({ st, hideCompanyName }: { st: { company_name: string; logo_url?: string | null }; hideCompanyName?: boolean }) {
   const src = st.logo_url || logoDataUri()
   return (
     <View style={s.brandRow}>
       {/* eslint-disable-next-line jsx-a11y/alt-text */}
-      <Image src={src} style={{ height: 36, maxWidth: 120, objectFit: 'contain' }} />
-      <Text style={s.company}>{st.company_name}</Text>
+      <Image src={src} style={{ height: 36, maxWidth: 160, objectFit: 'contain' }} />
+      {!hideCompanyName && <Text style={s.company}>{st.company_name}</Text>}
     </View>
   )
 }
