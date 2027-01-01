@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { Apple, Calendar, ChevronRight, FileText, FlaskConical, Heart, MessageSquare, Package, Receipt, Ruler, Scale, ScrollText, ShoppingBag, Target, TrendingUp } from 'lucide-react'
+import { Apple, Calendar, ChevronRight, FileText, FlaskConical, Heart, MessageSquare, Ruler, Scale, ShoppingBag, Target, TrendingUp } from 'lucide-react'
 import { getProfile } from '@/lib/auth'
 import { createClient } from '@/lib/supabase/server'
 import { redirect } from 'next/navigation'
@@ -21,11 +21,8 @@ export default async function PortalHome() {
   const { data: custCheck } = await db.from('customers').select('onboarded_at').eq('id', cid).single()
   if (custCheck && !custCheck.onboarded_at) redirect('/portal/onboarding')
 
-  const [inv, qt, rcpt, dn, { data: me }, { data: condition }, { data: hp }, { data: recentOrders }] = await Promise.all([
+  const [inv, { data: me }, { data: condition }, { data: hp }, { data: recentOrders }] = await Promise.all([
     db.from('invoices').select('id', { count: 'exact', head: true }).eq('customer_id', cid),
-    db.from('quotations').select('id', { count: 'exact', head: true }).eq('customer_id', cid),
-    db.from('receipts').select('id', { count: 'exact', head: true }).eq('customer_id', cid),
-    db.from('delivery_notes').select('id', { count: 'exact', head: true }).eq('customer_id', cid),
     db.from('customers').select('full_name, date_of_birth, gender, phone, location, email').eq('id', cid).single(),
     db.from('patient_conditions').select('conditions, feeling, medication, status, called_at').eq('customer_id', cid)
       .order('created_at', { ascending: false }).limit(1).maybeSingle(),
@@ -214,20 +211,11 @@ export default async function PortalHome() {
           {/* Document counts */}
           <section className={card}>
             <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-muted-foreground">Documents</h2>
-            <div className="grid grid-cols-2 gap-3">
-              {[
-                { href: '/portal/invoices', label: 'Invoices', count: inv.count ?? 0, icon: FileText, color: 'text-blue-600' },
-                { href: '/portal/quotations', label: 'Quotes', count: qt.count ?? 0, icon: ScrollText, color: 'text-amber-600' },
-                { href: '/portal/receipts', label: 'Receipts', count: rcpt.count ?? 0, icon: Receipt, color: 'text-green-600' },
-                { href: '/portal/deliveries', label: 'Deliveries', count: dn.count ?? 0, icon: Package, color: 'text-purple-600' },
-              ].map(({ href, label, count, icon: Icon, color }) => (
-                <Link key={href} href={href} className="flex items-center gap-2.5 rounded-lg p-2 text-sm hover:bg-muted/50">
-                  <Icon className={`size-4 ${color}`} />
-                  <span className="font-medium">{count}</span>
-                  <span className="text-muted-foreground">{label}</span>
-                </Link>
-              ))}
-            </div>
+            <Link href="/portal/invoices" className="flex items-center gap-2.5 rounded-lg p-2 text-sm hover:bg-muted/50">
+              <FileText className="size-4 text-blue-600" />
+              <span className="font-medium">{inv.count ?? 0}</span>
+              <span className="text-muted-foreground">Invoices</span>
+            </Link>
           </section>
         </div>
       </div>
