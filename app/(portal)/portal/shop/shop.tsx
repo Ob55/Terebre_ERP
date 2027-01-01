@@ -3,7 +3,7 @@
 import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import Image from 'next/image'
-import { Loader2, Minus, Plus, ShoppingCart } from 'lucide-react'
+import { ImageOff, Loader2, Minus, Plus, ShoppingCart } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -64,9 +64,14 @@ export function Shop({ products, added, location }: { products: ShopProduct[]; a
           <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
             {products.filter((p) => p.line === line).map((p) => (
               <li key={p.id} className="group overflow-hidden rounded-xl bg-card neu-raised">
-                {p.image_url && (
-                  <div className="relative aspect-[4/3] w-full overflow-hidden bg-[#f5f2ee] p-3">
-                    <Image src={p.image_url} alt={p.name} fill className="object-contain" sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw" />
+                {p.image_url ? (
+                  <div className="relative aspect-[4/3] w-full overflow-hidden bg-[#e8f5e0] p-4">
+                    <Image src={p.image_url} alt={p.name} fill className="object-contain drop-shadow-sm" sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw" />
+                  </div>
+                ) : (
+                  <div className="flex aspect-[4/3] w-full flex-col items-center justify-center gap-1.5 bg-[#e8f5e0]">
+                    <ImageOff className="size-6 text-[#7ED957]/60" />
+                    <span className="text-[11px] text-muted-foreground">Image to be updated</span>
                   </div>
                 )}
                 <div className="flex flex-col gap-2 p-3">
