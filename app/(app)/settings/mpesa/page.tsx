@@ -44,21 +44,24 @@ export default async function MpesaSettingsPage() {
           )}
         </CardContent>
       </Card>
-      <Card>
-        <CardHeader>
-          <CardTitle>1. Register callback URLs</CardTitle>
-          <CardDescription>Once per paybill, and again whenever the public URL changes.</CardDescription>
-        </CardHeader>
-        <CardContent><RegisterButton disabled={!configured || !reachable} /></CardContent>
-      </Card>
+      {/* Sandbox only: the live Paybill is registered once, with Connect Paybill above. */}
       {isSandbox() && (
-        <Card>
-          <CardHeader>
-            <CardTitle>2. Test a payment (sandbox)</CardTitle>
-            <CardDescription>Safaricom sends a fake paybill payment to the confirmation URL, exactly like a real customer payment.</CardDescription>
-          </CardHeader>
-          <CardContent><SimulateForm disabled={!configured || !reachable} /></CardContent>
-        </Card>
+        <>
+          <Card>
+            <CardHeader>
+              <CardTitle>1. Register callback URLs</CardTitle>
+              <CardDescription>Once per paybill, and again whenever the public URL changes.</CardDescription>
+            </CardHeader>
+            <CardContent><RegisterButton disabled={!configured || !reachable} /></CardContent>
+          </Card>
+          <Card>
+            <CardHeader>
+              <CardTitle>2. Test a payment (sandbox)</CardTitle>
+              <CardDescription>Safaricom sends a fake paybill payment to the confirmation URL, exactly like a real customer payment.</CardDescription>
+            </CardHeader>
+            <CardContent><SimulateForm disabled={!configured || !reachable} /></CardContent>
+          </Card>
+        </>
       )}
       <p className="text-sm text-muted-foreground">
         Until M-Pesa is live, record paybill payments by hand under Payments. Each M-Pesa code can only be recorded once, so automatic confirmations never double-post.

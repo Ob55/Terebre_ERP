@@ -30,6 +30,24 @@ async function cookiesFor(role) {
   return [...jar].map(([n, v]) => `${n}=${v}`).join('; ')
 }
 
+// A new patient is sent to the onboarding page, which must open (it once redirected to itself forever).
+{
+  const db = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY, { auth: { persistSession: false } })
+  if (!/127\.0\.0\.1|localhost/.test(process.env.NEXT_PUBLIC_SUPABASE_URL)) throw new Error('Refusing to run against a non-local database')
+  const { data: p } = await db.from('profiles').select('customer_id').eq('email', 'patient@terebra.local').single()
+  const onboarded = (at) => db.from('customers').update({ onboarded_at: at }).eq('id', p.customer_id)
+  await onboarded(null)
+  const cookie = await cookiesFor('patient')
+  for (const [page, want] of [['/portal', '/portal/onboarding'], ['/portal/onboarding', 200]]) {
+    const res = await fetch(BASE + page, { headers: { cookie }, redirect: 'manual' })
+    const moved = (await res.text()).match(/NEXT_REDIRECT;[a-z]+;([^;"]+);/)?.[1]
+    const got = res.status >= 300 && res.status < 400 ? new URL(res.headers.get('location'), BASE).pathname : moved ?? res.status
+    if (got !== want) failures++
+    console.log(`${got === want ? 'PASS' : 'FAIL'}  new patient ${page} -> ${got}${got === want ? '' : `  (expected ${want})`}`)
+  }
+  await onboarded(new Date().toISOString())
+}
+
 await Promise.all(Object.keys(EXPECT).map(async (role) => {
   const cookie = await cookiesFor(role)
   for (const page of PAGES) {
