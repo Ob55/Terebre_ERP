@@ -1,13 +1,29 @@
 import { redirect } from 'next/navigation'
+import { headers } from 'next/headers'
 import { getProfile } from '@/lib/auth'
+import { createClient } from '@/lib/supabase/server'
 import { navFor } from '@/lib/nav'
 import { Sidebar } from '@/components/layout/sidebar'
 import { Header } from '@/components/layout/header'
 
-// The same shell as the staff app, with the patient's own menu.
 export default async function PortalLayout({ children }: { children: React.ReactNode }) {
   const profile = await getProfile()
   if (!profile || profile.role !== 'customer') redirect('/login')
+
+  const h = await headers()
+  const pathname = h.get('x-next-pathname') ?? h.get('x-invoke-path') ?? ''
+  const isOnboarding = pathname.startsWith('/portal/onboarding')
+
+  if (!isOnboarding && profile.customer_id) {
+    const db = await createClient()
+    const { data: cust } = await db.from('customers').select('onboarded_at').eq('id', profile.customer_id).single()
+    if (cust && !cust.onboarded_at) redirect('/portal/onboarding')
+  }
+
+  if (isOnboarding) {
+    return <>{children}</>
+  }
+
   const groups = navFor('customer')
 
   return (
