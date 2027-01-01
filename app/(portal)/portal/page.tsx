@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { Apple, Calendar, ChevronRight, FileText, FlaskConical, Heart, MessageSquare, Package, Receipt, Scale, ScrollText, ShoppingBag, Sparkles, Target, TrendingUp } from 'lucide-react'
+import { Apple, Calendar, ChevronRight, FileText, FlaskConical, Heart, MessageSquare, Package, Receipt, Ruler, Scale, ScrollText, ShoppingBag, Target, TrendingUp } from 'lucide-react'
 import { getProfile } from '@/lib/auth'
 import { createClient } from '@/lib/supabase/server'
 import { redirect } from 'next/navigation'
@@ -60,11 +60,11 @@ export default async function PortalHome() {
         <div className={card}>
           <div className="flex items-center gap-3">
             <span className="grid size-10 place-items-center rounded-xl bg-[#7ED957]/15">
-              <Sparkles className="size-5 text-[#3F7A22]" />
+              <Ruler className="size-5 text-[#3F7A22]" />
             </span>
             <div>
-              <p className="text-2xl font-bold">{hp?.wellness_score ?? '—'}</p>
-              <p className="text-xs text-muted-foreground">Wellness score</p>
+              <p className="text-2xl font-bold">{hp?.height_cm ? `${hp.height_cm}` : '—'}<span className="text-sm font-normal text-muted-foreground"> cm</span></p>
+              <p className="text-xs text-muted-foreground">Height</p>
             </div>
           </div>
         </div>
