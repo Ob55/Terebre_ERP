@@ -4,7 +4,8 @@ import { createClient } from '@/lib/supabase/server'
 
 export async function GET(req: Request) {
   const profile = await getProfile()
-  if (!profile || profile.role === 'supplier') return NextResponse.json([])
+  // Staff only: patients and suppliers must never search everyone's records.
+  if (!profile || !['admin', 'lead', 'viewer', 'finance', 'care'].includes(profile.role)) return NextResponse.json([])
   const q = new URL(req.url).searchParams.get('q')?.trim()
   if (!q || q.length < 2) return NextResponse.json([])
   const supabase = await createClient()
