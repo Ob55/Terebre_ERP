@@ -5,8 +5,6 @@ import { NextResponse, type NextRequest } from 'next/server'
 const PUBLIC_PREFIXES = ['/login', '/register', '/auth', '/api/auth/register', '/api/pay', '/api/cron', '/api/shop/', '/i/']
 
 export async function updateSession(request: NextRequest) {
-  // The portal layout needs the path to know it is already on the onboarding page; without it that page redirects to itself.
-  request.headers.set('x-next-pathname', request.nextUrl.pathname)
   let response = NextResponse.next({ request })
 
   const supabase = createServerClient(
