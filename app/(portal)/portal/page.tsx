@@ -18,6 +18,9 @@ export default async function PortalHome() {
   const db = await createClient()
   const cid = profile.customer_id!
 
+  const { data: custCheck } = await db.from('customers').select('onboarded_at').eq('id', cid).single()
+  if (custCheck && !custCheck.onboarded_at) redirect('/portal/onboarding')
+
   const [inv, qt, rcpt, dn, { data: me }, { data: condition }, { data: hp }, { data: recentOrders }] = await Promise.all([
     db.from('invoices').select('id', { count: 'exact', head: true }).eq('customer_id', cid),
     db.from('quotations').select('id', { count: 'exact', head: true }).eq('customer_id', cid),
