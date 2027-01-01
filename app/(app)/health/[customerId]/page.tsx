@@ -14,7 +14,7 @@ import { ActionPlanCard } from './action-plan-card'
 
 export default async function HealthProfilePage({ params }: { params: Promise<{ customerId: string }> }) {
   const { customerId } = await params
-  const me = await requireRole('admin', 'lead', 'viewer')
+  const me = await requireRole('admin', 'lead')
   const canEdit = me.role !== 'viewer'
   const supabase = await createClient()
 

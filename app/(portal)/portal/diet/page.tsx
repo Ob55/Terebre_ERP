@@ -53,8 +53,8 @@ export default async function DietPage() {
                 <div className="grid gap-x-8 gap-y-6 border-t pt-5 sm:grid-cols-2 2xl:grid-cols-3">
                   {(plan.meals as { time: string; name: string; items: string[] }[]).map((meal, i) => (
                     <div key={i} className="min-w-0">
-                      <p className="mb-1 text-sm font-medium text-muted-foreground">{meal.time}</p>
-                      <p className="text-lg font-semibold">{meal.name}</p>
+                      <p className="mb-1 text-lg font-semibold">{meal.time}</p>
+                      {meal.name && <p className="text-lg font-semibold">{meal.name}</p>}
                       <ul className="mt-1.5 space-y-1 text-base text-muted-foreground">
                         {meal.items.map((item, j) => (
                           <li key={j} className="flex items-start gap-1.5">

@@ -13,8 +13,8 @@ export const textLink = 'font-medium text-[#3F7A22] underline-offset-4 hover:und
 export function PortalHead({ title, children, actions }: { title: string; children?: React.ReactNode; actions?: React.ReactNode }) {
   return (
     <header className="mb-7 flex flex-wrap items-end justify-between gap-x-8 gap-y-4 md:mb-9">
-      <div>
-        <h1 className="text-3xl font-semibold leading-tight tracking-tight text-balance md:text-[40px]">{title}</h1>
+      <div className="min-w-0 max-w-full">
+        <h1 className="text-3xl font-semibold leading-tight tracking-tight text-balance break-words md:text-[40px]">{title}</h1>
         {children && <p className="mt-2 max-w-[65ch] text-base text-muted-foreground">{children}</p>}
       </div>
       {actions && <div className="flex flex-wrap gap-3">{actions}</div>}

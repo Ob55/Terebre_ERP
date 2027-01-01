@@ -6,7 +6,7 @@ import { DataTable, type Row } from '@/components/data-table'
 export const metadata = { title: 'Health Profiles' }
 
 export default async function HealthPage() {
-  await requireRole('admin', 'lead', 'viewer')
+  await requireRole('admin', 'lead')
   const supabase = await createClient()
   const { data: profiles } = await supabase
     .from('health_profiles')

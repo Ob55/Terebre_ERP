@@ -5,6 +5,7 @@ import { assertRole } from '@/lib/auth'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { isUuid } from '@/lib/shop/http'
 import { orderNotes } from '@/lib/shop/notes'
+import { CLINIC_FIRST } from '@/lib/goals'
 import { orderStatus, submitCode } from '@/lib/shop/orders'
 
 const ERRORS: Record<string, string> = {
@@ -38,6 +39,7 @@ export async function placeOrder(o: { key: string; items: { product_id: string; 
   const db = createAdminClient()
   const { data: customer } = await db.from('customers').select('full_name, email').eq('id', me.customer_id!).single()
   if (!customer) return { error: 'Something went wrong. Try again.' }
+  if ((await db.rpc('clinic_first', { p_customer: me.customer_id })).data !== false) return { error: CLINIC_FIRST }
   await db.rpc('expire_web_orders')                       // frees stock held by orders nobody paid for
   const { error } = await db.rpc('create_patient_order', {
     p_customer: me.customer_id, p_key: o.key,

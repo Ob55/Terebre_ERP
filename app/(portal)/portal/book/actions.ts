@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache'
 import { assertRole } from '@/lib/auth'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { isUuid } from '@/lib/shop/http'
+import { CLINIC_FIRST } from '@/lib/goals'
 import { CONSULTANTS, MODES, TIMES } from '@/lib/appointments'
 
 const ERRORS: Record<string, string> = {
@@ -24,6 +25,7 @@ export async function bookAppointment(b: { key: string; consultant: string; mode
   if (Number.isNaN(at.getTime())) return { error: 'Choose a day and a time.' }
 
   const db = createAdminClient()
+  if ((await db.rpc('clinic_first', { p_customer: me.customer_id })).data !== false) return { error: CLINIC_FIRST }
   await db.rpc('expire_web_orders')                       // old unpaid bookings stop counting
   const { data, error } = await db.rpc('book_appointment', {
     p_customer: me.customer_id, p_key: b.key, p_practitioner: who.name, p_mode: b.mode, p_at: at.toISOString(),

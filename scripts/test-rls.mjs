@@ -388,5 +388,26 @@ check('stock reserved, available = on hand - reserved',
   check('an unpaid booking that is cancelled frees the appointment', (await svcDb.from('appointments').select('status').eq('id', visit.id).single()).data.status === 'cancelled')
 }
 
+// --- Customer journey (plan of 31 Dec 2026): who may read health details, and the clinic-first block
+{
+  const svcDb = createClient(URL, process.env.SUPABASE_SERVICE_ROLE_KEY, { auth: { persistSession: false } })
+  const patient = await as('patient'), doctor = await as('doctor')
+  const me = (await patient.from('customers').select('id')).data[0].id
+  await svcDb.from('health_profiles').upsert({ customer_id: me }, { onConflict: 'customer_id' })
+  const sees = async (sb) => ((await sb.from('health_profiles').select('id').eq('customer_id', me)).data ?? []).length
+  check('the doctor reads health profiles, the viewer does not', await sees(doctor) === 1 && await sees(viewer) === 0)
+  check('patient, viewer and anon cannot read the clinic-first list', (await Promise.all([patient, viewer, anon].map(async (sb) => ((await sb.from('care_rules').select('id')).data ?? []).length))).every((n) => n === 0))
+  const { data: made } = await svcDb.from('patient_conditions').insert({ customer_id: me, feeling: 'Access test', consent_at: new Date().toISOString(), warning_signs: ['Access test'] }).select('id').single()
+  const blocked = async () => (await svcDb.rpc('clinic_first', { p_customer: me })).data
+  check('a ticked warning sign blocks orders', await blocked() === true)
+  await patient.from('patient_conditions').update({ cleared_at: new Date().toISOString() }).eq('id', made.id)
+  check('a patient cannot clear their own warning sign', await blocked() === true)
+  check('a patient cannot ask about another customer', !!(await patient.rpc('clinic_first', { p_customer: me })).error)
+  await doctor.from('patient_conditions').update({ cleared_at: new Date().toISOString() }).eq('id', made.id)
+  check('the doctor can clear it', await blocked() === false)
+  check('a patient cannot rewrite what they told us', !!(await patient.from('patient_conditions').update({ feeling: 'changed' }).eq('id', made.id)).error)
+  await svcDb.from('patient_conditions').delete().eq('id', made.id)
+}
+
 console.log(failures ? `\n${failures} check(s) failed` : '\nAll checks passed')
 process.exit(failures ? 1 : 0)

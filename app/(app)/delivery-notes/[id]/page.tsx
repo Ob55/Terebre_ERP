@@ -9,6 +9,7 @@ import { StatusBadge } from '@/components/status-badge'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { AssignRiderForm, DispatchButton, OutForDeliveryButton, DeliverForm, FailForm } from './tracking-actions'
+import { ReceiveButton } from './receive-button'
 import { DnSendButton } from './dn-send-button'
 import { cn } from '@/lib/utils'
 
@@ -124,8 +125,11 @@ export default async function DeliveryNotePage(props: { params: Promise<{ id: st
             {!rider && (
               <AssignRiderForm dnId={dn.id} riders={riders ?? []} zones={zones ?? []} />
             )}
-            {rider && (status === 'pending' || isFailed) && (
-              <DispatchButton dnId={dn.id} />
+            {(status === 'pending' || status === 'partial' || isFailed) && (
+              <div className="flex flex-wrap items-start gap-6">
+                <DispatchButton dnId={dn.id} />
+                <div className="space-y-1.5"><p className="text-sm text-muted-foreground">Picked up at the office? No dispatch needed.</p><ReceiveButton dnId={dn.id} /></div>
+              </div>
             )}
             {status === 'dispatched' && (
               <div className="flex flex-wrap gap-2">

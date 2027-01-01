@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { Apple, Calendar, ChevronRight, FlaskConical, HeartPulse, MessageSquare, Phone, CalendarCheck, ShoppingBag } from 'lucide-react'
+import { Apple, Calendar, ChevronRight, FlaskConical, HeartPulse, MessageSquare } from 'lucide-react'
 import { getProfile } from '@/lib/auth'
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
@@ -9,9 +9,11 @@ import { age, date as formatDate, money } from '@/lib/format'
 import { displayPhone } from '@/lib/phone'
 import { GENDER_LABEL } from '@/lib/patient'
 import { CallStatus } from './health/call-status'
-import { PanelTitle, Pill, PortalHead, panel, primaryBtn, quietBtn, textLink } from '@/components/portal'
+import { PanelTitle, Pill, PortalHead, panel, quietBtn, textLink } from '@/components/portal'
 import { feet } from '@/lib/height'
 import { HealthReport } from '@/components/health-report'
+import { JourneyTracker } from '@/components/journey'
+import { getJourney } from '@/lib/journey'
 import { BmiGauge } from '@/components/bmi-gauge'
 
 export const metadata = { title: 'My Wellness Dashboard' }
@@ -31,11 +33,12 @@ export default async function PortalHome() {
     db.from('invoices').select('id, invoice_no, total, status, invoice_date').eq('customer_id', cid).order('invoice_date', { ascending: false }).limit(3),
   ])
 
-  const { data: fee } = await createAdminClient().from('products').select('sell_price').eq('sku', FEE_SKU).eq('active', true).gt('sell_price', 0).maybeSingle()   // patients cannot read products
   if (me && !me.onboarded_at) redirect('/portal/onboarding')
+  const admin = createAdminClient()
+  const [{ data: fee }, journey] = await Promise.all([admin.from('products').select('sell_price').eq('sku', FEE_SKU).eq('active', true).gt('sell_price', 0).maybeSingle(), getJourney(admin, cid)])   // patients cannot read products
 
   const years = age(me?.date_of_birth)
-  const firstName = profile.full_name?.split(' ')[0] ?? 'there'
+  const firstName = (me?.full_name ?? profile.full_name ?? '').trim().split(' ')[0]
 
   const greeting = (() => {
     const h = new Date().toLocaleString('en-GB', { hour: 'numeric', hour12: false, timeZone: 'Africa/Nairobi' })
@@ -49,52 +52,18 @@ export default async function PortalHome() {
 
   return (
     <div className="space-y-6">
-      <PortalHead title={`${greeting}, ${firstName}`}
-        actions={<><Link href="/portal/shop" className={primaryBtn}>Order products</Link><Link href="/portal/book" className={quietBtn}>Book a 1:1</Link></>}>
+      <PortalHead title={firstName ? `${greeting}, ${firstName}` : greeting}
+        actions={<><Link href="/portal/shop" className={quietBtn}>Shop</Link><Link href="/portal/book" className={quietBtn}>Book a 1:1</Link></>}>
         Quantum Wellness, from nature to soul.
       </PortalHead>
 
-      <dl className="overflow-hidden rounded-2xl bg-[#0E1F14] text-white">
-        <div className="grid grid-cols-3 gap-px bg-white/[0.06]">
-          <div className="bg-[#0E1F14] px-5 py-5 md:px-7 md:py-6">
-            <dt className="text-xs font-medium uppercase tracking-wider text-white/50">Height</dt>
-            <dd className="mt-2">
-              {feet(hp?.height_cm) ? <span className="text-2xl font-bold tabular-nums md:text-4xl">{feet(hp?.height_cm)}</span>
-                : <Link href="/portal/account" className="text-sm font-medium text-primary underline-offset-4 hover:underline">Add</Link>}
-            </dd>
-          </div>
-          <div className="bg-[#0E1F14] px-5 py-5 md:px-7 md:py-6">
-            <dt className="text-xs font-medium uppercase tracking-wider text-white/50">Weight</dt>
-            <dd className="mt-2">
-              {hp?.weight_kg ? <>
-                <span className="text-2xl font-bold tabular-nums md:text-4xl">{Number(hp.weight_kg)}<span className="ml-1 text-sm font-normal text-white/50">kg</span></span>
-                {hp?.weight_target_kg && <p className="mt-1 text-xs text-white/50">Target {Number(hp.weight_target_kg)} kg</p>}
-              </> : <Link href="/portal/account" className="text-sm font-medium text-primary underline-offset-4 hover:underline">Add</Link>}
-            </dd>
-          </div>
-          <div className="bg-[#0E1F14] px-5 py-5 md:px-7 md:py-6">
-            <dt className="text-xs font-medium uppercase tracking-wider text-white/50">Conditions</dt>
-            <dd className="mt-2"><span className="text-2xl font-bold tabular-nums md:text-4xl">{conditions}</span></dd>
-          </div>
-        </div>
-        <div className="bg-[#0E1F14] px-5 py-4 md:px-7 md:py-5">
-          <dt className="text-xs font-medium uppercase tracking-wider text-white/50">BMI</dt>
-          <dd className="mt-2.5">
-            {hp?.bmi ? <BmiGauge bmi={Number(hp.bmi)} />
-              : <Link href="/portal/account" className="text-sm font-medium text-primary underline-offset-4 hover:underline">Add height and weight to see your BMI</Link>}
-          </dd>
-        </div>
-      </dl>
+      <JourneyTracker j={journey} />
 
-      {fee && <Link href="/portal/book?consultant=dr-githae" className="flex items-center gap-3 rounded-2xl border border-[#7ED957]/30 bg-[#7ED957]/5 px-5 py-4 transition-colors hover:bg-[#7ED957]/10 md:px-7">
+      {fee && !journey.visit && ['start', 'call', 'preparing'].includes(journey.next) && <Link href="/portal/book?consultant=dr-githae" className="flex items-center gap-3 rounded-2xl border border-[#7ED957]/30 bg-[#7ED957]/5 px-5 py-4 transition-colors hover:bg-[#7ED957]/10 md:px-7">
         <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-[#7ED957]/15"><Calendar className="size-5 text-[#3F7A22]" /></span>
         <span className="min-w-0 flex-1">
           <span className="block text-base font-semibold">Schedule your appointment</span>
-          <span className="block text-sm text-muted-foreground">Book a call or visit with Dr Githae to get your personalised wellness plan</span>
-        </span>
-        <span className="shrink-0 text-right">
-          <span className="block text-base font-bold tabular-nums text-[#3F7A22]">{money(fee.sell_price)}</span>
-          <span className="block text-[11px] text-muted-foreground">consultation fee</span>
+          <span className="block text-sm text-muted-foreground">Prefer to choose the time? Book Dr Githae, {money(fee.sell_price)}.</span>
         </span>
         <ChevronRight className="size-5 shrink-0 text-muted-foreground" />
       </Link>}
@@ -125,7 +94,7 @@ export default async function PortalHome() {
                   <div><p className="text-base font-semibold">{o.invoice_no}</p><p className="text-sm text-muted-foreground">{formatDate(o.invoice_date)}</p></div>
                   <div className="flex items-center gap-4">
                     <p className="text-base font-semibold tabular-nums">{money(o.total)}</p>
-                    <Pill tone={o.status === 'paid' ? 'good' : o.status === 'overdue' ? 'bad' : 'wait'}>{o.status.replace('_', ' ')}</Pill>
+                    <Pill tone={o.status === 'paid' ? 'good' : o.status === 'overdue' ? 'bad' : 'wait'}>{o.status === 'void' ? 'Cancelled' : o.status.replace('_', ' ')}</Pill>
                   </div>
                 </li>
               ))}
@@ -143,26 +112,37 @@ export default async function PortalHome() {
         </section>
       </div>
 
-      {!condition && !recentOrders?.length && (
-        <section className={`${panel} border-[#7ED957]/30 bg-[#7ED957]/5`}>
-          <h2 className="text-lg font-semibold">What happens next</h2>
-          <p className="mt-1 text-sm text-muted-foreground">Welcome to Terebra. Here is how your wellness journey starts.</p>
-          <div className="mt-5 grid gap-4 sm:grid-cols-3">
-            <div className="flex items-start gap-3">
-              <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-[#7ED957]/15 text-[#3F7A22]"><Phone className="size-5" /></span>
-              <div><p className="text-sm font-semibold">We will call you</p><p className="text-xs text-muted-foreground">A member of our care team will contact you within 1 working day to discuss your health.</p></div>
-            </div>
-            <div className="flex items-start gap-3">
-              <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-[#7ED957]/15 text-[#3F7A22]"><CalendarCheck className="size-5" /></span>
-              <div><p className="text-sm font-semibold">Book a consultation</p><p className="text-xs text-muted-foreground">Schedule a 1:1 with a herbalist or doctor to get your personalised wellness plan.</p></div>
-            </div>
-            <div className="flex items-start gap-3">
-              <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-[#7ED957]/15 text-[#3F7A22]"><ShoppingBag className="size-5" /></span>
-              <div><p className="text-sm font-semibold">Browse the shop</p><p className="text-xs text-muted-foreground">See our herbal teas and supplements. Your practitioner will recommend what is right for you.</p></div>
-            </div>
+      <dl className="overflow-hidden rounded-2xl border bg-card">
+        <div className="grid grid-cols-3 gap-px bg-border">
+          <div className="bg-card px-5 py-5 md:px-7 md:py-6">
+            <dt className="text-sm text-muted-foreground">Height</dt>
+            <dd className="mt-2">
+              {feet(hp?.height_cm) ? <span className="text-2xl font-bold tabular-nums md:text-4xl">{feet(hp?.height_cm)}</span>
+                : <Link href="/portal/account" className="text-sm font-medium text-[#3F7A22] underline-offset-4 hover:underline">Add</Link>}
+            </dd>
           </div>
-        </section>
-      )}
+          <div className="bg-card px-5 py-5 md:px-7 md:py-6">
+            <dt className="text-sm text-muted-foreground">Weight</dt>
+            <dd className="mt-2">
+              {hp?.weight_kg ? <>
+                <span className="text-2xl font-bold tabular-nums md:text-4xl">{Number(hp.weight_kg)}<span className="ml-1 text-sm font-normal text-muted-foreground">kg</span></span>
+                {hp?.weight_target_kg && <p className="mt-1 text-xs text-muted-foreground">Target {Number(hp.weight_target_kg)} kg</p>}
+              </> : <Link href="/portal/account" className="text-sm font-medium text-[#3F7A22] underline-offset-4 hover:underline">Add</Link>}
+            </dd>
+          </div>
+          <div className="bg-card px-5 py-5 md:px-7 md:py-6">
+            <dt className="text-sm text-muted-foreground">Conditions</dt>
+            <dd className="mt-2"><span className="text-2xl font-bold tabular-nums md:text-4xl">{conditions}</span></dd>
+          </div>
+        </div>
+        <div className="border-t bg-card px-5 py-4 md:px-7 md:py-5">
+          <dt className="text-sm text-muted-foreground">BMI</dt>
+          <dd className="mt-2.5">
+            {hp?.bmi ? <BmiGauge bmi={Number(hp.bmi)} />
+              : <Link href="/portal/account" className="text-sm font-medium text-[#3F7A22] underline-offset-4 hover:underline">Add height and weight to see your BMI</Link>}
+          </dd>
+        </div>
+      </dl>
 
       <nav aria-label="Shortcuts" className="grid gap-px overflow-hidden rounded-2xl border bg-border sm:grid-cols-2 xl:grid-cols-4">
         {[

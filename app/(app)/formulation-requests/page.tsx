@@ -9,7 +9,7 @@ import { buttonVariants } from '@/components/ui/button'
 export const metadata = { title: 'Formulation Requests' }
 
 export default async function FormulationRequestsPage() {
-  const me = await requireRole('admin', 'lead', 'viewer')
+  const me = await requireRole('admin', 'lead')
   const supabase = await createClient()
   const { data } = await supabase.from('formulation_requests')
     .select('id, request_no, created_at, status, description, customers(full_name, customer_no)')

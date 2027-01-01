@@ -9,7 +9,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { RequestActions } from './request-actions'
 
 export default async function FormulationRequestPage(props: { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> }) {
-  const me = await requireRole('admin', 'lead', 'viewer')
+  const me = await requireRole('admin', 'lead')
   const { id } = await props.params
   const supabase = await createClient()
   const { data: req } = await supabase.from('formulation_requests')

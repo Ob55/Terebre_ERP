@@ -11,9 +11,8 @@ import { markSignedIn } from '@/components/layout/session-guard'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { HealthFields } from '@/components/health-fields'
 import { todayNairobi } from '@/lib/format'
-import { GENDER_LABEL, NO_HEALTH, REFERRAL_SOURCES, checkDetails, checkHealth } from '@/lib/patient'
+import { GENDER_LABEL, REFERRAL_SOURCES, checkDetails } from '@/lib/patient'
 import logo from '@/public/brand/logo.png'
 
 const EXISTS = 'An account with this email already exists. Try signing in instead.'
@@ -48,7 +47,6 @@ function RegisterForm() {
   const router = useRouter()
   const returning = useSearchParams().get('verify')     // sent here by the login page to enter the code
   const [f, setF] = useState({ ...EMPTY, email: returning ?? '' })
-  const [health, setHealth] = useState(NO_HEALTH)
   const [consent, setConsent] = useState(false)
   const [step, setStep] = useState<'details' | 'code'>(returning ? 'code' : 'details')
   const [code, setCode] = useState('')
@@ -68,11 +66,10 @@ function RegisterForm() {
 
   async function submitDetails(e: React.FormEvent) {
     e.preventDefault()
-    const problem = checkDetails(details) ?? checkHealth(health)
+    const problem = checkDetails(details)
     if (problem) return fail(problem)
     setMessage(null)
     setLoading(true)
-    // The condition is not sent here: it is medical, and login accounts are not the place for it.
     const { data, error } = await createClient().auth.signUp({ email, password: f.password, options: { data: details } })
     if (error) return fail(friendlyAuth(error.message))
     if (!data.user?.identities?.length) return fail(EXISTS)
@@ -107,13 +104,13 @@ function RegisterForm() {
     }
     const res = await fetch('/api/auth/register', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ health, consent, referral_source: f.referral || undefined }),
+      body: JSON.stringify({ referral_source: f.referral || undefined }),
     }).catch(() => null)
     const json = await res?.json().catch(() => null)
     if (!res?.ok && res?.status !== 409) return fail(json?.error ?? 'Could not complete registration. Try again.')
     await supabase.auth.refreshSession()                  // picks up the patient role
     markSignedIn()
-    router.replace(json?.conditionSaved ? '/portal' : '/portal/health')
+    router.replace('/portal')                          // opens the welcome questions
     router.refresh()
   }
 
@@ -178,7 +175,7 @@ function RegisterForm() {
         <Link href="/login" className="font-medium text-[#3F7A22] underline-offset-4 hover:underline">Sign in</Link>
       </div>
       <p className="mt-2 text-[15px] text-muted-foreground">
-        Tell us about yourself and your condition. The doctor will call you.
+        Then pick your goal, and we contact you within 1 working day.
       </p>
 
       <form onSubmit={submitDetails} className="mt-8 space-y-5">
@@ -214,8 +211,6 @@ function RegisterForm() {
           </select>
         </div>
 
-        <HealthFields value={health} onChange={setHealth} large />
-
         <IconInput icon={Mail} label="Email" id="email" type="email" autoComplete="email" inputMode="email" required placeholder="you@example.com" value={f.email} onChange={set('email')} />
 
         <div className="space-y-2">
@@ -236,7 +231,6 @@ function RegisterForm() {
 
         <label className="flex items-start gap-3 text-sm text-muted-foreground">
           <input type="checkbox" required checked={consent} onChange={(e) => setConsent(e.target.checked)} className="mt-0.5 size-4 shrink-0 accent-[#3F7A22]" />
-          I agree that the Terebra care team may read my medical information and call me about it.
           I have read and accept the{' '}
           <Link href="/privacy" target="_blank" className="font-medium text-[#3F7A22] underline-offset-4 hover:underline">Privacy Policy</Link>.
         </label>

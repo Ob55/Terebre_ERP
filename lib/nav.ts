@@ -66,9 +66,9 @@ export const NAV: NavGroup[] = [
     label: 'Health',
     items: [
       { name: 'Patients', href: '/patient-conditions', icon: 'HeartPulse', roles: [...WRITERS, 'care'], ready: true },
-      { name: 'Health profiles', href: '/health', icon: 'HeartPulse', roles: STAFF, ready: true },
+      { name: 'Health profiles', href: '/health', icon: 'HeartPulse', roles: WRITERS, ready: true },
       { name: 'Appointments', href: '/appointments', icon: 'CalendarCheck', roles: STAFF, ready: true },
-      { name: 'Formulation requests', href: '/formulation-requests', icon: 'FlaskRound', roles: STAFF, ready: true },
+      { name: 'Formulation requests', href: '/formulation-requests', icon: 'FlaskRound', roles: WRITERS, ready: true },
       { name: 'Lessons', href: '/lessons', icon: 'GraduationCap', roles: STAFF, ready: true },
       { name: 'Challenges', href: '/challenges', icon: 'Trophy', roles: STAFF, ready: true },
       { name: 'Food lists', href: '/health/food-lists', icon: 'Leaf', roles: [...STAFF, 'care'], ready: true },
@@ -132,11 +132,12 @@ const DOCTOR_NAV: NavGroup[] = [{ items: [
 
 const portal = (name: string, href: string, icon: string, exact = false): NavItem => ({ name, href, icon, roles: ['customer'], ready: true, exact })
 const PATIENT_NAV: NavGroup[] = [
-  { items: [portal('Home', '/portal', 'LayoutDashboard', true), portal('My health', '/portal/health', 'HeartPulse'), portal('Diet plan', '/portal/diet', 'Apple'), portal('Shop', '/portal/shop', 'ShoppingCart')] },
+  { items: [portal('Home', '/portal', 'LayoutDashboard', true), portal('My plan', '/portal/plan', 'ClipboardList'), portal('My health', '/portal/health', 'HeartPulse'), portal('Diet plan', '/portal/diet', 'Apple'), portal('Shop', '/portal/shop', 'ShoppingCart')] },
   { label: 'Appointments', items: [portal('Book 1:1', '/portal/book', 'Calendar'), portal('Custom formula', '/portal/formula', 'FlaskConical')] },
-  { label: 'Documents', items: [
+  { label: 'Orders', items: [
     portal('Invoices', '/portal/invoices', 'FileText'),
-    portal('History', '/portal/history', 'ClipboardList'),
+    portal('Deliveries', '/portal/deliveries', 'Truck'),
+    portal('History', '/portal/history', 'CalendarClock'),
   ] },
   { label: 'Account', items: [portal('My account', '/portal/account', 'UserCog'), portal('Feedback', '/portal/contact', 'MessageCircle')] },
 ]

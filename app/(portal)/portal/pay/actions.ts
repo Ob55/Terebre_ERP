@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache'
 import { assertRole } from '@/lib/auth'
 import { createAdminClient } from '@/lib/supabase/admin'
+import { CLINIC_FIRST } from '@/lib/goals'
 import { isKenyanMobile, normalizePhone } from '@/lib/phone'
 import { isUuid, paymentsReady } from '@/lib/shop/http'
 import { payState, sendPortalPrompt, type PayState } from '@/lib/mpesa/portal'
@@ -25,7 +26,9 @@ export async function payNow(invoiceId: string, typedPhone: string): Promise<{ e
   if (!isUuid(invoiceId) || !me.customer_id) return { error: ERRORS.not_found }
   if (!isKenyanMobile(phone)) return { error: 'Enter a Safaricom number, e.g. 0712 345 678.' }
   if (!paymentsReady()) return { error: 'M-Pesa prompts are not available now. Pay with the Paybill below.' }
-  const code = await sendPortalPrompt(createAdminClient(), me.customer_id, invoiceId, phone)
+  const db = createAdminClient()
+  if ((await db.rpc('clinic_first', { p_customer: me.customer_id })).data !== false) return { error: CLINIC_FIRST }
+  const code = await sendPortalPrompt(db, me.customer_id, invoiceId, phone)
   return code ? { error: ERRORS[code] ?? 'Something went wrong. Try again.' } : {}
 }
 
