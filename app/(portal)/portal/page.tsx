@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { Calendar, ChevronRight, FileText, FlaskConical, Heart, MessageSquare, Package, Receipt, Scale, ScrollText, ShoppingBag, Sparkles, Target, TrendingUp } from 'lucide-react'
+import { Apple, Calendar, ChevronRight, FileText, FlaskConical, Heart, MessageSquare, Package, Receipt, Scale, ScrollText, ShoppingBag, Sparkles, Target, TrendingUp } from 'lucide-react'
 import { getProfile } from '@/lib/auth'
 import { createClient } from '@/lib/supabase/server'
 import { redirect } from 'next/navigation'
@@ -191,7 +191,8 @@ export default async function PortalHome() {
             <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">Quick actions</h2>
             {[
               { href: '/portal/shop', label: 'Order products', icon: ShoppingBag, color: 'bg-[#7ED957]/15 text-[#3F7A22]' },
-              { href: '/portal/book', label: 'Book Dr Githae', icon: Calendar, color: 'bg-blue-50 text-blue-700' },
+              { href: '/portal/book', label: 'Book 1:1 appointment', icon: Calendar, color: 'bg-blue-50 text-blue-700' },
+              { href: '/portal/diet', label: 'My diet plan', icon: Apple, color: 'bg-amber-50 text-amber-700' },
               { href: '/portal/formula', label: 'Request a custom formula', icon: FlaskConical, color: 'bg-purple-50 text-purple-700' },
               { href: '/portal/health', label: 'Update health report', icon: Heart, color: 'bg-rose-50 text-rose-700' },
               { href: '/portal/contact', label: 'Share feedback', icon: MessageSquare, color: 'bg-sky-50 text-sky-700' },

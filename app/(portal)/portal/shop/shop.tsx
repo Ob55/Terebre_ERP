@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
+import Image from 'next/image'
 import { Loader2, Minus, Plus, ShoppingCart } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -19,7 +20,7 @@ export function Shop({ products, added, location }: { products: ShopProduct[]; a
     Object.fromEntries(products.filter((p) => added.includes(p.id) && p.available > 0).map((p) => [p.id, 1])))
   const [delivery, setDelivery] = useState(false)
   const [address, setAddress] = useState(location)
-  const [key, setKey] = useState<string | null>(null)     // the same basket sent twice is one order
+  const [key, setKey] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [pending, start] = useTransition()
 
@@ -60,18 +61,26 @@ export function Shop({ products, added, location }: { products: ShopProduct[]; a
       {lines.map((line) => (
         <section key={line}>
           <h2 className="mb-3 text-base font-semibold">{line}</h2>
-          <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+          <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
             {products.filter((p) => p.line === line).map((p) => (
-              <li key={p.id} className="flex flex-col justify-between gap-4 rounded-2xl bg-card p-4 neu-raised">
-                <div>
-                  <p className="font-medium leading-snug">{p.name}</p>
-                  <p className="mt-0.5 text-sm text-muted-foreground">{p.pack}</p>
-                </div>
-                <div className="flex min-h-10 items-center justify-between gap-2">
-                  <p className="font-semibold tabular-nums">{kes(p.price)}</p>
-                  {p.available <= 0 ? <span className="text-sm text-muted-foreground">Out of stock</span>
-                    : cart[p.id] ? stepper(p)
-                    : <Button type="button" onClick={() => setQty(p, 1)} aria-label={`Add ${p.name}, ${p.pack}`} className="h-10 rounded-lg bg-sidebar px-4 text-white hover:bg-sidebar/90"><ShoppingCart className="size-4" /> Add</Button>}
+              <li key={p.id} className="group overflow-hidden rounded-2xl bg-card neu-raised">
+                {p.image_url && (
+                  <div className="relative aspect-[2/3] w-full overflow-hidden bg-[#e8e4df]">
+                    <Image src={p.image_url} alt={p.name} fill className="object-cover transition-transform duration-300 group-hover:scale-105" sizes="(max-width: 640px) 100vw, (max-width: 1280px) 50vw, 33vw" />
+                  </div>
+                )}
+                <div className="flex flex-col gap-3 p-4">
+                  <div>
+                    <p className="font-semibold leading-snug">{p.name}</p>
+                    {p.description && <p className="mt-0.5 text-sm text-muted-foreground">{p.description}</p>}
+                    <p className="mt-0.5 text-xs text-muted-foreground">{p.pack}</p>
+                  </div>
+                  <div className="flex min-h-10 items-center justify-between gap-2">
+                    <p className="text-lg font-bold tabular-nums">{kes(p.price)}</p>
+                    {p.available <= 0 ? <span className="text-sm text-muted-foreground">Out of stock</span>
+                      : cart[p.id] ? stepper(p)
+                      : <Button type="button" onClick={() => setQty(p, 1)} aria-label={`Add ${p.name}, ${p.pack}`} className="h-10 rounded-lg bg-sidebar px-4 text-white hover:bg-sidebar/90"><ShoppingCart className="size-4" /> Add</Button>}
+                  </div>
                 </div>
               </li>
             ))}
@@ -86,8 +95,13 @@ export function Shop({ products, added, location }: { products: ShopProduct[]; a
             <h2 className="text-base font-semibold">Your basket</h2>
             <ul className="divide-y">
               {basket.map((p) => (
-                <li key={p.id} className="flex flex-wrap items-center justify-between gap-3 py-3 first:pt-0">
-                  <div className="min-w-0"><p className="text-sm font-medium">{p.name}</p><p className="text-sm text-muted-foreground">{p.pack} · {kes(p.price * cart[p.id])}</p></div>
+                <li key={p.id} className="flex items-center gap-3 py-3 first:pt-0">
+                  {p.image_url && (
+                    <div className="relative size-14 shrink-0 overflow-hidden rounded-lg bg-[#e8e4df]">
+                      <Image src={p.image_url} alt={p.name} fill className="object-cover" sizes="56px" />
+                    </div>
+                  )}
+                  <div className="min-w-0 flex-1"><p className="text-sm font-medium">{p.name}</p><p className="text-sm text-muted-foreground">{p.pack} · {kes(p.price * cart[p.id])}</p></div>
                   {stepper(p)}
                 </li>
               ))}
@@ -109,7 +123,7 @@ export function Shop({ products, added, location }: { products: ShopProduct[]; a
             <div className="flex items-center justify-between border-t pt-4 font-semibold"><span>Total</span><span className="text-lg tabular-nums">{kes(total)}</span></div>
             {error && <p role="alert" className="rounded-lg border border-red-200 bg-red-50 px-3.5 py-2.5 text-sm text-red-800">{error}</p>}
             <Button type="button" onClick={order} disabled={pending} className="h-12 w-full rounded-xl bg-sidebar text-[15px] font-medium text-white hover:bg-sidebar/90">
-              {pending && <Loader2 className="size-4 animate-spin" />} {pending ? 'Placing order…' : 'Order and pay with M-Pesa'}
+              {pending && <Loader2 className="size-4 animate-spin" />} {pending ? 'Placing order\u2026' : 'Order and pay with M-Pesa'}
             </Button>
           </section>
           <a href="#basket" className="sticky bottom-0 flex h-12 items-center justify-between rounded-xl bg-sidebar px-5 text-sm font-medium text-white shadow-lg md:hidden">

@@ -13,7 +13,7 @@ export type Product = {
   id?: string; sku: string; name: string; line: string; unit: string; pack_size: string | null
   type: 'stock' | 'custom'; cost_price: number; sell_price: number; low_stock_level: number; active: boolean
   product_line?: string | null; sell_online?: boolean; min_order_qty?: number; member_discount_pct?: number
-  cleared_for_sale?: boolean; kebs_permit_ref?: string | null
+  cleared_for_sale?: boolean; kebs_permit_ref?: string | null; image_url?: string | null; description?: string | null
 }
 
 const LINES = CATEGORIES.map((c) => c.line)
@@ -71,6 +71,8 @@ export function ProductForm({ product, canEdit, lines, existing = [] }: { produc
         <div className="space-y-1.5"><Label htmlFor="min_order_qty">Min order qty</Label><Input id="min_order_qty" name="min_order_qty" type="number" step="1" min="1" defaultValue={p?.min_order_qty ?? 1} /></div>
         <div className="space-y-1.5"><Label htmlFor="member_discount_pct">Member discount %</Label><Input id="member_discount_pct" name="member_discount_pct" type="number" step="0.01" min="0" max="100" defaultValue={p?.member_discount_pct ?? 0} /></div>
         <div className="space-y-1.5"><Label htmlFor="kebs_permit_ref">KEBS permit number</Label><Input id="kebs_permit_ref" name="kebs_permit_ref" defaultValue={p?.kebs_permit_ref ?? ''} /></div>
+        <div className="space-y-1.5 sm:col-span-2 lg:col-span-3"><Label htmlFor="description">Description (shown in shop)</Label><Input id="description" name="description" defaultValue={p?.description ?? ''} placeholder="e.g. Heart & Circulation Herbal Tonic Tea" /></div>
+        <div className="space-y-1.5 sm:col-span-2 lg:col-span-3"><Label htmlFor="image_url">Image URL</Label><Input id="image_url" name="image_url" defaultValue={p?.image_url ?? ''} placeholder="e.g. /products/amani-calm-jar.jpg" /></div>
         <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="active" defaultChecked={p?.active ?? true} /> Active (can be sold)</label>
         <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="sell_online" defaultChecked={p?.sell_online ?? false} /> Available online</label>
         <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="cleared_for_sale" defaultChecked={p?.cleared_for_sale ?? false} /> Cleared for sale (KEBS mark granted)</label>

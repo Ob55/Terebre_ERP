@@ -2,16 +2,22 @@
 
 import { useState } from 'react'
 import Link from 'next/link'
-import { ArrowLeft, Calendar, MapPin, Phone, Video, Building } from 'lucide-react'
+import { ArrowLeft, Calendar, MapPin, Phone, Video, Building, UserCircle } from 'lucide-react'
+
+const CONSULTANTS = [
+  { key: 'dr-githae', name: 'Dr Githae', title: 'Herbal Medicine Specialist' },
+  { key: 'nutritionist', name: 'Nutritionist', title: 'Diet & Wellness Consultant' },
+] as const
 
 export default function BookPage() {
+  const [consultant, setConsultant] = useState<string | null>(null)
   const [mode, setMode] = useState<string | null>(null)
   const [submitted, setSubmitted] = useState(false)
 
   const modes = [
     { key: 'in_person_nyeri', icon: Building, label: 'In person (Nyeri)', sub: 'Visit SAMTECH in Nyeri' },
     { key: 'in_person_nairobi', icon: MapPin, label: 'In person (Nairobi)', sub: 'At Sharp Center, Muthaiga' },
-    { key: 'phone', icon: Phone, label: 'Phone call', sub: '15-30 minute consultation' },
+    { key: 'phone', icon: Phone, label: 'Phone call', sub: '15\u201330 minute consultation' },
     { key: 'video', icon: Video, label: 'Video call', sub: 'Google Meet or WhatsApp' },
   ] as const
 
@@ -51,42 +57,73 @@ export default function BookPage() {
           <ArrowLeft className="size-4" />
         </Link>
         <div>
-          <h1 className="text-xl font-semibold">Book Dr Githae</h1>
-          <p className="text-sm text-muted-foreground">Schedule a consultation</p>
+          <h1 className="text-xl font-semibold">Book 1:1 Appointment</h1>
+          <p className="text-sm text-muted-foreground">Schedule a personal consultation</p>
         </div>
       </div>
 
-      {/* Mode selection */}
+      {/* Consultant selection */}
       <section>
-        <p className="mb-3 text-sm font-medium">How would you like to meet?</p>
-        <div className="grid gap-2">
-          {modes.map((m) => (
+        <p className="mb-3 text-sm font-medium">Who would you like to see?</p>
+        <div className="grid gap-2 sm:grid-cols-2">
+          {CONSULTANTS.map((c) => (
             <button
-              key={m.key}
+              key={c.key}
               type="button"
-              onClick={() => setMode(m.key)}
+              onClick={() => setConsultant(c.key)}
               className={`flex items-center gap-3 rounded-xl p-3.5 text-left ring-1 transition-all ${
-                mode === m.key
+                consultant === c.key
                   ? 'bg-[#7ED957]/10 ring-[#7ED957] neu-raised'
                   : 'bg-white ring-black/[0.06] hover:bg-muted/50'
               }`}
             >
-              <span className={`grid size-10 shrink-0 place-items-center rounded-lg ${
-                mode === m.key ? 'bg-[#7ED957]/20 text-[#3F7A22]' : 'bg-muted text-muted-foreground'
+              <span className={`grid size-10 shrink-0 place-items-center rounded-full ${
+                consultant === c.key ? 'bg-[#7ED957]/20 text-[#3F7A22]' : 'bg-muted text-muted-foreground'
               }`}>
-                <m.icon className="size-5" />
+                <UserCircle className="size-5" />
               </span>
               <div>
-                <p className="text-sm font-medium">{m.label}</p>
-                <p className="text-xs text-muted-foreground">{m.sub}</p>
+                <p className="text-sm font-medium">{c.name}</p>
+                <p className="text-xs text-muted-foreground">{c.title}</p>
               </div>
             </button>
           ))}
         </div>
       </section>
 
+      {/* Mode selection */}
+      {consultant && (
+        <section>
+          <p className="mb-3 text-sm font-medium">How would you like to meet?</p>
+          <div className="grid gap-2">
+            {modes.map((m) => (
+              <button
+                key={m.key}
+                type="button"
+                onClick={() => setMode(m.key)}
+                className={`flex items-center gap-3 rounded-xl p-3.5 text-left ring-1 transition-all ${
+                  mode === m.key
+                    ? 'bg-[#7ED957]/10 ring-[#7ED957] neu-raised'
+                    : 'bg-white ring-black/[0.06] hover:bg-muted/50'
+                }`}
+              >
+                <span className={`grid size-10 shrink-0 place-items-center rounded-lg ${
+                  mode === m.key ? 'bg-[#7ED957]/20 text-[#3F7A22]' : 'bg-muted text-muted-foreground'
+                }`}>
+                  <m.icon className="size-5" />
+                </span>
+                <div>
+                  <p className="text-sm font-medium">{m.label}</p>
+                  <p className="text-xs text-muted-foreground">{m.sub}</p>
+                </div>
+              </button>
+            ))}
+          </div>
+        </section>
+      )}
+
       {/* Booking form */}
-      {mode && (
+      {consultant && mode && (
         <section className="space-y-4 rounded-2xl bg-card p-4 neu-raised">
           <div>
             <label htmlFor="name" className="mb-1 block text-sm font-medium">Your name</label>

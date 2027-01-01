@@ -32,6 +32,8 @@ export async function saveProduct(_: ActionState, f: FormData): Promise<ActionSt
     kebs_permit_ref: String(f.get('kebs_permit_ref') ?? '').trim() || null,
     min_order_qty: num('min_order_qty') || 1,
     member_discount_pct: num('member_discount_pct') || 0,
+    image_url: String(f.get('image_url') ?? '').trim() || null,
+    description: String(f.get('description') ?? '').trim() || null,
   }
   if (!row.sku || !row.name || !row.line) return { error: 'SKU, name and product line are required.' }
   if ([row.cost_price, row.sell_price, row.low_stock_level].some((n) => Number.isNaN(n) || n < 0)) {
