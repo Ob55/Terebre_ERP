@@ -18,9 +18,9 @@ const NOTICES: Record<string, string> = {
 }
 
 function friendly(message: string) {
-  if (/invalid login credentials/i.test(message)) return 'That email and password don’t match. Check them and try again.'
+  if (/invalid login credentials/i.test(message)) return "That email and password don't match. Check them and try again."
   if (/rate limit|too many/i.test(message)) return 'Too many attempts. Wait a minute and try again.'
-  if (/fetch|network/i.test(message)) return 'Can’t reach the server. Check your internet connection.'
+  if (/fetch|network/i.test(message)) return "Can't reach the server. Check your internet connection."
   return message
 }
 
@@ -98,10 +98,17 @@ function LoginForm() {
       <h1 className="text-[1.75rem] font-semibold leading-tight tracking-tight">
         {mode === 'login' ? 'Welcome back' : 'Reset your password'}
       </h1>
+      {mode === 'login' && (
+        <div className="mt-3 flex items-center gap-4 text-sm">
+          <Link href="/register" className="font-medium text-[#3F7A22] underline-offset-4 hover:underline">Create account</Link>
+          <span className="text-muted-foreground/40">|</span>
+          <span className="font-medium text-foreground">Sign in</span>
+        </div>
+      )}
       <p className="mt-2 text-[15px] text-muted-foreground">
         {mode === 'login'
           ? 'Sign in to Terebra with your email.'
-          : 'Enter your email and we’ll send you a link to choose a new password.'}
+          : 'Enter your email and we\u2019ll send you a link to choose a new password.'}
       </p>
 
       {notice && (

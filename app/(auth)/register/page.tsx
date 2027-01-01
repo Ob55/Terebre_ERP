@@ -182,6 +182,11 @@ function RegisterForm() {
       <Image src={logo} alt="Terebra Agri Services" priority className="mb-10 h-9 w-auto lg:hidden" />
 
       <h1 className="text-[1.75rem] font-semibold leading-tight tracking-tight">Create your account</h1>
+      <div className="mt-3 flex items-center gap-4 text-sm">
+        <span className="font-medium text-foreground">Create account</span>
+        <span className="text-muted-foreground/40">|</span>
+        <Link href="/login" className="font-medium text-[#3F7A22] underline-offset-4 hover:underline">Sign in</Link>
+      </div>
       <p className="mt-2 text-[15px] text-muted-foreground">
         Tell us about yourself and your condition. The doctor will call you.
       </p>

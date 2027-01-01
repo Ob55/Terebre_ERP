@@ -1,13 +1,13 @@
 import Image from 'next/image'
-import { FileText, PackageCheck, Smartphone } from 'lucide-react'
+import { Heart, Leaf, Utensils } from 'lucide-react'
 import logoWhite from '@/public/brand/logo-white.png'
 import markWhite from '@/public/brand/mark-white.png'
 import ignisLogo from '@/public/brand/ignis-logo.png'
 
 const POINTS = [
-  { icon: PackageCheck, title: 'Purchasing and stock', body: 'Orders to suppliers, goods received and stock for every product line.' },
-  { icon: FileText, title: 'Sales and invoices', body: 'Sales orders, invoices and statements your customers can open on their phones.' },
-  { icon: Smartphone, title: 'M-Pesa collections', body: 'Paybill payments matched to invoices automatically, with receipts by email.' },
+  { icon: Heart, title: 'Improve wellness', body: 'Track your health goals, body metrics and progress with personalised guidance.' },
+  { icon: Leaf, title: 'Deliver natural remedies', body: 'Custom herbal formulas and teas prepared by experienced practitioners.' },
+  { icon: Utensils, title: 'Eat right', body: 'Diet plans tailored to your condition, goals and lifestyle for lasting results.' },
 ]
 
 export default function AuthLayout({ children }: LayoutProps<'/'>) {
