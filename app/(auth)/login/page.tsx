@@ -180,6 +180,9 @@ function LoginForm() {
           and tell the doctor about your condition.
         </p>
       )}
+      <p className="mt-4 text-center text-xs text-muted-foreground">
+        <Link href="/privacy" className="hover:underline underline-offset-4">Privacy Policy</Link>
+      </p>
     </div>
   )
 }
