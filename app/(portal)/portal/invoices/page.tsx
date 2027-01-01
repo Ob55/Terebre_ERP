@@ -31,11 +31,11 @@ export default async function PortalInvoices() {
           <Empty title="No invoices yet" action={<Link href="/portal/shop" className={primaryBtn}>Visit the shop</Link>}>When you order, the invoice appears here and you can download it.</Empty>
         ) : (
           <DocTable pdf={(id) => `/api/invoices/${id}/pdf`}
-            cols={[{ header: 'Invoice' }, { header: 'Date', wide: true }, { header: 'Total', right: true }, { header: 'Still to pay', right: true, wide: true }, { header: 'Status' }]}
+            cols={[{ header: 'Invoice' }, { header: 'Date', wide: true }, { header: 'Total', right: true }, { header: 'Still to pay', right: true, widest: true }, { header: 'Status' }]}
             rows={invoices.map((i) => ({ id: i.id, sub: formatDate(i.invoice_date), cells: [
               i.invoice_no, formatDate(i.invoice_date), money(i.total), money(owed(i)),
               owed(i) > 0
-                ? <Link key="s" href={`/portal/pay/${i.id}`} className="inline-flex min-h-10 items-center rounded-lg bg-primary px-4 font-semibold text-primary-foreground hover:bg-[#83C957]">Pay</Link>
+                ? <Link key="s" href={`/portal/pay/${i.id}`} className="inline-flex min-h-10 items-center rounded-lg bg-primary px-3 font-semibold md:px-4 text-primary-foreground hover:bg-[#83C957]">Pay</Link>
                 : <Pill key="s" tone={isPaid(i) ? 'good' : 'wait'}>{i.status === 'void' ? 'Cancelled' : isPaid(i) ? 'Paid' : 'Unpaid'}</Pill>,
             ] }))} />
         )}

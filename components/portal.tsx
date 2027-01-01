@@ -55,19 +55,19 @@ export function Measures({ items }: { items: { label: string; value: string | nu
 }
 
 export function Pill({ tone, children }: { tone: 'good' | 'wait' | 'bad'; children: React.ReactNode }) {
-  return <span className={cn('inline-block whitespace-nowrap rounded-full px-2.5 py-1 text-sm md:px-3 font-medium first-letter:uppercase',
+  return <span className={cn('inline-block whitespace-nowrap rounded-full px-2 py-1 text-xs md:px-3 md:text-sm font-medium first-letter:uppercase',
     tone === 'good' ? 'bg-accent text-[#2F5D1F]' : tone === 'bad' ? 'bg-red-50 text-red-800' : 'bg-amber-50 text-amber-900')}>{children}</span>
 }
 
-type Col = { header: string; right?: boolean; wide?: boolean }
+type Col = { header: string; right?: boolean; wide?: boolean; widest?: boolean }
 /** A list of documents. `wide` columns show from sm up; the first cell carries the date on phones. */
 export function DocTable({ cols, rows, pdf }: { cols: Col[]; rows: { id: string; cells: React.ReactNode[]; sub: string }[]; pdf: (id: string) => string }) {
   return (
     <div className="overflow-x-auto rounded-2xl border bg-card">
-      <table className="w-full text-[15px] md:text-base">
+      <table className="w-full text-sm md:text-base">
         <thead>
           <tr className="border-b text-left text-sm text-muted-foreground">
-            {cols.map((c) => <th key={c.header} className={cn('whitespace-nowrap px-1.5 py-4 font-medium first:pl-4 md:px-4 md:first:pl-7', c.right && 'text-right', c.wide && 'hidden sm:table-cell')}>{c.header}</th>)}
+            {cols.map((c) => <th key={c.header} className={cn('whitespace-nowrap px-1.5 py-4 font-medium first:pl-4 md:px-4 md:first:pl-7', c.right && 'text-right', c.wide && 'hidden sm:table-cell', c.widest && 'hidden 2xl:table-cell')}>{c.header}</th>)}
             <th className="py-4 pl-1.5 pr-4 md:pr-7"><span className="sr-only">PDF</span></th>
           </tr>
         </thead>
@@ -75,7 +75,7 @@ export function DocTable({ cols, rows, pdf }: { cols: Col[]; rows: { id: string;
           {rows.map((r) => (
             <tr key={r.id} className="transition-colors hover:bg-muted/50">
               {r.cells.map((cell, i) => (
-                <td key={i} className={cn('whitespace-nowrap px-1.5 py-4 tabular-nums first:pl-4 first:font-semibold md:px-4 md:py-5 md:first:pl-7', cols[i].right && 'text-right', cols[i].wide && 'hidden sm:table-cell')}>
+                <td key={i} className={cn('whitespace-nowrap px-1.5 py-4 tabular-nums first:pl-4 first:font-semibold md:px-4 md:py-5 md:first:pl-7', cols[i].right && 'text-right', cols[i].wide && 'hidden sm:table-cell', cols[i].widest && 'hidden 2xl:table-cell')}>
                   {cell}{i === 0 && <span className="block text-sm font-normal text-muted-foreground sm:hidden">{r.sub}</span>}
                 </td>
               ))}
