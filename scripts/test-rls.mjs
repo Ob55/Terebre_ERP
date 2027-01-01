@@ -337,5 +337,29 @@ check('stock reserved, available = on hand - reserved',
   check('admin cannot switch the Paybill connection', !!r.error && after === before, r.error?.message)
 }
 
+// --- Search, receipts and diet plans (security review, 1 Jan 2027)
+{
+  const svcDb = createClient(URL, process.env.SUPABASE_SERVICE_ROLE_KEY, { auth: { persistSession: false } })
+  const patient = await as('patient')
+  const own = (await patient.from('customers').select('id')).data ?? []
+  const q = (sb) => sb.rpc('global_search', { p_query: '07', p_limit: 50 })
+  check('anon cannot search', !!(await q(anon)).error)
+  const mine = await q(patient)
+  check('patient search finds no other customer', !mine.error && mine.data.filter((r) => r.kind === 'customer').every((r) => r.id === own[0]?.id), mine.error?.message)
+  check('supplier search finds no customers', !((await q(supplier)).data ?? []).some((r) => r.kind === 'customer'))
+  check('admin search still finds customers', ((await q(admin)).data ?? []).some((r) => r.kind === 'customer'))
+  const pay = (await svcDb.from('payments').select('id').limit(1).single()).data.id
+  for (const [who, sb] of [['anon', anon], ['patient', patient], ['viewer', viewer]]) check(`${who} cannot issue a receipt`, !!(await sb.rpc('create_receipt', { p_payment: pay })).error)
+  const plan = { customer_id: own[0].id, title: 'Access test' }
+  check('viewer cannot write a diet plan', !!(await viewer.from('diet_plans').insert(plan)).error)
+  check('patient cannot write a diet plan', !!(await patient.from('diet_plans').insert(plan)).error)
+  const made = await admin.from('diet_plans').insert(plan).select('id').single()
+  check('admin can write a diet plan', !made.error, made.error?.message)
+  if (made.data) {
+    check('patient reads their own diet plan', (await patient.from('diet_plans').select('id').eq('id', made.data.id)).data?.length === 1)
+    await svcDb.from('diet_plans').delete().eq('id', made.data.id)
+  }
+}
+
 console.log(failures ? `\n${failures} check(s) failed` : '\nAll checks passed')
 process.exit(failures ? 1 : 0)
