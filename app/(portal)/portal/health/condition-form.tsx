@@ -25,10 +25,10 @@ export function ConditionForm({ phone }: { phone: string }) {
   }
 
   return (
-    <form onSubmit={send} className="space-y-5 rounded-xl border bg-white p-5 shadow-sm">
+    <form onSubmit={send} className="space-y-6 rounded-2xl border bg-card p-5 md:p-7">
       <div>
-        <h2 className="text-base font-semibold">Tell the doctor</h2>
-        <p className="mt-1 text-sm text-muted-foreground">The doctor will call you on <strong className="text-foreground">{phone}</strong>.</p>
+        <h2 className="text-xl font-semibold tracking-tight">Tell the doctor</h2>
+        <p className="mt-1 text-base text-muted-foreground">The doctor will call you on <strong className="text-foreground">{phone}</strong>.</p>
       </div>
       <HealthFields value={health} onChange={setHealth} />
       <label className="flex items-start gap-3 text-sm text-muted-foreground">
@@ -36,7 +36,7 @@ export function ConditionForm({ phone }: { phone: string }) {
         I agree that the Terebra care team may read this and call me about it.
       </label>
       <FormMessage state={state} />
-      <Button type="submit" disabled={pending} className="h-11 w-full rounded-lg bg-sidebar px-6 text-sm font-medium text-white hover:bg-sidebar/90 sm:w-auto">
+      <Button type="submit" disabled={pending} className="h-12 w-full rounded-xl bg-sidebar px-6 text-base font-medium text-white hover:bg-sidebar/90 sm:w-auto">
         {pending && <Loader2 className="size-4 animate-spin" />}
         {pending ? 'Sending...' : 'Send to the doctor'}
       </Button>

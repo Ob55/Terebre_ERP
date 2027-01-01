@@ -5,6 +5,7 @@ import { getProfile } from '@/lib/auth'
 import { createClient } from '@/lib/supabase/server'
 import { dateTime } from '@/lib/format'
 import { displayPhone } from '@/lib/phone'
+import { PanelTitle, PortalHead, darkBtn, panel } from '@/components/portal'
 import { HealthReport } from '@/components/health-report'
 import { PRESCRIPTION_FIELDS, PrescriptionCard, type Prescription } from '@/components/prescription-card'
 import { CallStatus } from './call-status'
@@ -23,22 +24,22 @@ export default async function MyHealthPage() {
     db.from('prescriptions').select(PRESCRIPTION_FIELDS).eq('customer_id', cid).order('created_at', { ascending: false }),
   ])
   const prescriptions = (rx ?? []) as Prescription[]
-  const card = 'rounded-xl border bg-white p-5 shadow-sm'
 
   return (
-    <div className="space-y-6">
-      <h1 className="text-xl font-semibold">My health</h1>
+    <div>
+      <PortalHead title="My health">Tell the doctor how you are, and see what was prescribed.</PortalHead>
+      <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] xl:grid-rows-[auto_1fr]">
 
       {(prescriptions.length > 0 || rxError) && (
-        <section className={card}>
-          <h2 className="mb-4 text-base font-semibold">Your prescriptions</h2>
+        <section className={`${panel} xl:col-start-2`}>
+          <PanelTitle>Your prescriptions</PanelTitle>
           {rxError && <p className="text-sm text-destructive">Could not load this. Refresh the page.</p>}
           <div className="divide-y">
             {prescriptions.map((p) => (
               <PrescriptionCard key={p.id} p={p}>
                 {!p.cancelled_at && (
                   <Link href={`/portal/shop?add=${p.prescription_items.map((i) => i.product_id).join(',')}`}
-                        className="inline-flex h-10 items-center gap-2 rounded-lg bg-sidebar px-4 text-sm font-medium text-white hover:bg-sidebar/90">
+                        className={darkBtn}>
                     <ShoppingCart className="size-4" /> Order these
                   </Link>
                 )}
@@ -48,13 +49,13 @@ export default async function MyHealthPage() {
         </section>
       )}
 
-      <ConditionForm phone={displayPhone(customer?.phone)} />
+      <div className="xl:col-start-1 xl:row-span-2 xl:row-start-1"><ConditionForm phone={displayPhone(customer?.phone)} /></div>
 
-      <section className={card}>
-        <h2 className="text-base font-semibold">What you told the doctor</h2>
-        {error ? <p className="mt-3 text-sm text-destructive">Could not load this. Refresh the page.</p>
-          : reports.length === 0 ? <p className="mt-3 text-sm text-muted-foreground">Nothing yet.</p> : (
-          <ul className="mt-1 divide-y">
+      <section className={`${panel} xl:col-start-2`}>
+        <PanelTitle>What you told the doctor</PanelTitle>
+        {error ? <p className="text-base text-destructive">Could not load this. Refresh the page.</p>
+          : reports.length === 0 ? <p className="text-base text-muted-foreground">Nothing yet.</p> : (
+          <ul className="-mt-4 divide-y">
             {reports.map((r) => (
               <li key={r.id} className="space-y-3 py-4 last:pb-0">
                 <div className="flex flex-wrap items-center gap-3">
@@ -67,6 +68,7 @@ export default async function MyHealthPage() {
           </ul>
         )}
       </section>
+      </div>
     </div>
   )
 }

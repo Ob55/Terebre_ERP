@@ -6,7 +6,7 @@ import Link from 'next/link'
 import ignisLogo from '@/public/brand/ignis-logo.png'
 import { usePathname } from 'next/navigation'
 import {
-  Banknote, BarChart3, Bell, Bike, BookOpen, Calendar, CalendarCheck, CalendarClock,
+  Apple, Banknote, BarChart3, Bell, Bike, BookOpen, Calendar, CalendarCheck, CalendarClock,
   ChevronDown, ClipboardList, CreditCard, Crown, Database, Factory, FileCheck, FileInput, FileText,
   FlaskConical, FlaskRound, Gift, GraduationCap, HandCoins, HeartPulse, LayoutDashboard,
   Layers, Leaf, MapPin, Megaphone, MessageCircle, MessageSquareWarning, Microscope,
@@ -20,7 +20,7 @@ import type { NavGroup, NavItem } from '@/lib/nav'
 import logo from '@/public/brand/logo.png'
 
 const ICONS: Record<string, LucideIcon> = {
-  Banknote, BarChart3, Bell, Bike, BookOpen, Calendar, CalendarCheck, CalendarClock,
+  Apple, Banknote, BarChart3, Bell, Bike, BookOpen, Calendar, CalendarCheck, CalendarClock,
   ChevronDown, ClipboardList, CreditCard, Crown, Database, Factory, FileCheck, FileInput, FileText,
   FlaskConical, FlaskRound, Gift, GraduationCap, HandCoins, HeartPulse, LayoutDashboard,
   Layers, Leaf, MapPin, Megaphone, MessageCircle, MessageSquareWarning, Microscope,
@@ -138,7 +138,7 @@ export function NavLinks({ groups, onNavigate }: { groups: NavGroup[]; onNavigat
         if (!items.length) return null
         const hasActive = items.some((i) => isActive(i, pathname))
         return (
-          <CollapsibleGroup key={g.label ?? gi} group={g} defaultOpen={!g.label || hasActive || groups.length <= 3} onNavigate={onNavigate} />
+          <CollapsibleGroup key={g.label ?? gi} group={g} defaultOpen={!g.label || hasActive || groups.length <= 4} onNavigate={onNavigate} />
         )
       })}
     </nav>

@@ -41,6 +41,15 @@ await wait(800)
 const { count } = await db.from('payments').select('id', { count: 'exact', head: true }).eq('mpesa_trans_id', trans)
 check('repeated confirmation is acknowledged but not double-posted', r2.status === 200 && count === 1, `count=${count}`)
 
+// 2b. A prompt stores the payment without a name; the Paybill confirmation of the same money adds it, and never replaces one.
+const named = code()
+await db.rpc('record_mpesa_payment', { p_code: named, p_amount: 5, p_bill_ref: 'NAMETEST', p_msisdn: null, p_payer_name: null, p_received_at: new Date().toISOString(), p_raw: {} })
+await post(`/api/pay/c2b/confirmation/${T}`, { ...c2b, TransID: named, TransAmount: '5', BillRefNumber: 'NAMETEST', FirstName: 'WANJA', LastName: 'KAMAU' })
+const nameOf = async () => (await db.from('payments').select('payer_name').eq('mpesa_trans_id', named)).data
+check('payer name comes from the M-Pesa transaction', (await nameOf()).length === 1 && (await nameOf())[0].payer_name === 'WANJA KAMAU', JSON.stringify(await nameOf()))
+await post(`/api/pay/c2b/confirmation/${T}`, { ...c2b, TransID: named, TransAmount: '5', BillRefNumber: 'NAMETEST', FirstName: 'SOMEONE' })
+check('a payer name already stored is kept', (await nameOf())[0].payer_name === 'WANJA KAMAU')
+
 // 3. Wrong token
 const r3 = await post('/api/pay/c2b/confirmation/wrongtoken', c2b)
 check('callback with a wrong token is refused', r3.status === 403, r3.status)

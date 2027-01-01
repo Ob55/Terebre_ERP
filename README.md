@@ -89,7 +89,7 @@ npm run dev      # (re)start after the tunnel is up, so the app uses the new add
 
 Then open an invoice (**Send M-Pesa prompt** for its balance) or a customer (**Ask for payment by M-Pesa**: any amount, paid against their oldest invoices first). The phone shows the prompt; after the PIN, Safaricom calls back through the tunnel, the payment is recorded and matched, and the page updates by itself. Without a tunnel, press **Check status** next to the prompt: it asks Safaricom directly and records the payment the same way (the receipt number fills in if the callback arrives later). The tunnel address changes every run.
 
-Production: put the live consumer key/secret, your paybill as `MPESA_STK_SHORTCODE` and `MPESA_C2B_SHORTCODE`, and the live passkey from Safaricom on Vercel with `MPESA_ENV=production` and a new `MPESA_CALLBACK_TOKEN` (never one the sandbox has seen). Deploy, then press **Connect Paybill** once under **Settings → M-Pesa**: it registers the callback addresses and turns on automatic confirmation.
+Production: the live consumer key, secret and passkey are in **Supabase Vault**, readable only by the server; no login can see or change them. Set `MPESA_ENV=production`, both shortcodes and a `MPESA_CALLBACK_TOKEN` the sandbox has never seen on Vercel. A developer stores the keys with `node scripts/mpesa-live.mjs keys` and, after deploying, connects the Paybill once with `node scripts/mpesa-live.mjs connect`. Safaricom accepts that once per Paybill.
 
 Callbacks arrive at `/api/pay/c2b/confirmation/<token>`, `/api/pay/c2b/validation/<token>` and `/api/pay/stk/callback/<token>`. The path token must equal `MPESA_CALLBACK_TOKEN`. Each M-Pesa transaction code can only be stored once, so retries and STK/C2B duplicates never double-post.
 

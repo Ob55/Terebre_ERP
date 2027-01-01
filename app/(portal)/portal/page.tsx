@@ -1,12 +1,13 @@
 import Link from 'next/link'
-import { Apple, Calendar, ChevronRight, FileText, FlaskConical, Heart, MessageSquare, Package, Receipt, Scale, ScrollText, ShoppingBag, Sparkles, Target, TrendingUp } from 'lucide-react'
+import { Apple, ChevronRight, FlaskConical, HeartPulse, MessageSquare } from 'lucide-react'
 import { getProfile } from '@/lib/auth'
 import { createClient } from '@/lib/supabase/server'
 import { redirect } from 'next/navigation'
-import { age } from '@/lib/format'
+import { age, date as formatDate, money } from '@/lib/format'
 import { displayPhone } from '@/lib/phone'
 import { GENDER_LABEL } from '@/lib/patient'
 import { CallStatus } from './health/call-status'
+import { Measures, PanelTitle, Pill, PortalHead, panel, primaryBtn, quietBtn, textLink } from '@/components/portal'
 import { HealthReport } from '@/components/health-report'
 
 export const metadata = { title: 'My Wellness Dashboard' }
@@ -29,7 +30,7 @@ export default async function PortalHome() {
     db.from('customers').select('full_name, date_of_birth, gender, phone, location, email').eq('id', cid).single(),
     db.from('patient_conditions').select('conditions, feeling, medication, status, called_at').eq('customer_id', cid)
       .order('created_at', { ascending: false }).limit(1).maybeSingle(),
-    db.from('health_profiles').select('weight_kg, weight_target_kg, height_cm, bmi, wellness_score, conditions, family_history, wellness_goals').eq('customer_id', cid).maybeSingle(),
+    db.from('health_profiles').select('weight_kg, weight_target_kg, height_cm, bmi, conditions, family_history, wellness_goals').eq('customer_id', cid).maybeSingle(),
     db.from('invoices').select('id, invoice_no, total, status, invoice_date').eq('customer_id', cid).order('invoice_date', { ascending: false }).limit(3),
   ])
 
@@ -44,193 +45,88 @@ export default async function PortalHome() {
     return 'Good evening'
   })()
 
-  const card = 'rounded-2xl border border-black/[0.06] bg-white p-5 shadow-sm'
+  const conditions = (hp?.conditions as string[] | null)?.length || condition?.conditions.length || 0
+  const num = (v: unknown) => (v === null || v === undefined ? null : String(Number(v)))
 
   return (
     <div className="space-y-6">
-      {/* Greeting banner */}
-      <div className="rounded-2xl bg-gradient-to-r from-[#1F2937] to-[#374151] p-6 text-white">
-        <p className="text-sm text-gray-300">{greeting}</p>
-        <h1 className="mt-1 text-2xl font-bold">{firstName}</h1>
-        <p className="mt-2 text-sm text-[#7ED957] font-medium italic">Quantum Wellness — from nature to soul</p>
-      </div>
+      <PortalHead title={`${greeting}, ${firstName}`}
+        actions={<><Link href="/portal/shop" className={primaryBtn}>Order products</Link><Link href="/portal/book" className={quietBtn}>Book a 1:1</Link></>}>
+        Quantum Wellness, from nature to soul.
+      </PortalHead>
 
-      {/* Wellness snapshot */}
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <div className={card}>
-          <div className="flex items-center gap-3">
-            <span className="grid size-10 place-items-center rounded-xl bg-[#7ED957]/15">
-              <Sparkles className="size-5 text-[#3F7A22]" />
-            </span>
-            <div>
-              <p className="text-2xl font-bold">{hp?.wellness_score ?? '—'}</p>
-              <p className="text-xs text-muted-foreground">Wellness score</p>
-            </div>
-          </div>
-        </div>
+      <Measures items={[
+        { label: 'Height', value: num(hp?.height_cm), unit: 'cm', addHref: '/portal/account' },
+        { label: 'Weight', value: num(hp?.weight_kg), unit: 'kg', note: hp?.weight_target_kg ? `Target ${Number(hp.weight_target_kg)} kg` : undefined, addHref: '/portal/account' },
+        { label: 'BMI', value: num(hp?.bmi), addHref: '/portal/account' },
+        { label: 'Conditions tracked', value: String(conditions) },
+      ]} />
 
-        <div className={card}>
-          <div className="flex items-center gap-3">
-            <span className="grid size-10 place-items-center rounded-xl bg-blue-50">
-              <Scale className="size-5 text-blue-700" />
-            </span>
-            <div>
-              <p className="text-2xl font-bold">{hp?.weight_kg ? `${hp.weight_kg}` : '—'}<span className="text-sm font-normal text-muted-foreground"> kg</span></p>
-              <p className="text-xs text-muted-foreground">
-                {hp?.weight_target_kg ? `Target: ${hp.weight_target_kg} kg` : 'Current weight'}
-              </p>
-            </div>
-          </div>
-        </div>
-
-        <div className={card}>
-          <div className="flex items-center gap-3">
-            <span className="grid size-10 place-items-center rounded-xl bg-amber-50">
-              <TrendingUp className="size-5 text-amber-700" />
-            </span>
-            <div>
-              <p className="text-2xl font-bold">{hp?.bmi ?? '—'}</p>
-              <p className="text-xs text-muted-foreground">BMI</p>
-            </div>
-          </div>
-        </div>
-
-        <div className={card}>
-          <div className="flex items-center gap-3">
-            <span className="grid size-10 place-items-center rounded-xl bg-purple-50">
-              <Heart className="size-5 text-purple-700" />
-            </span>
-            <div>
-              <p className="text-2xl font-bold">{(hp?.conditions as string[])?.length ?? 0}</p>
-              <p className="text-xs text-muted-foreground">Conditions tracked</p>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div className="grid gap-5 lg:grid-cols-3">
-        {/* Left column: wellness + condition */}
-        <div className="space-y-5 lg:col-span-2">
-          {/* Wellness goals */}
+      <div className="grid items-start gap-6 lg:grid-cols-2 2xl:grid-cols-[minmax(0,1.2fr)_minmax(0,1.2fr)_minmax(300px,0.8fr)]">
+        <section className={panel}>
+          <PanelTitle action={<Link href="/portal/health" className={textLink}>{condition ? 'View all' : 'Tell the doctor'}</Link>}>Latest health update</PanelTitle>
+          {condition ? (
+            <>
+              <div className="mb-5"><CallStatus status={condition.status} calledAt={condition.called_at} /></div>
+              <HealthReport report={condition} clamp />
+            </>
+          ) : <p className="text-base text-muted-foreground">You have not told the doctor about a condition yet.</p>}
           {hp?.wellness_goals && (
-            <section className={card}>
-              <div className="mb-3 flex items-center gap-2">
-                <Target className="size-4 text-[#3F7A22]" />
-                <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">Your wellness goals</h2>
-              </div>
-              <p className="text-sm leading-relaxed">{hp.wellness_goals}</p>
-            </section>
-          )}
-
-          {/* Current condition */}
-          <section className={card}>
-            <div className="mb-3 flex items-center justify-between">
-              <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">Latest health update</h2>
-              <Link href="/portal/health" className="text-sm font-medium text-[#3F7A22] hover:underline underline-offset-4">
-                {condition ? 'View all' : 'Tell the doctor'}
-              </Link>
+            <div className="mt-6 border-t pt-5">
+              <h3 className="font-semibold">Your wellness goals</h3>
+              <p className="mt-1.5 text-base leading-relaxed text-muted-foreground">{hp.wellness_goals}</p>
             </div>
-            {condition ? (
-              <>
-                <HealthReport report={condition} clamp />
-                <div className="mt-3"><CallStatus status={condition.status} calledAt={condition.called_at} /></div>
-              </>
-            ) : (
-              <p className="text-sm text-muted-foreground">You have not told the doctor about a condition yet.</p>
-            )}
-          </section>
+          )}
+        </section>
 
-          {/* Recent orders */}
-          {(recentOrders?.length ?? 0) > 0 && (
-            <section className={card}>
-              <div className="mb-3 flex items-center justify-between">
-                <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">Recent orders</h2>
-                <Link href="/portal/invoices" className="text-sm font-medium text-[#3F7A22] hover:underline underline-offset-4">View all</Link>
-              </div>
-              <div className="divide-y">
-                {recentOrders!.map((inv) => (
-                  <div key={inv.id} className="flex items-center justify-between py-3 text-sm">
-                    <div>
-                      <p className="font-medium">{inv.invoice_no}</p>
-                      <p className="text-xs text-muted-foreground">{new Date(inv.invoice_date).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}</p>
-                    </div>
-                    <div className="text-right">
-                      <p className="font-medium">KES {Number(inv.total).toLocaleString()}</p>
-                      <span className={`inline-block rounded-full px-2 py-0.5 text-xs font-medium ${
-                        inv.status === 'paid' ? 'bg-green-50 text-green-700' :
-                        inv.status === 'overdue' ? 'bg-red-50 text-red-700' :
-                        'bg-amber-50 text-amber-700'
-                      }`}>{inv.status === 'unpaid' ? 'Unpaid' : inv.status === 'paid' ? 'Paid' : inv.status === 'part_paid' ? 'Part paid' : inv.status}</span>
-                    </div>
+        <section className={panel}>
+          <PanelTitle action={recentOrders?.length ? <Link href="/portal/invoices" className={textLink}>View all</Link> : undefined}>Recent orders</PanelTitle>
+          {recentOrders?.length ? (
+            <ul className="-my-4 divide-y">
+              {recentOrders.map((o) => (
+                <li key={o.id} className="flex items-center justify-between gap-4 py-4">
+                  <div><p className="text-base font-semibold">{o.invoice_no}</p><p className="text-sm text-muted-foreground">{formatDate(o.invoice_date)}</p></div>
+                  <div className="flex items-center gap-4">
+                    <p className="text-base font-semibold tabular-nums">{money(o.total)}</p>
+                    <Pill tone={o.status === 'paid' ? 'good' : o.status === 'overdue' ? 'bad' : 'wait'}>{o.status.replace('_', ' ')}</Pill>
                   </div>
-                ))}
-              </div>
-            </section>
-          )}
-        </div>
-
-        {/* Right column: profile + quick actions */}
-        <div className="space-y-5">
-          {/* Profile card */}
-          <section className={card}>
-            <div className="mb-4 flex items-center gap-3">
-              <div className="grid size-12 place-items-center rounded-full bg-[#7ED957]/15 text-lg font-bold text-[#3F7A22]">
-                {firstName.charAt(0).toUpperCase()}
-              </div>
-              <div>
-                <p className="font-semibold">{me?.full_name}</p>
-                <p className="text-xs text-muted-foreground">{years !== null ? `${years} yrs` : ''}{me?.gender ? ` · ${GENDER_LABEL[me.gender]}` : ''}{me?.location ? ` · ${me.location}` : ''}</p>
-              </div>
-            </div>
-            <div className="space-y-2 text-sm">
-              <div className="flex justify-between"><span className="text-muted-foreground">Phone</span><span className="font-medium">{displayPhone(me?.phone)}</span></div>
-              {me?.email && <div className="flex justify-between"><span className="text-muted-foreground">Email</span><span className="font-medium text-right break-all">{me.email}</span></div>}
-            </div>
-            <Link href="/portal/account" className="mt-3 block text-sm font-medium text-[#3F7A22] hover:underline underline-offset-4">Edit profile</Link>
-          </section>
-
-          {/* Quick actions */}
-          <section className="space-y-2">
-            <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">Quick actions</h2>
-            {[
-              { href: '/portal/shop', label: 'Order products', icon: ShoppingBag, color: 'bg-[#7ED957]/15 text-[#3F7A22]' },
-              { href: '/portal/book', label: 'Book 1:1 appointment', icon: Calendar, color: 'bg-blue-50 text-blue-700' },
-              { href: '/portal/diet', label: 'My diet plan', icon: Apple, color: 'bg-amber-50 text-amber-700' },
-              { href: '/portal/formula', label: 'Request a custom formula', icon: FlaskConical, color: 'bg-purple-50 text-purple-700' },
-              { href: '/portal/health', label: 'Update health report', icon: Heart, color: 'bg-rose-50 text-rose-700' },
-              { href: '/portal/contact', label: 'Share feedback', icon: MessageSquare, color: 'bg-sky-50 text-sky-700' },
-            ].map(({ href, label, icon: Icon, color }) => (
-              <Link key={href} href={href}
-                className="group flex items-center gap-3 rounded-xl border bg-white p-3.5 transition-all hover:-translate-y-0.5 hover:shadow-md">
-                <span className={`grid size-10 shrink-0 place-items-center rounded-lg ${color}`}>
-                  <Icon className="size-5" />
-                </span>
-                <p className="flex-1 text-sm font-medium">{label}</p>
-                <ChevronRight className="size-4 text-muted-foreground/40 transition-transform group-hover:translate-x-0.5" />
-              </Link>
-            ))}
-          </section>
-
-          {/* Document counts */}
-          <section className={card}>
-            <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-muted-foreground">Documents</h2>
-            <div className="grid grid-cols-2 gap-3">
-              {[
-                { href: '/portal/invoices', label: 'Invoices', count: inv.count ?? 0, icon: FileText, color: 'text-blue-600' },
-                { href: '/portal/quotations', label: 'Quotes', count: qt.count ?? 0, icon: ScrollText, color: 'text-amber-600' },
-                { href: '/portal/receipts', label: 'Receipts', count: rcpt.count ?? 0, icon: Receipt, color: 'text-green-600' },
-                { href: '/portal/deliveries', label: 'Deliveries', count: dn.count ?? 0, icon: Package, color: 'text-purple-600' },
-              ].map(({ href, label, count, icon: Icon, color }) => (
-                <Link key={href} href={href} className="flex items-center gap-2.5 rounded-lg p-2 text-sm hover:bg-muted/50">
-                  <Icon className={`size-4 ${color}`} />
-                  <span className="font-medium">{count}</span>
-                  <span className="text-muted-foreground">{label}</span>
-                </Link>
+                </li>
               ))}
-            </div>
-          </section>
-        </div>
+            </ul>
+          ) : <p className="text-base text-muted-foreground">No orders yet. <Link href="/portal/shop" className={textLink}>Visit the shop</Link></p>}
+        </section>
+
+        <section className={`${panel} lg:col-span-2 2xl:col-span-1`}>
+          <PanelTitle action={<Link href="/portal/account" className={textLink}>Edit</Link>}>{me?.full_name ?? 'Your details'}</PanelTitle>
+          <dl className="grid gap-4 text-base sm:grid-cols-3 2xl:grid-cols-1">
+            <div><dt className="text-sm text-muted-foreground">About you</dt><dd className="font-medium">{[years !== null && `${years} yrs`, me?.gender && GENDER_LABEL[me.gender], me?.location].filter(Boolean).join(', ') || 'Not filled in'}</dd></div>
+            <div><dt className="text-sm text-muted-foreground">Phone</dt><dd className="font-medium">{displayPhone(me?.phone)}</dd></div>
+            {me?.email && <div><dt className="text-sm text-muted-foreground">Email</dt><dd className="break-words font-medium">{me.email}</dd></div>}
+          </dl>
+        </section>
       </div>
+
+      <nav aria-label="Shortcuts" className="grid gap-px overflow-hidden rounded-2xl border bg-border sm:grid-cols-2 xl:grid-cols-4">
+        {[
+          { href: '/portal/health', label: 'Update my health', sub: 'Tell the doctor how you feel', icon: HeartPulse },
+          { href: '/portal/diet', label: 'My diet plan', sub: 'Meals from your consultant', icon: Apple },
+          { href: '/portal/formula', label: 'Custom formula', sub: 'A blend made for you', icon: FlaskConical },
+          { href: '/portal/contact', label: 'Share feedback', sub: 'We read every message', icon: MessageSquare },
+        ].map(({ href, label, sub, icon: Icon }) => (
+          <Link key={href} href={href} className="group flex items-center gap-4 bg-card p-5 transition-colors hover:bg-accent md:p-6">
+            <Icon className="size-6 shrink-0 text-[#4A8C2A]" />
+            <span className="min-w-0 flex-1"><span className="block text-base font-semibold">{label}</span><span className="block text-sm text-muted-foreground">{sub}</span></span>
+            <ChevronRight className="size-5 text-muted-foreground transition-transform group-hover:translate-x-1 motion-reduce:transition-none" />
+          </Link>
+        ))}
+      </nav>
+
+      <nav aria-label="Documents" className="flex flex-wrap gap-x-10 gap-y-2 border-t pt-5 text-base">
+        {[
+          { href: '/portal/invoices', label: 'Invoices', count: inv.count ?? 0 }, { href: '/portal/receipts', label: 'Receipts', count: rcpt.count ?? 0 },
+          { href: '/portal/quotations', label: 'Quotations', count: qt.count ?? 0 }, { href: '/portal/deliveries', label: 'Deliveries', count: dn.count ?? 0 },
+        ].map((d) => <Link key={d.href} href={d.href} className="inline-flex min-h-11 items-center gap-2 hover:underline"><strong className="font-semibold tabular-nums">{d.count}</strong> {d.label}</Link>)}
+      </nav>
     </div>
   )
 }

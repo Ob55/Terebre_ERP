@@ -45,14 +45,15 @@ export function Shop({ products, added, location }: { products: ShopProduct[]; a
 
   const stepper = (p: ShopProduct) => (
     <div className="flex items-center gap-0.5">
-      <button type="button" onClick={() => setQty(p, cart[p.id] - 1)} aria-label={`Less ${p.name}`} className="grid size-7 place-items-center rounded-md ring-1 ring-black/10 hover:bg-muted"><Minus className="size-3" /></button>
-      <span className="w-6 text-center text-xs font-semibold tabular-nums" aria-live="polite">{cart[p.id]}</span>
-      <button type="button" onClick={() => setQty(p, cart[p.id] + 1)} disabled={cart[p.id] >= limit(p)} aria-label={`More ${p.name}`} className="grid size-7 place-items-center rounded-md ring-1 ring-black/10 hover:bg-muted disabled:opacity-40"><Plus className="size-3" /></button>
+      <button type="button" onClick={() => setQty(p, cart[p.id] - 1)} aria-label={`Less ${p.name}`} className="grid size-10 place-items-center rounded-lg ring-1 ring-black/10 hover:bg-muted"><Minus className="size-4" /></button>
+      <span className="w-7 text-center text-base font-semibold tabular-nums" aria-live="polite">{cart[p.id]}</span>
+      <button type="button" onClick={() => setQty(p, cart[p.id] + 1)} disabled={cart[p.id] >= limit(p)} aria-label={`More ${p.name}`} className="grid size-10 place-items-center rounded-lg ring-1 ring-black/10 hover:bg-muted disabled:opacity-40"><Plus className="size-4" /></button>
     </div>
   )
 
   return (
-    <div className="space-y-6">
+    <div className="grid items-start gap-8 xl:grid-cols-[minmax(0,1fr)_minmax(320px,380px)]">
+      <div className="space-y-10">
       {missing.length > 0 && (
         <p role="status" className="rounded-lg border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-sm text-amber-900">
           Out of stock now: {missing.map((p) => p.name).join(', ')}. Call us on +254 726 535597.
@@ -60,30 +61,30 @@ export function Shop({ products, added, location }: { products: ShopProduct[]; a
       )}
       {lines.map((line) => (
         <section key={line}>
-          <h2 className="mb-3 text-base font-semibold">{line}</h2>
-          <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+          <h2 className="mb-4 text-xl font-semibold tracking-tight">{line}</h2>
+          <ul className="grid grid-cols-2 gap-4 sm:grid-cols-[repeat(auto-fill,minmax(210px,1fr))]">
             {products.filter((p) => p.line === line).map((p) => (
-              <li key={p.id} className="group overflow-hidden rounded-xl bg-card neu-raised">
+              <li key={p.id} className="flex flex-col overflow-hidden rounded-2xl border bg-card">
                 {p.image_url ? (
-                  <div className="relative aspect-[4/3] w-full overflow-hidden bg-[#e8f5e0] p-4">
-                    <Image src={p.image_url} alt={p.name} fill className="object-contain drop-shadow-sm" sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw" />
+                  <div className="relative aspect-square w-full overflow-hidden bg-accent">
+                    <Image src={p.image_url} alt={p.name} fill className="object-contain" sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw" />
                   </div>
                 ) : (
-                  <div className="flex aspect-[4/3] w-full flex-col items-center justify-center gap-1.5 bg-[#e8f5e0]">
-                    <ImageOff className="size-6 text-[#7ED957]/60" />
-                    <span className="text-[11px] text-muted-foreground">Image to be updated</span>
+                  <div className="flex aspect-square w-full flex-col items-center justify-center gap-1.5 bg-accent">
+                    <ImageOff className="size-7 text-[#4A8C2A]/60" />
+                    <span className="text-sm text-muted-foreground">Image to be updated</span>
                   </div>
                 )}
-                <div className="flex flex-col gap-2 p-3">
+                <div className="flex flex-1 flex-col justify-between gap-4 p-4">
                   <div>
-                    <p className="text-sm font-semibold leading-snug">{p.name}</p>
-                    <p className="mt-0.5 text-xs text-muted-foreground">{p.pack}</p>
+                    <p className="text-base font-semibold leading-snug">{p.name}</p>
+                    <p className="mt-1 text-sm text-muted-foreground">{p.pack}</p>
                   </div>
-                  <div className="flex items-center justify-between gap-1">
-                    <p className="text-sm font-bold tabular-nums">{kes(p.price)}</p>
-                    {p.available <= 0 ? <span className="text-xs text-muted-foreground">Out of stock</span>
+                  <div className="flex min-h-10 flex-wrap items-center justify-between gap-2">
+                    <p className="text-base font-semibold tabular-nums">{kes(p.price)}</p>
+                    {p.available <= 0 ? <span className="text-sm text-muted-foreground">Out of stock</span>
                       : cart[p.id] ? stepper(p)
-                      : <Button type="button" onClick={() => setQty(p, 1)} aria-label={`Add ${p.name}, ${p.pack}`} className="h-8 rounded-lg bg-sidebar px-3 text-xs text-white hover:bg-sidebar/90"><ShoppingCart className="size-3.5" /> Add</Button>}
+                      : <Button type="button" onClick={() => setQty(p, 1)} aria-label={`Add ${p.name}, ${p.pack}`} className="h-10 rounded-xl bg-sidebar px-4 text-sm text-white hover:bg-sidebar/90"><ShoppingCart className="size-3.5" /> Add</Button>}
                   </div>
                 </div>
               </li>
@@ -91,29 +92,35 @@ export function Shop({ products, added, location }: { products: ShopProduct[]; a
           </ul>
         </section>
       ))}
-      {products.length === 0 && <p className="rounded-2xl bg-card p-10 text-center text-sm text-muted-foreground neu-raised">No products yet. Check back soon.</p>}
+      {products.length === 0 && <p className="rounded-2xl bg-card border p-10 text-base text-muted-foreground">No products yet. Check back soon.</p>}
 
-      {count > 0 && (
+      </div>
+      {count === 0 ? (
+        <aside className="sticky top-0 hidden rounded-2xl border p-7 xl:block">
+          <h2 className="text-xl font-semibold tracking-tight">Your basket</h2>
+          <p className="mt-2 text-base text-muted-foreground">It is empty. Press Add on a product and it shows here.</p>
+        </aside>
+      ) : (
         <>
-          <section id="basket" className="scroll-mt-4 space-y-5 rounded-xl border bg-white p-5 shadow-sm">
-            <h2 className="text-base font-semibold">Your basket</h2>
+          <section id="basket" className="scroll-mt-4 space-y-5 rounded-2xl border bg-card p-5 md:p-7 xl:sticky xl:top-0">
+            <h2 className="text-xl font-semibold tracking-tight">Your basket</h2>
             <ul className="divide-y">
               {basket.map((p) => (
                 <li key={p.id} className="flex items-center gap-3 py-3 first:pt-0">
                   {p.image_url && (
-                    <div className="relative size-14 shrink-0 overflow-hidden rounded-lg bg-[#e8e4df]">
+                    <div className="relative size-14 shrink-0 overflow-hidden rounded-lg bg-accent">
                       <Image src={p.image_url} alt={p.name} fill className="object-cover" sizes="56px" />
                     </div>
                   )}
-                  <div className="min-w-0 flex-1"><p className="text-sm font-medium">{p.name}</p><p className="text-sm text-muted-foreground">{p.pack} · {kes(p.price * cart[p.id])}</p></div>
+                  <div className="min-w-0 flex-1"><p className="text-base font-medium">{p.name}</p><p className="text-sm text-muted-foreground">{p.pack} · {kes(p.price * cart[p.id])}</p></div>
                   {stepper(p)}
                 </li>
               ))}
             </ul>
             <fieldset className="space-y-3">
-              <legend className="text-sm font-medium">How do you want to get it?</legend>
+              <legend className="text-base font-semibold">How do you want to get it?</legend>
               {[[false, 'Pick up at Sharp Center, Muthaiga'], [true, 'Deliver to me (we agree the delivery fee with you)']].map(([v, label]) => (
-                <label key={String(v)} className="flex min-h-10 items-center gap-3 text-sm">
+                <label key={String(v)} className="flex min-h-11 items-center gap-3 text-base">
                   <input type="radio" name="delivery" checked={delivery === v} onChange={() => { setDelivery(v as boolean); setKey(null) }} className="size-4 shrink-0 accent-[#3F7A22]" /> {label}
                 </label>
               ))}
@@ -124,13 +131,13 @@ export function Shop({ products, added, location }: { products: ShopProduct[]; a
                 </div>
               )}
             </fieldset>
-            <div className="flex items-center justify-between border-t pt-4 font-semibold"><span>Total</span><span className="text-lg tabular-nums">{kes(total)}</span></div>
+            <div className="flex items-center justify-between border-t pt-4 font-semibold"><span>Total</span><span className="text-2xl tabular-nums tracking-tight">{kes(total)}</span></div>
             {error && <p role="alert" className="rounded-lg border border-red-200 bg-red-50 px-3.5 py-2.5 text-sm text-red-800">{error}</p>}
-            <Button type="button" onClick={order} disabled={pending} className="h-12 w-full rounded-xl bg-sidebar text-[15px] font-medium text-white hover:bg-sidebar/90">
+            <Button type="button" onClick={order} disabled={pending} className="h-13 w-full rounded-xl bg-primary text-base font-semibold text-primary-foreground hover:bg-[#83C957]">
               {pending && <Loader2 className="size-4 animate-spin" />} {pending ? 'Placing order\u2026' : 'Order and pay with M-Pesa'}
             </Button>
           </section>
-          <a href="#basket" className="sticky bottom-0 flex h-12 items-center justify-between rounded-xl bg-sidebar px-5 text-sm font-medium text-white shadow-lg md:hidden">
+          <a href="#basket" className="sticky bottom-0 flex h-12 items-center justify-between rounded-xl bg-sidebar px-5 text-sm font-medium text-white shadow-lg xl:hidden">
             <span className="flex items-center gap-2"><ShoppingCart className="size-4" /> {count} in basket</span><span className="tabular-nums">{kes(total)}</span>
           </a>
         </>

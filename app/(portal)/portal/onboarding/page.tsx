@@ -83,13 +83,13 @@ export default function OnboardingPage() {
   }
 
   return (
-    <div className="mx-auto max-w-lg space-y-6 px-4 py-8">
-      {/* Logo */}
-      <div className="text-center">
-        <h1 className="text-2xl font-bold text-[#1F2937]">Terebra Botanicals</h1>
-        <p className="mt-1 text-sm text-[#7ED957] font-medium italic">Quantum Wellness — from nature to soul</p>
+    <div className="grid items-start gap-8 xl:grid-cols-[minmax(280px,1fr)_minmax(0,2fr)]">
+      <div className="rounded-2xl bg-[#0E1F14] p-7 text-white md:p-9 xl:sticky xl:top-0 xl:min-h-[60vh]">
+        <h1 className="text-3xl font-semibold tracking-tight md:text-[40px] md:leading-tight">Terebra Botanicals</h1>
+        <p className="mt-3 text-base text-primary">Quantum Wellness — from nature to soul</p>
       </div>
 
+      <div className="space-y-6">
       {/* Progress bar */}
       {step !== 'welcome' && (
         <div className="flex gap-1">
@@ -313,9 +313,10 @@ export default function OnboardingPage() {
         </div>
       )}
 
-      <p className="text-center text-xs text-muted-foreground">
+      <p className="text-sm text-muted-foreground">
         Keep taking the medicines your doctor prescribed. Talk to your doctor before changing anything.
       </p>
+      </div>
     </div>
   )
 }

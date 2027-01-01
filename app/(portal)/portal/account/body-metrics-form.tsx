@@ -34,9 +34,9 @@ export function BodyMetricsForm({ weightKg, heightCm, weightTargetKg, bmi }: {
   }
 
   return (
-    <form onSubmit={save} className="space-y-4 rounded-xl border bg-white p-5 shadow-sm">
-      <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">Body metrics</h2>
-      <p className="text-sm text-muted-foreground">Track your weight and height over time.</p>
+    <form onSubmit={save} className="space-y-6 rounded-2xl border bg-card p-5 md:p-7">
+      <h2 className="text-xl font-semibold tracking-tight">Body metrics</h2>
+      <p className="!mt-1 text-base text-muted-foreground">Track your weight and height over time.</p>
 
       <div className="grid gap-4 sm:grid-cols-3">
         <div className="space-y-2">
@@ -44,7 +44,7 @@ export function BodyMetricsForm({ weightKg, heightCm, weightTargetKg, bmi }: {
           <div className="relative">
             <Ruler className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
             <Input id="height_cm" type="number" min="50" max="250" step="0.1" value={height}
-              onChange={(e) => setHeight(e.target.value)} placeholder="e.g. 170" className="h-11 rounded-lg pl-10 text-sm" />
+              onChange={(e) => setHeight(e.target.value)} placeholder="e.g. 170" className="h-12 rounded-xl pl-10 text-base" />
           </div>
         </div>
 
@@ -53,7 +53,7 @@ export function BodyMetricsForm({ weightKg, heightCm, weightTargetKg, bmi }: {
           <div className="relative">
             <Scale className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
             <Input id="weight_kg" type="number" min="20" max="300" step="0.1" value={weight}
-              onChange={(e) => setWeight(e.target.value)} placeholder="e.g. 72" className="h-11 rounded-lg pl-10 text-sm" />
+              onChange={(e) => setWeight(e.target.value)} placeholder="e.g. 72" className="h-12 rounded-xl pl-10 text-base" />
           </div>
         </div>
 
@@ -62,7 +62,7 @@ export function BodyMetricsForm({ weightKg, heightCm, weightTargetKg, bmi }: {
           <div className="relative">
             <Target className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
             <Input id="weight_target" type="number" min="20" max="300" step="0.1" value={target}
-              onChange={(e) => setTarget(e.target.value)} placeholder="e.g. 68" className="h-11 rounded-lg pl-10 text-sm" />
+              onChange={(e) => setTarget(e.target.value)} placeholder="e.g. 68" className="h-12 rounded-xl pl-10 text-base" />
           </div>
         </div>
       </div>
@@ -79,7 +79,7 @@ export function BodyMetricsForm({ weightKg, heightCm, weightTargetKg, bmi }: {
         </p>
       )}
 
-      <Button type="submit" disabled={loading} className="h-10 rounded-lg bg-sidebar text-sm font-medium text-white hover:bg-sidebar/90">
+      <Button type="submit" disabled={loading} className="h-12 rounded-xl bg-sidebar px-6 text-base font-medium text-white hover:bg-sidebar/90">
         {loading && <Loader2 className="size-4 animate-spin" />}
         {loading ? 'Saving...' : 'Update metrics'}
       </Button>

@@ -321,5 +321,21 @@ check('stock reserved, available = on hand - reserved',
   }
 }
 
+// --- Live M-Pesa keys: only the server reads them, and only developers set them or connect the Paybill
+{
+  for (const [who, sb] of [['anon', anon], ['viewer', viewer], ['admin', admin]]) {
+    const r = await sb.rpc('mpesa_credentials')
+    check(`${who} cannot read the M-Pesa keys`, !!r.error && !r.data)
+    check(`${who} cannot open the key vault`, !!(await sb.schema('vault').from('decrypted_secrets').select('name')).error)
+    check(`${who} cannot set a payer name`, !!(await sb.rpc('set_mpesa_payer_name', { p_code: 'X', p_name: 'X' })).error)
+  }
+  const svcDb = createClient(URL, process.env.SUPABASE_SERVICE_ROLE_KEY, { auth: { persistSession: false } })
+  check('the server can read the M-Pesa keys', !(await svcDb.rpc('mpesa_credentials')).error)
+  const before = (await svcDb.from('settings').select('paybill_auto_at').eq('id', 1).single()).data.paybill_auto_at
+  const r = await admin.from('settings').update({ paybill_auto_at: before ? null : new Date().toISOString() }).eq('id', 1).select('id')
+  const after = (await svcDb.from('settings').select('paybill_auto_at').eq('id', 1).single()).data.paybill_auto_at
+  check('admin cannot switch the Paybill connection', !!r.error && after === before, r.error?.message)
+}
+
 console.log(failures ? `\n${failures} check(s) failed` : '\nAll checks passed')
 process.exit(failures ? 1 : 0)

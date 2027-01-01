@@ -82,7 +82,7 @@ export default async function PaymentPage(props: PageProps<'/payments/[id]'>) {
         <CardContent className="grid gap-4 pt-6 text-sm sm:grid-cols-3">
           {[
             ['Via', online ? p.source === 'mpesa' ? 'Website payment (M-Pesa)' : 'Website payment (Paybill code, confirmed by staff)' : p.source === 'mpesa' ? 'M-Pesa (automatic)' : `${p.method} (recorded by staff)`],
-            ['Payer', [p.payer_name, p.msisdn && displayPhone(p.msisdn)].filter(Boolean).join(' · ') || '—'],
+            ['Payer', [p.payer_name ?? customer?.full_name, p.msisdn && displayPhone(p.msisdn)].filter(Boolean).join(' · ') || '—'],
             ['Account number typed', p.bill_ref ?? '—'],
           ].map(([k, v]) => <div key={k}><p className="text-muted-foreground">{k}</p><p className="font-medium">{v}</p></div>)}
           {customer && <div><p className="text-muted-foreground">Customer</p><Link href={`/customers/${customer.id}`} className="font-medium hover:underline">{customer.full_name} ({customer.customer_no})</Link></div>}

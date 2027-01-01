@@ -15,8 +15,8 @@ export default async function PortalLayout({ children }: { children: React.React
       <Sidebar groups={groups} home="/portal" />
       <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-2">
         <Header profile={profile} unread={0} groups={groups} />
-        <main className="flex-1 overflow-y-auto px-4 pb-10 pt-4 md:-mx-5 md:px-5">
-          <div className="mx-auto max-w-5xl">{children}</div>
+        <main className="flex-1 overflow-y-auto px-4 pb-12 pt-6 md:-mx-5 md:px-8 md:pt-8">
+          {children}
         </main>
       </div>
     </div>

@@ -41,7 +41,8 @@ export default async function PaymentsPage(props: PageProps<'/payments'>) {
     return {
       id: p.id, _href: `/payments/${p.id}`, code: p.mpesa_trans_id ?? p.reference ?? '—', received: p.received_at,
       via: p.method === 'mpesa' && inv?.sales_orders?.source === 'web' ? 'Website payment' : p.source === 'mpesa' ? 'M-Pesa (auto)' : p.method === 'mpesa' ? 'M-Pesa (manual)' : p.method[0].toUpperCase() + p.method.slice(1),
-      payer: p.payer_name, bill_ref: p.bill_ref, customer: c ? `${c.full_name} (${c.customer_no})` : '',
+      payer: p.payer_name ?? c?.full_name ?? '', // M-Pesa's name for the payer; until it arrives, the customer's
+      bill_ref: p.bill_ref, customer: c ? `${c.full_name} (${c.customer_no})` : '',
       invoice: inv?.invoice_no ?? '', order: inv?.sales_orders?.so_no ?? '', amount: p.amount, status: p.match_status,
     }
   })

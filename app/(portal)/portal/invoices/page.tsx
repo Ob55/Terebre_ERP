@@ -2,8 +2,8 @@ import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { getProfile } from '@/lib/auth'
 import { createClient } from '@/lib/supabase/server'
+import { DocTable, Empty, HelpPanel, Pill, PortalHead, Split, primaryBtn } from '@/components/portal'
 import { date as formatDate, money } from '@/lib/format'
-import { FileText } from 'lucide-react'
 
 export const metadata = { title: 'My Invoices' }
 
@@ -12,49 +12,45 @@ export default async function PortalInvoices() {
   if (!profile || profile.role !== 'customer') redirect('/login')
 
   const db = await createClient()
-  const { data: invoices } = await db.from('invoices')
-    .select('id, invoice_no, invoice_date, total, amount_paid, status')
-    .eq('customer_id', profile.customer_id!)
-    .order('invoice_date', { ascending: false })
+  const [{ data: invoices }, { data: st }] = await Promise.all([
+    db.from('invoices').select('id, invoice_no, invoice_date, total, amount_paid, status')
+      .eq('customer_id', profile.customer_id!).order('invoice_date', { ascending: false }),
+    db.from('settings').select('paybill_no').eq('id', 1).single(),
+  ])
 
   const isPaid = (inv: { status: string }) => inv.status === 'paid'
 
+  const owed = (i: { total: number; amount_paid: number; status: string }) => (i.status === 'paid' || i.status === 'void' ? 0 : Math.max(0, Number(i.total) - Number(i.amount_paid)))
+  const due = (invoices ?? []).reduce((s, i) => s + owed(i), 0)
+
   return (
     <div>
-      <h1 className="text-xl font-semibold">Invoices</h1>
-      <p className="mt-1 text-sm text-muted-foreground">Your purchase history with Terebra Botanicals</p>
-
-      {!invoices?.length ? (
-        <p className="mt-8 text-center text-muted-foreground">No invoices yet.</p>
-      ) : (
-        <ul className="mt-5 space-y-2">
-          {invoices.map((inv) => (
-            <li key={inv.id}>
-              <Link
-                href={`/api/invoices/${inv.id}/pdf`}
-                target="_blank"
-                className="flex items-center gap-3 rounded-xl border bg-white p-4 transition-shadow hover:shadow-sm"
-              >
-                <div className="grid size-10 shrink-0 place-items-center rounded-lg bg-[#e8f5e0]">
-                  <FileText className="size-5 text-[#3F7A22]" />
-                </div>
-                <div className="min-w-0 flex-1">
-                  <p className="text-sm font-semibold">{inv.invoice_no}</p>
-                  <p className="text-xs text-muted-foreground">{formatDate(inv.invoice_date)}</p>
-                </div>
-                <div className="text-right">
-                  <p className="text-sm font-bold tabular-nums">{money(inv.total)}</p>
-                  <span className={`mt-0.5 inline-block rounded-full px-2 py-0.5 text-[11px] font-medium ${
-                    isPaid(inv) ? 'bg-green-50 text-green-700' : 'bg-amber-50 text-amber-700'
-                  }`}>
-                    {isPaid(inv) ? 'Paid' : 'Unpaid'}
-                  </span>
-                </div>
-              </Link>
-            </li>
-          ))}
-        </ul>
-      )}
+      <PortalHead title="Invoices">Your purchase history with Terebra Botanicals.</PortalHead>
+      <Split>
+        {!invoices?.length ? (
+          <Empty title="No invoices yet" action={<Link href="/portal/shop" className={primaryBtn}>Visit the shop</Link>}>When you order, the invoice appears here and you can download it.</Empty>
+        ) : (
+          <DocTable pdf={(id) => `/api/invoices/${id}/pdf`}
+            cols={[{ header: 'Invoice' }, { header: 'Date', wide: true }, { header: 'Total', right: true }, { header: 'Still to pay', right: true, wide: true }, { header: 'Status' }]}
+            rows={invoices.map((i) => ({ id: i.id, sub: formatDate(i.invoice_date), cells: [
+              i.invoice_no, formatDate(i.invoice_date), money(i.total), money(owed(i)),
+              <Pill key="s" tone={isPaid(i) ? 'good' : 'wait'}>{i.status === 'void' ? 'Cancelled' : isPaid(i) ? 'Paid' : 'Unpaid'}</Pill>,
+            ] }))} />
+        )}
+        <aside className="space-y-6">
+          <section className="rounded-2xl bg-[#0E1F14] p-6 text-white md:p-7">
+            <h2 className="text-sm text-white/70">You still owe</h2>
+            <p className="mt-2 text-4xl font-semibold tabular-nums tracking-tight">{money(due)}</p>
+            {due > 0 && st?.paybill_no ? (
+              <dl className="mt-6 space-y-3 border-t border-white/15 pt-5 text-base">
+                <div className="flex justify-between gap-4"><dt className="text-white/70">M-Pesa Paybill</dt><dd className="font-semibold">{st.paybill_no}</dd></div>
+                <div className="flex justify-between gap-4"><dt className="text-white/70">Account number</dt><dd className="text-right font-semibold">The invoice number</dd></div>
+              </dl>
+            ) : due === 0 && <p className="mt-4 text-base text-white/70">Everything is paid. Thank you.</p>}
+          </section>
+          <HelpPanel />
+        </aside>
+      </Split>
     </div>
   )
 }

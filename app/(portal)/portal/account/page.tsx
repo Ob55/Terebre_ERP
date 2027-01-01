@@ -1,6 +1,7 @@
 import { redirect } from 'next/navigation'
 import { getProfile } from '@/lib/auth'
 import { createClient } from '@/lib/supabase/server'
+import { HelpPanel, PortalHead, Split } from '@/components/portal'
 import { accountName } from '@/lib/shop/patient'
 import { AccountProfileForm } from './account-form'
 import { BodyMetricsForm } from './body-metrics-form'
@@ -19,23 +20,10 @@ export default async function AccountPage() {
   ])
 
   return (
-    <div className="space-y-6">
-      <h1 className="text-xl font-semibold">My Account</h1>
-
-      <div className="rounded-xl border bg-white p-5 shadow-sm">
-        <div className="flex items-center gap-4">
-          <div className="grid size-14 shrink-0 place-items-center rounded-full bg-[#7ED957]/15 text-lg font-bold text-[#3F7A22]">
-            {(customer?.full_name ?? 'C').charAt(0).toUpperCase()}
-          </div>
-          <div>
-            <p className="text-lg font-semibold">{customer?.full_name}</p>
-            <p className="text-sm text-muted-foreground">
-              Patient {customer?.customer_no}
-            </p>
-          </div>
-        </div>
-      </div>
-
+    <div>
+      <PortalHead title="My account">{customer?.full_name}, patient {customer?.customer_no}</PortalHead>
+      <Split>
+        <div className="space-y-6">
       <AccountProfileForm customer={customer} />
 
       <BodyMetricsForm
@@ -44,15 +32,20 @@ export default async function AccountPage() {
         weightTargetKg={hp?.weight_target_kg ? Number(hp.weight_target_kg) : null}
         bmi={hp?.bmi ? Number(hp.bmi) : null}
       />
-
-      <div className="rounded-xl border bg-white p-5 shadow-sm">
-        <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">Support</h2>
-        <div className="mt-3 space-y-1 text-sm">
-          <p>Phone: <strong>+254 726 535597</strong></p>
-          <p>Email: <strong>accounts@terebra.africa</strong></p>
-          {st?.paybill_no && <p>M-Pesa: Paybill <strong>{st.paybill_no}</strong>, Account number <strong>{accountName(customer?.full_name ?? '')}</strong> (your name)</p>}
         </div>
-      </div>
+        <aside className="space-y-6">
+          {st?.paybill_no && (
+            <section className="rounded-2xl bg-[#0E1F14] p-6 text-white md:p-7">
+              <h2 className="text-xl font-semibold tracking-tight">Pay with M-Pesa</h2>
+              <dl className="mt-5 space-y-4 text-base">
+                <div><dt className="text-sm text-white/70">Paybill</dt><dd className="text-3xl font-semibold tabular-nums tracking-tight">{st.paybill_no}</dd></div>
+                <div><dt className="text-sm text-white/70">Account number (your name)</dt><dd className="break-words text-xl font-semibold">{accountName(customer?.full_name ?? '')}</dd></div>
+              </dl>
+            </section>
+          )}
+          <HelpPanel />
+        </aside>
+      </Split>
     </div>
   )
 }

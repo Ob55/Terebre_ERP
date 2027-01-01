@@ -21,7 +21,7 @@ export default async function OrderPage({ params }: { params: Promise<{ key: str
     db.from('customers').select('full_name').eq('id', me.customer_id!).single(),
   ])
   return (
-    <div className="mx-auto max-w-xl space-y-6">
+    <div className="space-y-4">
       <Link href="/portal/shop" className="inline-flex min-h-10 items-center gap-1.5 text-sm font-medium text-muted-foreground hover:text-foreground"><ArrowLeft className="size-4" /> Shop</Link>
       <Pay orderKey={key} first={order} paybill={st?.paybill_no ?? null} account={accountName(customer?.full_name ?? '')} />
     </div>

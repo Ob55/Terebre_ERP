@@ -25,9 +25,10 @@ export async function POST(req: Request, ctx: RouteContext<'/api/pay/c2b/confirm
   if (!body?.TransID || !(Number(body.TransAmount) > 0)) return ACK()
 
   const db = createAdminClient()
+  const payer = [body.FirstName, body.MiddleName, body.LastName].filter(Boolean).join(' ')
   const { data: inserted, error } = await db.rpc('record_mpesa_payment', {
     p_code: body.TransID, p_amount: Number(body.TransAmount), p_bill_ref: body.BillRefNumber ?? null, p_msisdn: body.MSISDN ?? null,
-    p_payer_name: [body.FirstName, body.MiddleName, body.LastName].filter(Boolean).join(' ') || null,
+    p_payer_name: payer || null,
     p_received_at: parseMpesaTime(body.TransTime), p_raw: body,
   })
 
@@ -35,6 +36,11 @@ export async function POST(req: Request, ctx: RouteContext<'/api/pay/c2b/confirm
     // Tell Safaricom to retry; the payment is safe on their side.
     console.error('[mpesa:c2b] store failed', error.message)
     return Response.json({ ResultCode: 1, ResultDesc: 'Temporary failure' }, { status: 500 })
+  }
+  // A prompt already stored this money, but only this message carries the payer's name.
+  if (!inserted && payer) {
+    const { error: nErr } = await db.rpc('set_mpesa_payer_name', { p_code: body.TransID, p_name: payer })
+    if (nErr) console.error('[mpesa:c2b] payer name not saved', nErr.message)
   }
   if (inserted) {
     after(async () => {

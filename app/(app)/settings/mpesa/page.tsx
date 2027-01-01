@@ -5,7 +5,7 @@ import { dateTime } from '@/lib/format'
 import { PageHeader } from '@/components/page-header'
 import { StatusBadge } from '@/components/status-badge'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { ConnectPaybill, RegisterButton, SimulateForm } from './mpesa-tools'
+import { RegisterButton, SimulateForm } from './mpesa-tools'
 
 export default async function MpesaSettingsPage() {
   await requireRole('admin')
@@ -23,10 +23,9 @@ export default async function MpesaSettingsPage() {
           <CardTitle>Paybill {st?.paybill_no ?? '(not set)'}: automatic confirmation</CardTitle>
           <CardDescription>
             {st?.paybill_auto_at ? `On since ${dateTime(st.paybill_auto_at)}. Safaricom reports every payment, and website codes are confirmed by the system.`
-              : 'Off: staff confirm website codes by hand. Connect the Paybill and the system confirms them by itself.'}
+              : 'Not connected yet: staff confirm website codes by hand. A developer connects it.'}
           </CardDescription>
         </CardHeader>
-        <CardContent><ConnectPaybill connected={Boolean(st?.paybill_auto_at)} /></CardContent>
       </Card>
       <Card>
         <CardHeader><CardTitle>Status</CardTitle></CardHeader>
@@ -44,7 +43,7 @@ export default async function MpesaSettingsPage() {
           )}
         </CardContent>
       </Card>
-      {/* Sandbox only: the live Paybill is registered once, with Connect Paybill above. */}
+      {/* Sandbox only: developers connect the live Paybill, and its keys are in Supabase Vault, where no login can see or change them. */}
       {isSandbox() && (
         <>
           <Card>

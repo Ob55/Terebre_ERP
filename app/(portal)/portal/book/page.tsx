@@ -2,7 +2,8 @@
 
 import { useState } from 'react'
 import Link from 'next/link'
-import { ArrowLeft, Calendar, MapPin, Phone, Video, Building, UserCircle } from 'lucide-react'
+import { HelpPanel, PortalHead, Split, field, panel, primaryBtn } from '@/components/portal'
+import { MapPin, Phone, Video, Building, UserCircle } from 'lucide-react'
 
 const CONSULTANTS = [
   { key: 'dr-githae', name: 'Dr Githae', title: 'Herbal Medicine Specialist' },
@@ -23,25 +24,17 @@ export default function BookPage() {
 
   if (submitted) {
     return (
-      <div className="space-y-6">
-        <div className="flex items-center gap-3">
-          <Link href="/portal" className="grid size-8 place-items-center rounded-lg hover:bg-muted">
-            <ArrowLeft className="size-4" />
-          </Link>
-          <h1 className="text-xl font-semibold">Appointment Requested</h1>
-        </div>
-        <div className="rounded-2xl bg-card p-6 text-center neu-raised">
-          <div className="mx-auto mb-4 grid size-14 place-items-center rounded-full bg-[#7ED957]/15">
-            <Calendar className="size-6 text-[#3F7A22]" />
-          </div>
-          <h2 className="text-lg font-semibold">Request sent</h2>
-          <p className="mt-2 text-sm text-muted-foreground">
+      <div>
+        <PortalHead title="Appointment requested" />
+        <div className={`${panel} md:p-10`}>
+          <h2 className="text-2xl font-semibold tracking-tight">Request sent</h2>
+          <p className="mt-2 max-w-[60ch] text-base text-muted-foreground">
             We will confirm your appointment within one working day.
             We will contact you with the confirmed date and time.
           </p>
           <Link
             href="/portal"
-            className="mt-6 inline-flex h-10 items-center justify-center rounded-xl bg-[#7ED957] px-6 text-sm font-medium text-white transition-colors hover:bg-[#6BC448]"
+            className={`${primaryBtn} mt-6`}
           >
             Back to home
           </Link>
@@ -51,30 +44,24 @@ export default function BookPage() {
   }
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center gap-3">
-        <Link href="/portal" className="grid size-8 place-items-center rounded-lg hover:bg-muted">
-          <ArrowLeft className="size-4" />
-        </Link>
-        <div>
-          <h1 className="text-xl font-semibold">Book 1:1 Appointment</h1>
-          <p className="text-sm text-muted-foreground">Schedule a personal consultation</p>
-        </div>
-      </div>
-
+    <div>
+      <PortalHead title="Book a 1:1 appointment">Talk to a specialist in person, by phone or by video.</PortalHead>
+      <Split>
+        <div className={`${panel} space-y-8`}>
       {/* Consultant selection */}
       <section>
-        <p className="mb-3 text-sm font-medium">Who would you like to see?</p>
-        <div className="grid gap-2 sm:grid-cols-2">
+        <p className="mb-4 text-xl font-semibold tracking-tight">Who would you like to see?</p>
+        <div className="grid gap-3 md:grid-cols-2">
           {CONSULTANTS.map((c) => (
             <button
               key={c.key}
               type="button"
+              aria-pressed={consultant === c.key}
               onClick={() => setConsultant(c.key)}
-              className={`flex items-center gap-3 rounded-xl p-3.5 text-left ring-1 transition-all ${
+              className={`flex items-center gap-3 rounded-xl p-5 text-left ring-1 transition-colors ${
                 consultant === c.key
-                  ? 'bg-[#7ED957]/10 ring-[#7ED957] neu-raised'
-                  : 'bg-white ring-black/[0.06] hover:bg-muted/50'
+                  ? 'bg-accent ring-2 ring-[#4A8C2A]'
+                  : 'bg-card ring-border hover:bg-muted/50'
               }`}
             >
               <span className={`grid size-10 shrink-0 place-items-center rounded-full ${
@@ -83,8 +70,8 @@ export default function BookPage() {
                 <UserCircle className="size-5" />
               </span>
               <div>
-                <p className="text-sm font-medium">{c.name}</p>
-                <p className="text-xs text-muted-foreground">{c.title}</p>
+                <p className="text-base font-semibold">{c.name}</p>
+                <p className="text-sm text-muted-foreground">{c.title}</p>
               </div>
             </button>
           ))}
@@ -94,17 +81,18 @@ export default function BookPage() {
       {/* Mode selection */}
       {consultant && (
         <section>
-          <p className="mb-3 text-sm font-medium">How would you like to meet?</p>
-          <div className="grid gap-2">
+          <p className="mb-4 text-xl font-semibold tracking-tight">How would you like to meet?</p>
+          <div className="grid gap-3 md:grid-cols-2">
             {modes.map((m) => (
               <button
                 key={m.key}
                 type="button"
+                aria-pressed={mode === m.key}
                 onClick={() => setMode(m.key)}
-                className={`flex items-center gap-3 rounded-xl p-3.5 text-left ring-1 transition-all ${
+                className={`flex items-center gap-3 rounded-xl p-5 text-left ring-1 transition-colors ${
                   mode === m.key
-                    ? 'bg-[#7ED957]/10 ring-[#7ED957] neu-raised'
-                    : 'bg-white ring-black/[0.06] hover:bg-muted/50'
+                    ? 'bg-accent ring-2 ring-[#4A8C2A]'
+                    : 'bg-card ring-border hover:bg-muted/50'
                 }`}
               >
                 <span className={`grid size-10 shrink-0 place-items-center rounded-lg ${
@@ -113,8 +101,8 @@ export default function BookPage() {
                   <m.icon className="size-5" />
                 </span>
                 <div>
-                  <p className="text-sm font-medium">{m.label}</p>
-                  <p className="text-xs text-muted-foreground">{m.sub}</p>
+                  <p className="text-base font-semibold">{m.label}</p>
+                  <p className="text-sm text-muted-foreground">{m.sub}</p>
                 </div>
               </button>
             ))}
@@ -124,40 +112,43 @@ export default function BookPage() {
 
       {/* Booking form */}
       {consultant && mode && (
-        <section className="space-y-4 rounded-2xl bg-card p-4 neu-raised">
+        <section className="grid gap-5 border-t pt-7 md:grid-cols-3">
           <div>
-            <label htmlFor="name" className="mb-1 block text-sm font-medium">Your name</label>
+            <label htmlFor="name" className="mb-2 block text-base font-medium">Your name</label>
             <input id="name" type="text" placeholder="Full name"
-              className="h-10 w-full rounded-lg border bg-background px-3 text-sm outline-none focus:ring-2 focus:ring-[#7ED957]/50" />
+              className={field} />
           </div>
           <div>
-            <label htmlFor="phone" className="mb-1 block text-sm font-medium">Phone number</label>
+            <label htmlFor="phone" className="mb-2 block text-base font-medium">Phone number</label>
             <input id="phone" type="tel" placeholder="07XX XXX XXX"
-              className="h-10 w-full rounded-lg border bg-background px-3 text-sm outline-none focus:ring-2 focus:ring-[#7ED957]/50" />
+              className={field} />
           </div>
           <div>
-            <label htmlFor="date" className="mb-1 block text-sm font-medium">Preferred date</label>
+            <label htmlFor="date" className="mb-2 block text-base font-medium">Preferred date</label>
             <input id="date" type="date"
-              className="h-10 w-full rounded-lg border bg-background px-3 text-sm outline-none focus:ring-2 focus:ring-[#7ED957]/50" />
+              className={field} />
           </div>
-          <div>
-            <label htmlFor="purpose" className="mb-1 block text-sm font-medium">What do you need help with?</label>
+          <div className="md:col-span-3">
+            <label htmlFor="purpose" className="mb-2 block text-base font-medium">What do you need help with?</label>
             <textarea id="purpose" rows={3} placeholder="Briefly describe your concern"
-              className="w-full rounded-lg border bg-background px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-[#7ED957]/50" />
+              className={`${field} h-auto py-3`} />
           </div>
           <button
             type="button"
             onClick={() => setSubmitted(true)}
-            className="h-11 w-full rounded-xl bg-[#7ED957] text-sm font-semibold text-white transition-colors hover:bg-[#6BC448]"
+            className={`${primaryBtn} md:col-span-3 md:justify-self-start`}
           >
             Request appointment
           </button>
         </section>
       )}
 
-      <p className="text-center text-xs text-muted-foreground">
-        Keep taking the medicines your doctor prescribed. Talk to your doctor before changing anything.
-      </p>
+        </div>
+        <aside className="space-y-6">
+          <p className="rounded-2xl bg-accent p-6 text-base leading-relaxed text-accent-foreground">Keep taking the medicines your doctor prescribed. Talk to your doctor before changing anything.</p>
+          <HelpPanel />
+        </aside>
+      </Split>
     </div>
   )
 }

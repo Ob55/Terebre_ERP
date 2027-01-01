@@ -3,6 +3,7 @@ import { redirect } from 'next/navigation'
 import { ChevronRight } from 'lucide-react'
 import { getFreshProfile } from '@/lib/auth'
 import { createAdminClient } from '@/lib/supabase/admin'
+import { PortalHead } from '@/components/portal'
 import { shopProducts } from '@/lib/shop/patient'
 import { Shop } from './shop'
 
@@ -25,18 +26,15 @@ export default async function ShopPage({ searchParams }: { searchParams: Promise
   const unpaid = ((orders ?? []) as unknown as Unpaid[]).filter((o) => o.invoices[0] && !['paid', 'void'].includes(o.invoices[0].status))
 
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-xl font-semibold">Shop</h1>
-        <p className="mt-1 text-sm text-muted-foreground">Choose your products, then pay to our Paybill.</p>
-      </div>
+    <div>
+      <PortalHead title="Shop">Choose your products, then pay to our Paybill.</PortalHead>
       {unpaid.length > 0 && (
-        <section className="rounded-xl border bg-white p-5 shadow-sm">
-          <h2 className="text-base font-semibold">Waiting for payment</h2>
-          <ul className="mt-2 divide-y">
+        <section className="mb-8 rounded-2xl bg-accent p-5 md:px-7">
+          <h2 className="text-xl font-semibold tracking-tight">Waiting for payment</h2>
+          <ul className="mt-2 divide-y divide-[#94D769]/40">
             {unpaid.map((o) => (
               <li key={o.web_key}>
-                <Link href={`/portal/shop/${o.web_key}`} className="flex min-h-12 items-center justify-between gap-3 py-2 text-sm hover:underline">
+                <Link href={`/portal/shop/${o.web_key}`} className="flex min-h-12 items-center justify-between gap-3 py-2 text-base hover:underline">
                   <span><strong className="font-medium">{o.so_no}</strong> · Ksh {Number(o.invoices[0].total).toLocaleString('en-KE')}
                     {o.payment_codes.some((c) => c.status === 'pending') && ' · checking your code'}</span>
                   <ChevronRight className="size-4 text-muted-foreground" />
