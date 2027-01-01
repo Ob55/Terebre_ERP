@@ -3,7 +3,7 @@
 import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { ArrowLeft, ChevronRight, Heart, Loader2, Scale, Shield, Sparkles, User } from 'lucide-react'
-import { CONDITIONS } from '@/lib/patient'
+import { CONDITIONS, REFERRAL_SOURCES } from '@/lib/patient'
 import { submitOnboarding, type OnboardingData } from './actions'
 
 type Step = 'welcome' | 'body' | 'health' | 'goals' | 'consent'
@@ -22,11 +22,6 @@ const WELLNESS_GOALS = [
   { label: 'Manage my blood sugar', desc: 'Alongside your medicine' },
   { label: 'Calm my eczema-prone skin', desc: 'Gentle care, with your doctor' },
   { label: 'Talk to a herbalist', desc: 'Not sure? Let us chat' },
-]
-
-const REFERRAL_SOURCES = [
-  'Friend or family', 'Doctor or practitioner', 'Social media', 'WhatsApp',
-  'Online search', 'Event or market', 'Other',
 ]
 
 const card = 'rounded-2xl border border-black/[0.06] bg-white p-5 shadow-sm'

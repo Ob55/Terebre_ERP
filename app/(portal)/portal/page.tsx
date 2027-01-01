@@ -7,7 +7,7 @@ import { age, date as formatDate, money } from '@/lib/format'
 import { displayPhone } from '@/lib/phone'
 import { GENDER_LABEL } from '@/lib/patient'
 import { CallStatus } from './health/call-status'
-import { Measures, PanelTitle, Pill, PortalHead, panel, primaryBtn, quietBtn, textLink } from '@/components/portal'
+import { PanelTitle, Pill, PortalHead, panel, primaryBtn, quietBtn, textLink } from '@/components/portal'
 import { feet } from '@/lib/height'
 import { HealthReport } from '@/components/health-report'
 import { BmiGauge } from '@/components/bmi-gauge'
@@ -21,16 +21,15 @@ export default async function PortalHome() {
   const db = await createClient()
   const cid = profile.customer_id!
 
-  const { data: custCheck } = await db.from('customers').select('onboarded_at').eq('id', cid).single()
-  if (custCheck && !custCheck.onboarded_at) redirect('/portal/onboarding')
-
   const [{ data: me }, { data: condition }, { data: hp }, { data: recentOrders }] = await Promise.all([
-    db.from('customers').select('full_name, date_of_birth, gender, phone, location, email').eq('id', cid).single(),
+    db.from('customers').select('full_name, date_of_birth, gender, phone, location, email, onboarded_at').eq('id', cid).single(),
     db.from('patient_conditions').select('conditions, feeling, medication, status, called_at').eq('customer_id', cid)
       .order('created_at', { ascending: false }).limit(1).maybeSingle(),
     db.from('health_profiles').select('weight_kg, weight_target_kg, height_cm, bmi, conditions, family_history, wellness_goals').eq('customer_id', cid).maybeSingle(),
     db.from('invoices').select('id, invoice_no, total, status, invoice_date').eq('customer_id', cid).order('invoice_date', { ascending: false }).limit(3),
   ])
+
+  if (me && !me.onboarded_at) redirect('/portal/onboarding')
 
   const years = age(me?.date_of_birth)
   const firstName = profile.full_name?.split(' ')[0] ?? 'there'
@@ -44,7 +43,6 @@ export default async function PortalHome() {
   })()
 
   const conditions = (hp?.conditions as string[] | null)?.length || condition?.conditions.length || 0
-  const num = (v: unknown) => (v === null || v === undefined ? null : String(Number(v)))
 
   return (
     <div className="space-y-6">

@@ -1,10 +1,10 @@
 'use client'
 
 const RANGES = [
-  { label: 'Underweight', max: 18.5, bg: 'bg-sky-400', pill: 'bg-sky-400/20 text-sky-300' },
-  { label: 'Normal', max: 25, bg: 'bg-emerald-400', pill: 'bg-emerald-400/20 text-emerald-300' },
-  { label: 'Overweight', max: 30, bg: 'bg-amber-400', pill: 'bg-amber-400/20 text-amber-300' },
-  { label: 'Obese', max: 60, bg: 'bg-rose-400', pill: 'bg-rose-400/20 text-rose-300' },
+  { label: 'Underweight', max: 18.5, pill: 'bg-sky-400/20 text-sky-300' },
+  { label: 'Normal', max: 25, pill: 'bg-emerald-400/20 text-emerald-300' },
+  { label: 'Overweight', max: 30, pill: 'bg-amber-400/20 text-amber-300' },
+  { label: 'Obese', max: 60, pill: 'bg-rose-400/20 text-rose-300' },
 ] as const
 
 const MIN = 14

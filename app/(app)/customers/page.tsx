@@ -11,8 +11,8 @@ export default async function CustomersPage() {
   const me = await requireRole('admin', 'lead', 'viewer')
   const supabase = await createClient()
   const [{ data: customers }, { data: balances }] = await Promise.all([
-    supabase.from('customers').select('id, customer_no, full_name, phone, location, type, active').order('full_name'),
-    supabase.from('v_customer_balance').select('customer_id, balance, overdue, credit_available'),
+    supabase.from('customers').select('id, customer_no, full_name, phone, location, type, active').order('full_name').limit(2000),
+    supabase.from('v_customer_balance').select('customer_id, balance, overdue, credit_available').limit(2000),
   ])
   const bal = new Map((balances ?? []).map((b) => [b.customer_id, b]))
   const rows: Row[] = (customers ?? []).map((c) => {

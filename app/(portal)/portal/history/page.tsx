@@ -2,6 +2,7 @@ import { redirect } from 'next/navigation'
 import { getProfile } from '@/lib/auth'
 import { createClient } from '@/lib/supabase/server'
 import { date as formatDate, dateTime, money, age } from '@/lib/format'
+import { feet } from '@/lib/height'
 import {
   FileText, HeartPulse, Calendar, Scale, Target, Pill, Activity, User,
   Phone, MapPin, Mail,
@@ -18,6 +19,12 @@ type Event = {
   subtitle?: string
   detail?: string
   badge?: { text: string; className: string }
+}
+
+type PrescriptionRow = {
+  id: string
+  created_at: string
+  items: { product: { name: string } | null }[] | null
 }
 
 export default async function HistoryPage() {
@@ -94,10 +101,7 @@ export default async function HistoryPage() {
       const parts: string[] = []
       if (hp.weight_kg) parts.push(`Weight: ${hp.weight_kg} kg`)
       if (hp.height_cm) {
-        const totalIn = Number(hp.height_cm) / 2.54
-        const ft = Math.floor(totalIn / 12)
-        const inches = Math.round(totalIn % 12)
-        parts.push(`Height: ${ft}'${inches}"`)
+        parts.push(`Height: ${feet(hp.height_cm)}`)
       }
       if (hp.bmi) parts.push(`BMI: ${hp.bmi}`)
       if (hp.weight_target_kg) parts.push(`Target: ${hp.weight_target_kg} kg`)
@@ -122,8 +126,8 @@ export default async function HistoryPage() {
     }
   }
 
-  for (const rx of (prescriptions as any[]) ?? []) {
-    const names = (rx.items ?? []).map((i: any) => i.product?.name).filter(Boolean).join(', ')
+  for (const rx of (prescriptions as PrescriptionRow[] | null) ?? []) {
+    const names = (rx.items ?? []).map((i) => i.product?.name).filter(Boolean).join(', ')
     events.push({
       date: rx.created_at,
       icon: Pill,
@@ -192,7 +196,7 @@ export default async function HistoryPage() {
             <p className="text-xs text-muted-foreground">Health updates</p>
           </div>
           <div className="rounded-lg bg-orange-50 p-3 text-center">
-            <p className="text-lg font-bold text-orange-600">{(prescriptions as any[])?.length ?? 0}</p>
+            <p className="text-lg font-bold text-orange-600">{prescriptions?.length ?? 0}</p>
             <p className="text-xs text-muted-foreground">Prescriptions</p>
           </div>
           <div className="rounded-lg bg-violet-50 p-3 text-center">
