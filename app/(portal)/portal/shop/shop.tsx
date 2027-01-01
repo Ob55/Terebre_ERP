@@ -44,10 +44,10 @@ export function Shop({ products, added, location }: { products: ShopProduct[]; a
   })
 
   const stepper = (p: ShopProduct) => (
-    <div className="flex items-center gap-1">
-      <button type="button" onClick={() => setQty(p, cart[p.id] - 1)} aria-label={`Less ${p.name}`} className="grid size-10 place-items-center rounded-lg ring-1 ring-black/10 hover:bg-muted"><Minus className="size-4" /></button>
-      <span className="w-8 text-center text-sm font-semibold tabular-nums" aria-live="polite">{cart[p.id]}</span>
-      <button type="button" onClick={() => setQty(p, cart[p.id] + 1)} disabled={cart[p.id] >= limit(p)} aria-label={`More ${p.name}`} className="grid size-10 place-items-center rounded-lg ring-1 ring-black/10 hover:bg-muted disabled:opacity-40"><Plus className="size-4" /></button>
+    <div className="flex items-center gap-0.5">
+      <button type="button" onClick={() => setQty(p, cart[p.id] - 1)} aria-label={`Less ${p.name}`} className="grid size-7 place-items-center rounded-md ring-1 ring-black/10 hover:bg-muted"><Minus className="size-3" /></button>
+      <span className="w-6 text-center text-xs font-semibold tabular-nums" aria-live="polite">{cart[p.id]}</span>
+      <button type="button" onClick={() => setQty(p, cart[p.id] + 1)} disabled={cart[p.id] >= limit(p)} aria-label={`More ${p.name}`} className="grid size-7 place-items-center rounded-md ring-1 ring-black/10 hover:bg-muted disabled:opacity-40"><Plus className="size-3" /></button>
     </div>
   )
 
@@ -61,25 +61,24 @@ export function Shop({ products, added, location }: { products: ShopProduct[]; a
       {lines.map((line) => (
         <section key={line}>
           <h2 className="mb-3 text-base font-semibold">{line}</h2>
-          <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+          <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
             {products.filter((p) => p.line === line).map((p) => (
-              <li key={p.id} className="group overflow-hidden rounded-2xl bg-card neu-raised">
+              <li key={p.id} className="group overflow-hidden rounded-xl bg-card neu-raised">
                 {p.image_url && (
-                  <div className="relative aspect-square w-full overflow-hidden bg-[#e8e4df]">
-                    <Image src={p.image_url} alt={p.name} fill className="object-contain transition-transform duration-300 group-hover:scale-105" sizes="(max-width: 640px) 100vw, (max-width: 1280px) 50vw, 33vw" />
+                  <div className="relative aspect-[4/3] w-full overflow-hidden bg-[#f5f2ee] p-3">
+                    <Image src={p.image_url} alt={p.name} fill className="object-contain" sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw" />
                   </div>
                 )}
-                <div className="flex flex-col gap-3 p-4">
+                <div className="flex flex-col gap-2 p-3">
                   <div>
-                    <p className="font-semibold leading-snug">{p.name}</p>
-                    {p.description && <p className="mt-0.5 text-sm text-muted-foreground">{p.description}</p>}
+                    <p className="text-sm font-semibold leading-snug">{p.name}</p>
                     <p className="mt-0.5 text-xs text-muted-foreground">{p.pack}</p>
                   </div>
-                  <div className="flex min-h-10 items-center justify-between gap-2">
-                    <p className="text-lg font-bold tabular-nums">{kes(p.price)}</p>
-                    {p.available <= 0 ? <span className="text-sm text-muted-foreground">Out of stock</span>
+                  <div className="flex items-center justify-between gap-1">
+                    <p className="text-sm font-bold tabular-nums">{kes(p.price)}</p>
+                    {p.available <= 0 ? <span className="text-xs text-muted-foreground">Out of stock</span>
                       : cart[p.id] ? stepper(p)
-                      : <Button type="button" onClick={() => setQty(p, 1)} aria-label={`Add ${p.name}, ${p.pack}`} className="h-10 rounded-lg bg-sidebar px-4 text-white hover:bg-sidebar/90"><ShoppingCart className="size-4" /> Add</Button>}
+                      : <Button type="button" onClick={() => setQty(p, 1)} aria-label={`Add ${p.name}, ${p.pack}`} className="h-8 rounded-lg bg-sidebar px-3 text-xs text-white hover:bg-sidebar/90"><ShoppingCart className="size-3.5" /> Add</Button>}
                   </div>
                 </div>
               </li>
