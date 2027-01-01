@@ -65,7 +65,7 @@ export function Shop({ products, added, location }: { products: ShopProduct[]; a
             {products.filter((p) => p.line === line).map((p) => (
               <li key={p.id} className="group overflow-hidden rounded-2xl bg-card neu-raised">
                 {p.image_url && (
-                  <div className="relative aspect-[2/3] w-full overflow-hidden bg-[#e8e4df]">
+                  <div className="relative aspect-square w-full overflow-hidden bg-[#e8e4df]">
                     <Image src={p.image_url} alt={p.name} fill className="object-cover transition-transform duration-300 group-hover:scale-105" sizes="(max-width: 640px) 100vw, (max-width: 1280px) 50vw, 33vw" />
                   </div>
                 )}
