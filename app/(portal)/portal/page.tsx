@@ -53,34 +53,37 @@ export default async function PortalHome() {
         Quantum Wellness, from nature to soul.
       </PortalHead>
 
-      <div className="grid grid-cols-2 gap-px overflow-hidden rounded-2xl bg-white/15 xl:grid-cols-[1fr_1fr_1.5fr_1fr]">
-        <div className="bg-[#0E1F14] px-5 py-5 text-white md:px-7 md:py-7">
-          <dt className="text-sm text-white/70">Height</dt>
-          <dd className="mt-2">
-            {feet(hp?.height_cm) ? <span className="text-3xl font-semibold tabular-nums tracking-tight md:text-[44px] md:leading-none">{feet(hp?.height_cm)}</span>
-              : <Link href="/portal/account" className="inline-flex min-h-10 items-center text-base font-medium text-primary underline-offset-4 hover:underline">Add yours</Link>}
-          </dd>
+      <dl className="overflow-hidden rounded-2xl bg-[#0E1F14] text-white">
+        <div className="grid grid-cols-3 gap-px bg-white/[0.06]">
+          <div className="bg-[#0E1F14] px-5 py-5 md:px-7 md:py-6">
+            <dt className="text-xs font-medium uppercase tracking-wider text-white/50">Height</dt>
+            <dd className="mt-2">
+              {feet(hp?.height_cm) ? <span className="text-2xl font-bold tabular-nums md:text-4xl">{feet(hp?.height_cm)}</span>
+                : <Link href="/portal/account" className="text-sm font-medium text-primary underline-offset-4 hover:underline">Add</Link>}
+            </dd>
+          </div>
+          <div className="bg-[#0E1F14] px-5 py-5 md:px-7 md:py-6">
+            <dt className="text-xs font-medium uppercase tracking-wider text-white/50">Weight</dt>
+            <dd className="mt-2">
+              {hp?.weight_kg ? <>
+                <span className="text-2xl font-bold tabular-nums md:text-4xl">{Number(hp.weight_kg)}<span className="ml-1 text-sm font-normal text-white/50">kg</span></span>
+                {hp?.weight_target_kg && <p className="mt-1 text-xs text-white/50">Target {Number(hp.weight_target_kg)} kg</p>}
+              </> : <Link href="/portal/account" className="text-sm font-medium text-primary underline-offset-4 hover:underline">Add</Link>}
+            </dd>
+          </div>
+          <div className="bg-[#0E1F14] px-5 py-5 md:px-7 md:py-6">
+            <dt className="text-xs font-medium uppercase tracking-wider text-white/50">Conditions</dt>
+            <dd className="mt-2"><span className="text-2xl font-bold tabular-nums md:text-4xl">{conditions}</span></dd>
+          </div>
         </div>
-        <div className="bg-[#0E1F14] px-5 py-5 text-white md:px-7 md:py-7">
-          <dt className="text-sm text-white/70">Weight</dt>
-          <dd className="mt-2">
-            {hp?.weight_kg ? <><span className="text-3xl font-semibold tabular-nums tracking-tight md:text-[44px] md:leading-none">{Number(hp.weight_kg)}<span className="ml-1.5 text-base font-normal text-white/70">kg</span></span>
-              {hp?.weight_target_kg && <span className="mt-2 block text-sm text-white/70">Target {Number(hp.weight_target_kg)} kg</span>}</>
-              : <Link href="/portal/account" className="inline-flex min-h-10 items-center text-base font-medium text-primary underline-offset-4 hover:underline">Add yours</Link>}
-          </dd>
-        </div>
-        <div className="bg-[#0E1F14] px-5 py-5 text-white md:px-7 md:py-7">
-          <dt className="text-sm text-white/70">BMI</dt>
-          <dd className="mt-2">
+        <div className="bg-[#0E1F14] px-5 py-4 md:px-7 md:py-5">
+          <dt className="text-xs font-medium uppercase tracking-wider text-white/50">BMI</dt>
+          <dd className="mt-2.5">
             {hp?.bmi ? <BmiGauge bmi={Number(hp.bmi)} />
-              : <Link href="/portal/account" className="inline-flex min-h-10 items-center text-base font-medium text-primary underline-offset-4 hover:underline">Add yours</Link>}
+              : <Link href="/portal/account" className="text-sm font-medium text-primary underline-offset-4 hover:underline">Add height and weight to see your BMI</Link>}
           </dd>
         </div>
-        <div className="bg-[#0E1F14] px-5 py-5 text-white md:px-7 md:py-7">
-          <dt className="text-sm text-white/70">Conditions tracked</dt>
-          <dd className="mt-2"><span className="text-3xl font-semibold tabular-nums tracking-tight md:text-[44px] md:leading-none">{conditions}</span></dd>
-        </div>
-      </div>
+      </dl>
 
       <div className="grid items-start gap-6 lg:grid-cols-2 2xl:grid-cols-[minmax(0,1.2fr)_minmax(0,1.2fr)_minmax(300px,0.8fr)]">
         <section className={panel}>
