@@ -27,7 +27,8 @@ function DeliveryNotePdf({ d }: { d: DeliveryNoteDoc }) {
             ['Delivery no.', dn.dn_no],
             ['Date', day(dn.delivery_date)],
             ...(d.invoice ? [['Invoice no.', d.invoice.invoice_no] as [string, string]] : []),
-            ['Sales order', d.so.so_no],
+            // A patient may not read orders, so their own copy has none.
+            ...(d.so ? [['Sales order', d.so.so_no] as [string, string]] : []),
             ...(dn.delivered_by ? [['Delivered by', dn.delivered_by] as [string, string]] : []),
           ]} />
         </View>
