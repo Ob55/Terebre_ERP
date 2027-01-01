@@ -1,6 +1,6 @@
 import { timingSafeEqual } from 'node:crypto'
 import { createAdminClient } from '@/lib/supabase/admin'
-import { notify } from '@/lib/notify'
+import { notify, smsConfigured } from '@/lib/notify'
 import { reminder } from '@/lib/notify/templates'
 import { money } from '@/lib/format'
 import { settleStk } from '@/lib/mpesa/settle'
@@ -48,7 +48,8 @@ export async function GET(req: Request) {
     .in('due_date', dueDates.map((d) => d.due))
     .gt('balance', 0)
   let sent = 0
-  for (const inv of open ?? []) {
+  // Reminders go by SMS only: while it is off none are marked as sent.
+  for (const inv of smsConfigured() ? open ?? [] : []) {
     const o = dueDates.find((d) => d.due === inv.due_date)!.o
     const type = `due${o >= 0 ? '+' : ''}${o}`
     // Insert first: the unique (invoice, type, channel) row guarantees one reminder even if cron runs twice.

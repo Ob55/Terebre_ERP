@@ -7,7 +7,7 @@ import ignisLogo from '@/public/brand/ignis-logo.png'
 const POINTS = [
   { icon: PackageCheck, title: 'Purchasing and stock', body: 'Orders to suppliers, goods received and stock for every product line.' },
   { icon: FileText, title: 'Sales and invoices', body: 'Sales orders, invoices and statements your customers can open on their phones.' },
-  { icon: Smartphone, title: 'M-Pesa collections', body: 'Paybill payments matched to invoices automatically, with receipts by SMS.' },
+  { icon: Smartphone, title: 'M-Pesa collections', body: 'Paybill payments matched to invoices automatically, with receipts by email.' },
 ]
 
 export default function AuthLayout({ children }: LayoutProps<'/'>) {

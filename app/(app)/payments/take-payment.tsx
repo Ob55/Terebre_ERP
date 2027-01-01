@@ -78,7 +78,7 @@ export function PromptPay({ order }: { order: OrderForPayment }) {
         <div className="space-y-1.5 sm:col-span-2">
           <Label htmlFor="pp_email">Email for the receipt (optional)</Label>
           <Input id="pp_email" name="email" type="email" placeholder="customer@example.com" defaultValue={order.email ?? ''} />
-          <p className="text-xs text-muted-foreground">Saved to the customer. The receipt also goes by SMS to their phone on file.</p>
+          <p className="text-xs text-muted-foreground">Saved to the customer. The receipt is sent here; without an email no receipt is sent.</p>
         </div>
       </div>
       <div className="flex flex-wrap items-center gap-4">
@@ -114,7 +114,7 @@ export function Waiting({ stkId, onRetry }: { stkId: string; onRetry: () => void
     <div className="space-y-3 rounded-xl border border-green-200 bg-green-50 p-4 text-sm">
       <p className="flex items-center gap-2 text-base font-semibold text-green-800"><CheckCircle2 className="size-5" /> Paid {money(p.amount)}</p>
       {p.receipt && <p>M-Pesa code <span className="font-mono font-medium">{p.receipt}</span></p>}
-      <p className="text-green-900">Recorded against the order. Receipt sent by SMS{p.email ? ` and to ${p.email}` : ''}.</p>
+      <p className="text-green-900">Recorded against the order. {p.email ? `Receipt sent to ${p.email}.` : 'No receipt was sent: the customer has no email.'}</p>
       {p.paymentId && <Link href={`/payments/${p.paymentId}`} className="font-medium underline">View the payment</Link>}
     </div>
   )

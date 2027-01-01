@@ -74,7 +74,7 @@ export default async function PaymentPage(props: PageProps<'/payments/[id]'>) {
 
       {sp.recorded && (
         <div role="status" className="rounded-lg border border-primary bg-accent p-4 text-sm">
-          Payment recorded{sp.recorded === 'unmatched' ? ' but it is not matched to an invoice yet. Match it below.' : ' and matched. A receipt SMS has been sent.'}
+          Payment recorded{sp.recorded === 'unmatched' ? ' but it is not matched to an invoice yet. Match it below.' : ' and matched. The receipt is emailed if the customer has an email.'}
         </div>
       )}
 

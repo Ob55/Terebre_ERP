@@ -170,7 +170,7 @@ export function OrderForm({ customers, products, mixes, defaultCustomer, isAdmin
             <p className="text-xs text-muted-foreground">
               Saving issues the invoice now, due in 7 days{paybill ? `. Customer pays Paybill ${paybill}, account = invoice number` : ''}.
             </p>
-            <label className="flex items-center gap-2 pt-2"><input type="checkbox" name="send_now" defaultChecked /> Send the invoice to the customer by SMS and email</label>
+            <label className="flex items-center gap-2 pt-2"><input type="checkbox" name="send_now" defaultChecked /> Email the invoice to the customer</label>
           </div>
         </CardContent>
       </Card>

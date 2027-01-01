@@ -1,7 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { loadReceipt } from '@/lib/data/receipt'
 import { signedUrl } from '@/lib/links'
-import { notify, type SendResult } from '@/lib/notify'
+import { NO_EMAIL, notify, smsConfigured, type SendResult } from '@/lib/notify'
 import { receiptIssued } from '@/lib/notify/templates'
 
 export async function sendReceipt(db: SupabaseClient, receiptId: string): Promise<{ results: SendResult[]; error?: string }> {
@@ -11,7 +11,8 @@ export async function sendReceipt(db: SupabaseClient, receiptId: string): Promis
   const link = signedUrl('rcpt', receiptId)
   const m = receiptIssued(doc.receipt, doc.customer, link, doc.settings.company_name)
   const related = { table: 'receipts', id: receiptId }
-  const results: SendResult[] = [await notify({ channel: 'sms', to: doc.customer.phone, body: m.sms, template: 'receipt_issued', related })]
+  if (!smsConfigured() && !doc.customer.email) return { results: [], error: NO_EMAIL }
+  const results: SendResult[] = smsConfigured() ? [await notify({ channel: 'sms', to: doc.customer.phone, body: m.sms, template: 'receipt_issued', related })] : []
   if (doc.customer.email) {
     results.push(await notify({ channel: 'email', to: doc.customer.email, subject: m.subject, body: m.text, html: m.html, template: 'receipt_issued', related }))
   }

@@ -174,7 +174,7 @@ export function SaleForm({ isAdmin = false }: { isAdmin?: boolean }) {
         </Button>
         {state?.error && <FormMessage state={state} />}
       </div>
-      <p className="text-xs text-muted-foreground">Saving creates the sale and its invoice and takes the products out of stock. The receipt goes to the customer by SMS, and by email if given.</p>
+      <p className="text-xs text-muted-foreground">Saving creates the sale and its invoice and takes the products out of stock. The receipt is emailed to the customer if an email is given.</p>
     </form>
   )
 }

@@ -1,5 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
-import { notify } from '@/lib/notify'
+import { notify, smsConfigured } from '@/lib/notify'
 import { paymentReceipt } from '@/lib/notify/templates'
 import { logoUrl, receiptEmail, type ReceiptDoc } from '@/lib/notify/receipt-email'
 import type { Attachment } from '@/lib/notify/email'
@@ -7,7 +7,7 @@ import { displayPhone } from '@/lib/phone'
 
 const METHOD: Record<string, string> = { mpesa: 'M-Pesa', bank: 'Bank transfer', cheque: 'Cheque', cash: 'Cash', other: 'Other' }
 
-// After a payment is matched (or held as credit): receipt by SMS to the customer's phone on file,
+// After a payment is matched (or held as credit): receipt by SMS (once it is set up) to the customer's phone on file,
 // and by email (a document with the products, totals and our logo) when the customer has one.
 // M-Pesa masks the payer's MSISDN in C2B callbacks, so the account phone is used instead.
 // An online order passes the address typed at checkout and its receipt PDF.
@@ -55,6 +55,6 @@ export async function sendReceipt(db: SupabaseClient, paymentId: string, online:
     const m = receiptEmail(doc)
     email = notify({ channel: 'email', to, subject: m.subject, body, html: m.html, attachments: online.attachments, template: 'payment_receipt', related })
   }
-  const [sms, mail] = await Promise.all([notify({ channel: 'sms', to: c.phone, body, template: 'payment_receipt', related }), email])
+  const [sms, mail] = await Promise.all([smsConfigured() ? notify({ channel: 'sms', to: c.phone, body, template: 'payment_receipt', related }) : null, email])
   return { sms, email: mail }
 }

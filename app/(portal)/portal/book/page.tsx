@@ -37,7 +37,7 @@ export default function BookPage() {
           <h2 className="text-lg font-semibold">Request sent</h2>
           <p className="mt-2 text-sm text-muted-foreground">
             We will confirm your appointment within one working day.
-            You will receive an SMS with the confirmed date and time.
+            We will contact you with the confirmed date and time.
           </p>
           <Link
             href="/portal"

@@ -2,7 +2,10 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { sendSms, smsConfigured } from './sms'
 import { sendEmail, emailConfigured, type Attachment } from './email'
 import { isTestAddress } from './test-address'
-export { isTestAddress }
+export { isTestAddress, smsConfigured }
+
+// SMS is off until a provider is set up (AT_* settings). Callers skip it, so nothing is queued or reported as sent.
+export const NO_EMAIL = 'Not sent: this customer has no email. Add one to their record and send again.'
 
 export type Message = {
   channel: 'sms' | 'email'
