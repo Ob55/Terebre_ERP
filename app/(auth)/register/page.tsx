@@ -51,7 +51,7 @@ export default function RegisterPage() {
 
 const EMPTY = {
   first: '', second: '', last: '', date_of_birth: '', gender: '', phone: '', location: '',
-  email: '', password: '',
+  referral: '', email: '', password: '',
 }
 
 function RegisterForm() {
@@ -117,7 +117,7 @@ function RegisterForm() {
     }
     const res = await fetch('/api/auth/register', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ health, consent }),
+      body: JSON.stringify({ health, consent, referral_source: f.referral || undefined }),
     }).catch(() => null)
     const json = await res?.json().catch(() => null)
     if (!res?.ok && res?.status !== 409) return fail(json?.error ?? 'Could not complete registration. Try again.')
@@ -214,6 +214,21 @@ function RegisterForm() {
 
         <IconInput icon={Phone} label="Phone number" id="phone" type="tel" autoComplete="tel" required placeholder="07XX XXX XXX" value={f.phone} onChange={set('phone')} />
         <IconInput icon={MapPin} label="Location" id="location" required maxLength={150} placeholder="Your town or area" value={f.location} onChange={set('location')} />
+
+        <div className="space-y-2">
+          <Label htmlFor="referral">How did you hear about Terebra?</Label>
+          <select id="referral" value={f.referral} onChange={set('referral')}
+                  className="h-12 w-full rounded-xl border border-input bg-background px-3 text-[15px] outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50">
+            <option value="">Choose...</option>
+            <option value="Friend or family">Friend or family</option>
+            <option value="Doctor or practitioner">Doctor or practitioner</option>
+            <option value="Social media">Social media</option>
+            <option value="WhatsApp">WhatsApp</option>
+            <option value="Online search">Online search</option>
+            <option value="Event or market">Event or market</option>
+            <option value="Other">Other</option>
+          </select>
+        </div>
 
         <HealthFields value={health} onChange={setHealth} large />
 

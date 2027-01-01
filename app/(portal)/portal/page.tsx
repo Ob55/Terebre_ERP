@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { Apple, ChevronRight, FlaskConical, HeartPulse, MessageSquare } from 'lucide-react'
+import { Apple, ChevronRight, FlaskConical, HeartPulse, MessageSquare, Phone, CalendarCheck, ShoppingBag } from 'lucide-react'
 import { getProfile } from '@/lib/auth'
 import { createClient } from '@/lib/supabase/server'
 import { redirect } from 'next/navigation'
@@ -10,6 +10,7 @@ import { CallStatus } from './health/call-status'
 import { Measures, PanelTitle, Pill, PortalHead, panel, primaryBtn, quietBtn, textLink } from '@/components/portal'
 import { feet } from '@/lib/height'
 import { HealthReport } from '@/components/health-report'
+import { BmiGauge } from '@/components/bmi-gauge'
 
 export const metadata = { title: 'My Wellness Dashboard' }
 
@@ -52,12 +53,34 @@ export default async function PortalHome() {
         Quantum Wellness, from nature to soul.
       </PortalHead>
 
-      <Measures items={[
-        { label: 'Height', value: feet(hp?.height_cm), addHref: '/portal/account' },
-        { label: 'Weight', value: num(hp?.weight_kg), unit: 'kg', note: hp?.weight_target_kg ? `Target ${Number(hp.weight_target_kg)} kg` : undefined, addHref: '/portal/account' },
-        { label: 'BMI', value: num(hp?.bmi), addHref: '/portal/account' },
-        { label: 'Conditions tracked', value: String(conditions) },
-      ]} />
+      <div className="grid gap-px overflow-hidden rounded-2xl bg-white/15 xl:grid-cols-[1fr_1fr_1.5fr_1fr]">
+        <div className="bg-[#0E1F14] px-5 py-5 text-white md:px-7 md:py-7">
+          <dt className="text-sm text-white/70">Height</dt>
+          <dd className="mt-2">
+            {feet(hp?.height_cm) ? <span className="text-3xl font-semibold tabular-nums tracking-tight md:text-[44px] md:leading-none">{feet(hp?.height_cm)}</span>
+              : <Link href="/portal/account" className="inline-flex min-h-10 items-center text-base font-medium text-primary underline-offset-4 hover:underline">Add yours</Link>}
+          </dd>
+        </div>
+        <div className="bg-[#0E1F14] px-5 py-5 text-white md:px-7 md:py-7">
+          <dt className="text-sm text-white/70">Weight</dt>
+          <dd className="mt-2">
+            {hp?.weight_kg ? <><span className="text-3xl font-semibold tabular-nums tracking-tight md:text-[44px] md:leading-none">{Number(hp.weight_kg)}<span className="ml-1.5 text-base font-normal text-white/70">kg</span></span>
+              {hp?.weight_target_kg && <span className="mt-2 block text-sm text-white/70">Target {Number(hp.weight_target_kg)} kg</span>}</>
+              : <Link href="/portal/account" className="inline-flex min-h-10 items-center text-base font-medium text-primary underline-offset-4 hover:underline">Add yours</Link>}
+          </dd>
+        </div>
+        <div className="bg-[#0E1F14] px-5 py-5 text-white md:px-7 md:py-7">
+          <dt className="text-sm text-white/70">BMI</dt>
+          <dd className="mt-2">
+            {hp?.bmi ? <BmiGauge bmi={Number(hp.bmi)} />
+              : <Link href="/portal/account" className="inline-flex min-h-10 items-center text-base font-medium text-primary underline-offset-4 hover:underline">Add yours</Link>}
+          </dd>
+        </div>
+        <div className="bg-[#0E1F14] px-5 py-5 text-white md:px-7 md:py-7">
+          <dt className="text-sm text-white/70">Conditions tracked</dt>
+          <dd className="mt-2"><span className="text-3xl font-semibold tabular-nums tracking-tight md:text-[44px] md:leading-none">{conditions}</span></dd>
+        </div>
+      </div>
 
       <div className="grid items-start gap-6 lg:grid-cols-2 2xl:grid-cols-[minmax(0,1.2fr)_minmax(0,1.2fr)_minmax(300px,0.8fr)]">
         <section className={panel}>
@@ -102,6 +125,27 @@ export default async function PortalHome() {
           </dl>
         </section>
       </div>
+
+      {!condition && !recentOrders?.length && (
+        <section className={`${panel} border-[#7ED957]/30 bg-[#7ED957]/5`}>
+          <h2 className="text-lg font-semibold">What happens next</h2>
+          <p className="mt-1 text-sm text-muted-foreground">Welcome to Terebra. Here is how your wellness journey starts.</p>
+          <div className="mt-5 grid gap-4 sm:grid-cols-3">
+            <div className="flex items-start gap-3">
+              <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-[#7ED957]/15 text-[#3F7A22]"><Phone className="size-5" /></span>
+              <div><p className="text-sm font-semibold">We will call you</p><p className="text-xs text-muted-foreground">A member of our care team will contact you within 1 working day to discuss your health.</p></div>
+            </div>
+            <div className="flex items-start gap-3">
+              <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-[#7ED957]/15 text-[#3F7A22]"><CalendarCheck className="size-5" /></span>
+              <div><p className="text-sm font-semibold">Book a consultation</p><p className="text-xs text-muted-foreground">Schedule a 1:1 with a herbalist or doctor to get your personalised wellness plan.</p></div>
+            </div>
+            <div className="flex items-start gap-3">
+              <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-[#7ED957]/15 text-[#3F7A22]"><ShoppingBag className="size-5" /></span>
+              <div><p className="text-sm font-semibold">Browse the shop</p><p className="text-xs text-muted-foreground">See our herbal teas and supplements. Your practitioner will recommend what is right for you.</p></div>
+            </div>
+          </div>
+        </section>
+      )}
 
       <nav aria-label="Shortcuts" className="grid gap-px overflow-hidden rounded-2xl border bg-border sm:grid-cols-2 xl:grid-cols-4">
         {[

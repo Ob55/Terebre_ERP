@@ -13,6 +13,22 @@ const FAMILY_CONDITIONS = [
   'Kidney disease', 'Asthma', 'Mental health', 'Obesity', 'None',
 ]
 
+const WELLNESS_GOALS = [
+  { label: 'Lose weight', desc: 'With food, movement and support' },
+  { label: 'Boost my energy', desc: 'Feel up to your day' },
+  { label: 'Ease my joints', desc: 'Move with more comfort' },
+  { label: 'Balance my hormones', desc: 'Support for your monthly rhythm' },
+  { label: 'Manage my blood pressure', desc: 'Alongside your medicine' },
+  { label: 'Manage my blood sugar', desc: 'Alongside your medicine' },
+  { label: 'Calm my eczema-prone skin', desc: 'Gentle care, with your doctor' },
+  { label: 'Talk to a herbalist', desc: 'Not sure? Let us chat' },
+]
+
+const REFERRAL_SOURCES = [
+  'Friend or family', 'Doctor or practitioner', 'Social media', 'WhatsApp',
+  'Online search', 'Event or market', 'Other',
+]
+
 const card = 'rounded-2xl border border-black/[0.06] bg-white p-5 shadow-sm'
 const input = 'h-12 w-full rounded-xl border border-input bg-background px-4 text-[15px] outline-none focus:ring-2 focus:ring-[#7ED957]/50'
 const btnPrimary = 'flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#1F2937] text-[15px] font-semibold text-white transition-colors hover:bg-[#1F2937]/90'
@@ -32,9 +48,12 @@ export default function OnboardingPage() {
   const [allergies, setAllergies] = useState('')
   const [medications, setMedications] = useState('')
   const [familyHistory, setFamilyHistory] = useState<string[]>([])
-  const [wellnessGoals, setWellnessGoals] = useState('')
+  const [selectedGoals, setSelectedGoals] = useState<string[]>([])
+  const [otherGoal, setOtherGoal] = useState('')
+  const [referralSource, setReferralSource] = useState('')
   const [consentHealth, setConsentHealth] = useState(false)
   const [consentMarketing, setConsentMarketing] = useState(false)
+  const [consentReviews, setConsentReviews] = useState(false)
 
   const toggleList = (list: string[], item: string, setter: (v: string[]) => void) => {
     setter(list.includes(item) ? list.filter(x => x !== item) : [...list, item])
@@ -58,6 +77,8 @@ export default function OnboardingPage() {
       ? [...conditions, otherCondition.trim()]
       : conditions
 
+    const goalsText = [...selectedGoals, otherGoal.trim()].filter(Boolean).join('; ')
+
     const data: OnboardingData = {
       weight_kg: weightKg ? Number(weightKg) : null,
       weight_target_kg: weightTarget ? Number(weightTarget) : null,
@@ -66,9 +87,11 @@ export default function OnboardingPage() {
       allergies: allergies.trim() ? allergies.split(',').map(a => a.trim()).filter(Boolean) : [],
       current_medications: medications.trim() ? medications.split(',').map(m => m.trim()).filter(Boolean) : [],
       family_history: familyHistory.filter(f => f !== 'None'),
-      wellness_goals: wellnessGoals.trim(),
+      wellness_goals: goalsText,
       consent_health: consentHealth,
       consent_marketing: consentMarketing,
+      consent_reviews: consentReviews,
+      referral_source: referralSource,
     }
 
     start(async () => {
@@ -248,15 +271,42 @@ export default function OnboardingPage() {
       {step === 'goals' && (
         <div className="space-y-5">
           <div>
-            <h2 className="text-lg font-semibold">Your wellness goals</h2>
-            <p className="mt-1 text-sm text-muted-foreground">What do you hope to achieve with Terebra?</p>
+            <h2 className="text-lg font-semibold">What do you want to achieve?</h2>
+            <p className="mt-1 text-sm text-muted-foreground">Pick as many as you like. This helps us recommend the right products.</p>
+          </div>
+
+          <div className={card + ' space-y-5'}>
+            <div className="grid gap-2 sm:grid-cols-2">
+              {WELLNESS_GOALS.map(({ label, desc }) => (
+                <button key={label} type="button" onClick={() => toggleList(selectedGoals, label, setSelectedGoals)}
+                  className={`flex items-start gap-3 rounded-xl p-3.5 text-left ring-1 transition-colors ${
+                    selectedGoals.includes(label) ? 'bg-[#7ED957]/10 ring-[#7ED957]' : 'bg-white ring-black/10 hover:bg-muted/50'
+                  }`}>
+                  <span className={`mt-0.5 grid size-5 shrink-0 place-items-center rounded border text-xs ${
+                    selectedGoals.includes(label) ? 'border-[#3F7A22] bg-[#3F7A22] text-white' : 'border-gray-300'
+                  }`}>{selectedGoals.includes(label) ? '\u2713' : ''}</span>
+                  <span>
+                    <span className="block text-sm font-medium">{label}</span>
+                    <span className="block text-xs text-muted-foreground">{desc}</span>
+                  </span>
+                </button>
+              ))}
+            </div>
+
+            <div>
+              <label className="mb-1.5 block text-sm font-medium">Something else? Tell us.</label>
+              <input type="text" placeholder="e.g. improve my sleep, reduce anxiety" maxLength={200}
+                value={otherGoal} onChange={e => setOtherGoal(e.target.value)} className={input} />
+            </div>
           </div>
 
           <div className={card}>
-            <textarea rows={5} placeholder="e.g. I want to manage my blood pressure naturally, lose 5kg, improve my energy levels, and reduce my dependence on conventional medication."
-              value={wellnessGoals} onChange={e => setWellnessGoals(e.target.value)}
-              className="w-full rounded-xl border border-input bg-background px-4 py-3 text-[15px] outline-none focus:ring-2 focus:ring-[#7ED957]/50" />
-            <p className="mt-2 text-xs text-muted-foreground">Be as specific as you can. Dr Githae reads this before your consultation.</p>
+            <label className="mb-1.5 block text-sm font-medium">How did you hear about Terebra?</label>
+            <select value={referralSource} onChange={e => setReferralSource(e.target.value)}
+              className="h-12 w-full rounded-xl border border-input bg-background px-3 text-[15px] outline-none focus:ring-2 focus:ring-[#7ED957]/50">
+              <option value="">Choose...</option>
+              {REFERRAL_SOURCES.map(s => <option key={s} value={s}>{s}</option>)}
+            </select>
           </div>
 
           <div className="flex gap-3">
@@ -294,6 +344,12 @@ export default function OnboardingPage() {
               <input type="checkbox" checked={consentMarketing} onChange={e => setConsentMarketing(e.target.checked)}
                 className="mt-0.5 size-4 shrink-0 accent-[#3F7A22]" />
               <span>Send me product updates and wellness tips by SMS or WhatsApp (optional).</span>
+            </label>
+
+            <label className="flex items-start gap-3 text-sm text-muted-foreground">
+              <input type="checkbox" checked={consentReviews} onChange={e => setConsentReviews(e.target.checked)}
+                className="mt-0.5 size-4 shrink-0 accent-[#3F7A22]" />
+              <span>Terebra may use my anonymised feedback or review in public materials (optional).</span>
             </label>
           </div>
 
