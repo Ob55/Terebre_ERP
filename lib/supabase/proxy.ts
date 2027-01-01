@@ -32,7 +32,7 @@ export async function updateSession(request: NextRequest) {
   const claims = data?.claims
 
   const path = request.nextUrl.pathname
-  const isPublic = PUBLIC_PREFIXES.some((p) => path.startsWith(p))
+  const isPublic = path === '/start' || PUBLIC_PREFIXES.some((p) => path.startsWith(p))
   const redirect = (to: string) => {
     const url = request.nextUrl.clone()
     url.pathname = to

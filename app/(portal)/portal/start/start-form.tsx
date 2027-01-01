@@ -2,9 +2,10 @@
 
 import { useEffect, useRef, useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
-import { ArrowLeft, Check, Loader2, MessageCircle, Phone, User, Users } from 'lucide-react'
-import { CONTACT_BY, CONTACT_TIMES, GOALS } from '@/lib/goals'
+import { ArrowLeft, Loader2, MessageCircle, Phone, User, Users } from 'lucide-react'
+import { CONTACT_BY, CONTACT_TIMES, takeGoals } from '@/lib/goals'
 import { CONDITIONS, FEELING_MAX, MEDICATION_MAX } from '@/lib/patient'
+import { GoalPicker } from '@/components/goal-picker'
 import { field, primaryBtn, quietBtn } from '@/components/portal'
 import { cn } from '@/lib/utils'
 import { sendStart, skipStart, type StartRequest } from './actions'
@@ -26,8 +27,17 @@ export function StartForm({ first, phone, minor, signs, saved, welcome }: { firs
   const [pending, start] = useTransition()
   const top = useRef<HTMLHeadingElement>(null), moved = useRef(false)
   const set = (part: Partial<StartRequest>) => { setError(null); setV((old) => ({ ...old, ...part })) }
-  const toggle = (key: 'goals' | 'conditions' | 'signs', item: string) => set({ [key]: v[key].includes(item) ? v[key].filter((x) => x !== item) : [...v[key], item] })
+  const toggle = (key: 'conditions' | 'signs', item: string) => set({ [key]: v[key].includes(item) ? v[key].filter((x) => x !== item) : [...v[key], item] })
   useEffect(() => { if (moved.current) top.current?.focus() }, [step])   // a screen reader, and the page, start at the new question
+
+  // Goals picked on the public start page, before the account existed: already answered, so open the next question.
+  useEffect(() => {
+    if (!welcome) return
+    queueMicrotask(() => {
+      const picked = takeGoals()
+      if (picked) { setV((old) => ({ ...old, ...picked })); setStep((at) => Math.max(at, 1)) }
+    })
+  }, [welcome])
 
   const other = v.careFor === 'other', child = other ? v.personAge !== '' && Number(v.personAge) < 18 : minor
   const whom = other ? v.personName.trim().split(' ')[0] || 'them' : 'you'
@@ -76,19 +86,7 @@ export function StartForm({ first, phone, minor, signs, saved, welcome }: { firs
 
         {step === 0 && (
           <>
-            <div className="grid gap-3 sm:grid-cols-2">
-              {GOALS.map((g) => {
-                const on = v.goals.includes(g.label)
-                return (
-                  <label key={g.label} className={tile(on)}>
-                    <input type="checkbox" className="sr-only" checked={on} onChange={() => toggle('goals', g.label)} />
-                    <span className="min-w-0 flex-1"><span className="block text-lg font-semibold">{g.label}</span><span className="block text-base text-muted-foreground">{g.desc}</span></span>
-                    <span aria-hidden className={cn('mt-1 grid size-6 shrink-0 place-items-center rounded-full border', on ? 'border-[#4A8C2A] bg-[#4A8C2A] text-white' : 'border-border')}>{on && <Check className="size-4" />}</span>
-                  </label>
-                )
-              })}
-            </div>
-            <div><label htmlFor="otherGoal" className={label}>Something else? Tell us.</label><input id="otherGoal" maxLength={100} value={v.otherGoal} onChange={(e) => set({ otherGoal: e.target.value })} className={field} /></div>
+            <GoalPicker goals={v.goals} other={v.otherGoal} onGoals={(goals) => set({ goals })} onOther={(otherGoal) => set({ otherGoal })} />
           </>
         )}
 

@@ -94,7 +94,7 @@ function LoginForm() {
       </h1>
       {mode === 'login' && (
         <div className="mt-3 flex items-center gap-4 text-sm">
-          <Link href="/register" className="font-medium text-[#3F7A22] underline-offset-4 hover:underline">Create account</Link>
+          <Link href="/start" className="font-medium text-[#3F7A22] underline-offset-4 hover:underline">Create account</Link>
           <span className="text-muted-foreground/40">|</span>
           <span className="font-medium text-foreground">Sign in</span>
         </div>
@@ -175,7 +175,7 @@ function LoginForm() {
       ) : (
         <p className="mt-8 border-t pt-6 text-sm text-muted-foreground">
           New patient?{' '}
-          <Link href="/register" className="font-medium text-[#3F7A22] underline-offset-4 hover:underline">
+          <Link href="/start" className="font-medium text-[#3F7A22] underline-offset-4 hover:underline">
             Create your account
           </Link>{' '}
           and tell the doctor about your condition.
