@@ -10,6 +10,11 @@ export const CONDITIONS = [
 ]
 export const FEELING_MAX = 2000, MEDICATION_MAX = 1000, OTHER_MAX = 100
 
+export const REFERRAL_SOURCES = [
+  'Friend or family', 'Doctor or practitioner', 'Social media', 'WhatsApp',
+  'Online search', 'Event or market', 'Other',
+] as const
+
 export type PatientDetails = { full_name: string; phone: string; date_of_birth: string; gender: string; location: string }
 
 // Used by the sign-up form and again on the server, which cannot trust the form.

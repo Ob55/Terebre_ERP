@@ -8,7 +8,7 @@ import { checkDetails, readHealth } from '@/lib/patient'
 // never an id in the request. It only finishes a self-made account that has no role yet, so it can never
 // change a staff, supplier or existing patient account. 409 means "nothing to finish here".
 export async function POST(req: NextRequest) {
-  const body = await req.json().catch(() => null) as { health?: unknown; consent?: unknown } | null
+  const body = await req.json().catch(() => null) as { health?: unknown; consent?: unknown; referral_source?: string } | null
   const fail = (error: string, status = 400) => NextResponse.json({ error }, { status })
 
   const { data } = await (await createClient()).auth.getUser()
@@ -31,8 +31,11 @@ export async function POST(req: NextRequest) {
   const problem = checkDetails(details)
   if (problem) return fail(problem)
 
+  const referral = typeof body?.referral_source === 'string' ? body.referral_source.trim().slice(0, 100) : undefined
+  const custRow: Record<string, unknown> = { ...details, email: user.email, type: 'individual' }
+  if (referral) custRow.referral_source = referral
   const { data: customer, error } = await db.from('customers')
-    .insert({ ...details, email: user.email, type: 'individual' }).select('id').single()
+    .insert(custRow).select('id').single()
   if (error) return fail(friendly(error))
 
   // Conditional, so two requests at once cannot both win and a role set meanwhile is never overwritten.

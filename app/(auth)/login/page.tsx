@@ -6,6 +6,7 @@ import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { ArrowLeft, Eye, EyeOff, Loader2, Lock, Mail } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
+import { friendlyAuth } from '@/lib/errors'
 import { IDLE_MINUTES, markSignedIn } from '@/components/layout/session-guard'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -15,13 +16,6 @@ import logo from '@/public/brand/logo.png'
 const NOTICES: Record<string, string> = {
   idle: `You were signed out after ${IDLE_MINUTES} minutes without activity.`,
   closed: 'For security, please sign in again after closing the app.',
-}
-
-function friendly(message: string) {
-  if (/invalid login credentials/i.test(message)) return "That email and password don't match. Check them and try again."
-  if (/rate limit|too many/i.test(message)) return 'Too many attempts. Wait a minute and try again.'
-  if (/fetch|network/i.test(message)) return "Can't reach the server. Check your internet connection."
-  return message
 }
 
 export default function LoginPage() {
@@ -58,7 +52,7 @@ function LoginForm() {
         return
       }
       if (error) {
-        setMessage({ kind: 'error', text: friendly(error.message) })
+        setMessage({ kind: 'error', text: friendlyAuth(error.message) })
         setLoading(false)
         return
       }
@@ -84,7 +78,7 @@ function LoginForm() {
       const { error } = await supabase.auth.resetPasswordForEmail(email.trim())
       setLoading(false)
       setMessage(error
-        ? { kind: 'error', text: friendly(error.message) }
+        ? { kind: 'error', text: friendlyAuth(error.message) }
         : { kind: 'ok', text: 'If that email has an account, a reset link is on its way. Check your inbox.' })
     }
   }

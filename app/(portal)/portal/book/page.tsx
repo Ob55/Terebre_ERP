@@ -1,19 +1,34 @@
 'use client'
 
-import { useState } from 'react'
+import { Suspense, useState } from 'react'
 import Link from 'next/link'
+import { useSearchParams } from 'next/navigation'
 import { HelpPanel, PortalHead, Split, field, panel, primaryBtn } from '@/components/portal'
 import { MapPin, Phone, Video, Building, UserCircle } from 'lucide-react'
 
 const CONSULTANTS = [
-  { key: 'dr-githae', name: 'Dr Githae', title: 'Herbal Medicine Specialist' },
-  { key: 'nutritionist', name: 'Nutritionist', title: 'Diet & Wellness Consultant' },
+  { key: 'dr-githae', name: 'Dr Githae', title: 'Herbal Medicine Specialist', fee: 2000 },
+  { key: 'nutritionist', name: 'Nutritionist', title: 'Diet & Wellness Consultant', fee: 2000 },
 ] as const
 
 export default function BookPage() {
-  const [consultant, setConsultant] = useState<string | null>(null)
+  return (
+    <Suspense>
+      <BookForm />
+    </Suspense>
+  )
+}
+
+function BookForm() {
+  const params = useSearchParams()
+  const preselect = params.get('consultant')
+  const [consultant, setConsultant] = useState<string | null>(
+    CONSULTANTS.some((c) => c.key === preselect) ? preselect : null
+  )
   const [mode, setMode] = useState<string | null>(null)
   const [submitted, setSubmitted] = useState(false)
+
+  const selected = CONSULTANTS.find((c) => c.key === consultant)
 
   const modes = [
     { key: 'in_person_nyeri', icon: Building, label: 'In person (Nyeri)', sub: 'Visit SAMTECH in Nyeri' },
@@ -32,6 +47,11 @@ export default function BookPage() {
             We will confirm your appointment within one working day.
             We will contact you with the confirmed date and time.
           </p>
+          {selected && (
+            <p className="mt-3 text-base font-medium">
+              Consultation fee: <span className="tabular-nums">Ksh {selected.fee.toLocaleString()}</span>
+            </p>
+          )}
           <Link
             href="/portal"
             className={`${primaryBtn} mt-6`}
@@ -77,6 +97,17 @@ export default function BookPage() {
           ))}
         </div>
       </section>
+
+      {/* Fee notice */}
+      {selected && (
+        <div className="flex items-center gap-3 rounded-xl border border-[#7ED957]/30 bg-[#7ED957]/5 px-5 py-4">
+          <div className="flex-1">
+            <p className="text-sm font-semibold">Initial consultation fee</p>
+            <p className="text-xs text-muted-foreground">Your first appointment with {selected.name} includes a full wellness assessment.</p>
+          </div>
+          <p className="text-xl font-bold tabular-nums text-[#3F7A22]">Ksh {selected.fee.toLocaleString()}</p>
+        </div>
+      )}
 
       {/* Mode selection */}
       {consultant && (
@@ -133,13 +164,16 @@ export default function BookPage() {
             <textarea id="purpose" rows={3} placeholder="Briefly describe your concern"
               className={`${field} h-auto py-3`} />
           </div>
-          <button
-            type="button"
-            onClick={() => setSubmitted(true)}
-            className={`${primaryBtn} md:col-span-3 md:justify-self-start`}
-          >
-            Request appointment
-          </button>
+          <div className="flex items-center justify-between gap-4 md:col-span-3">
+            <button
+              type="button"
+              onClick={() => setSubmitted(true)}
+              className={primaryBtn}
+            >
+              Request appointment &middot; Ksh {selected?.fee.toLocaleString()}
+            </button>
+            <p className="text-xs text-muted-foreground">Fee is shown before payment. M-Pesa accepted.</p>
+          </div>
         </section>
       )}
 

@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { Apple, ChevronRight, FlaskConical, HeartPulse, MessageSquare } from 'lucide-react'
+import { Apple, Calendar, ChevronRight, FlaskConical, HeartPulse, MessageSquare, Phone, CalendarCheck, ShoppingBag } from 'lucide-react'
 import { getProfile } from '@/lib/auth'
 import { createClient } from '@/lib/supabase/server'
 import { redirect } from 'next/navigation'
@@ -7,9 +7,10 @@ import { age, date as formatDate, money } from '@/lib/format'
 import { displayPhone } from '@/lib/phone'
 import { GENDER_LABEL } from '@/lib/patient'
 import { CallStatus } from './health/call-status'
-import { Measures, PanelTitle, Pill, PortalHead, panel, primaryBtn, quietBtn, textLink } from '@/components/portal'
+import { PanelTitle, Pill, PortalHead, panel, primaryBtn, quietBtn, textLink } from '@/components/portal'
 import { feet } from '@/lib/height'
 import { HealthReport } from '@/components/health-report'
+import { BmiGauge } from '@/components/bmi-gauge'
 
 export const metadata = { title: 'My Wellness Dashboard' }
 
@@ -20,16 +21,15 @@ export default async function PortalHome() {
   const db = await createClient()
   const cid = profile.customer_id!
 
-  const { data: custCheck } = await db.from('customers').select('onboarded_at').eq('id', cid).single()
-  if (custCheck && !custCheck.onboarded_at) redirect('/portal/onboarding')
-
   const [{ data: me }, { data: condition }, { data: hp }, { data: recentOrders }] = await Promise.all([
-    db.from('customers').select('full_name, date_of_birth, gender, phone, location, email').eq('id', cid).single(),
+    db.from('customers').select('full_name, date_of_birth, gender, phone, location, email, onboarded_at').eq('id', cid).single(),
     db.from('patient_conditions').select('conditions, feeling, medication, status, called_at').eq('customer_id', cid)
       .order('created_at', { ascending: false }).limit(1).maybeSingle(),
     db.from('health_profiles').select('weight_kg, weight_target_kg, height_cm, bmi, conditions, family_history, wellness_goals').eq('customer_id', cid).maybeSingle(),
     db.from('invoices').select('id, invoice_no, total, status, invoice_date').eq('customer_id', cid).order('invoice_date', { ascending: false }).limit(3),
   ])
+
+  if (me && !me.onboarded_at) redirect('/portal/onboarding')
 
   const years = age(me?.date_of_birth)
   const firstName = profile.full_name?.split(' ')[0] ?? 'there'
@@ -43,7 +43,6 @@ export default async function PortalHome() {
   })()
 
   const conditions = (hp?.conditions as string[] | null)?.length || condition?.conditions.length || 0
-  const num = (v: unknown) => (v === null || v === undefined ? null : String(Number(v)))
 
   return (
     <div className="space-y-6">
@@ -52,12 +51,50 @@ export default async function PortalHome() {
         Quantum Wellness, from nature to soul.
       </PortalHead>
 
-      <Measures items={[
-        { label: 'Height', value: feet(hp?.height_cm), addHref: '/portal/account' },
-        { label: 'Weight', value: num(hp?.weight_kg), unit: 'kg', note: hp?.weight_target_kg ? `Target ${Number(hp.weight_target_kg)} kg` : undefined, addHref: '/portal/account' },
-        { label: 'BMI', value: num(hp?.bmi), addHref: '/portal/account' },
-        { label: 'Conditions tracked', value: String(conditions) },
-      ]} />
+      <dl className="overflow-hidden rounded-2xl bg-[#0E1F14] text-white">
+        <div className="grid grid-cols-3 gap-px bg-white/[0.06]">
+          <div className="bg-[#0E1F14] px-5 py-5 md:px-7 md:py-6">
+            <dt className="text-xs font-medium uppercase tracking-wider text-white/50">Height</dt>
+            <dd className="mt-2">
+              {feet(hp?.height_cm) ? <span className="text-2xl font-bold tabular-nums md:text-4xl">{feet(hp?.height_cm)}</span>
+                : <Link href="/portal/account" className="text-sm font-medium text-primary underline-offset-4 hover:underline">Add</Link>}
+            </dd>
+          </div>
+          <div className="bg-[#0E1F14] px-5 py-5 md:px-7 md:py-6">
+            <dt className="text-xs font-medium uppercase tracking-wider text-white/50">Weight</dt>
+            <dd className="mt-2">
+              {hp?.weight_kg ? <>
+                <span className="text-2xl font-bold tabular-nums md:text-4xl">{Number(hp.weight_kg)}<span className="ml-1 text-sm font-normal text-white/50">kg</span></span>
+                {hp?.weight_target_kg && <p className="mt-1 text-xs text-white/50">Target {Number(hp.weight_target_kg)} kg</p>}
+              </> : <Link href="/portal/account" className="text-sm font-medium text-primary underline-offset-4 hover:underline">Add</Link>}
+            </dd>
+          </div>
+          <div className="bg-[#0E1F14] px-5 py-5 md:px-7 md:py-6">
+            <dt className="text-xs font-medium uppercase tracking-wider text-white/50">Conditions</dt>
+            <dd className="mt-2"><span className="text-2xl font-bold tabular-nums md:text-4xl">{conditions}</span></dd>
+          </div>
+        </div>
+        <div className="bg-[#0E1F14] px-5 py-4 md:px-7 md:py-5">
+          <dt className="text-xs font-medium uppercase tracking-wider text-white/50">BMI</dt>
+          <dd className="mt-2.5">
+            {hp?.bmi ? <BmiGauge bmi={Number(hp.bmi)} />
+              : <Link href="/portal/account" className="text-sm font-medium text-primary underline-offset-4 hover:underline">Add height and weight to see your BMI</Link>}
+          </dd>
+        </div>
+      </dl>
+
+      <Link href="/portal/book?consultant=dr-githae" className="flex items-center gap-3 rounded-2xl border border-[#7ED957]/30 bg-[#7ED957]/5 px-5 py-4 transition-colors hover:bg-[#7ED957]/10 md:px-7">
+        <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-[#7ED957]/15"><Calendar className="size-5 text-[#3F7A22]" /></span>
+        <span className="min-w-0 flex-1">
+          <span className="block text-base font-semibold">Schedule your appointment</span>
+          <span className="block text-sm text-muted-foreground">Book a call or visit with Dr Githae to get your personalised wellness plan</span>
+        </span>
+        <span className="shrink-0 text-right">
+          <span className="block text-base font-bold tabular-nums text-[#3F7A22]">Ksh 2,000</span>
+          <span className="block text-[11px] text-muted-foreground">consultation fee</span>
+        </span>
+        <ChevronRight className="size-5 shrink-0 text-muted-foreground" />
+      </Link>
 
       <div className="grid items-start gap-6 lg:grid-cols-2 2xl:grid-cols-[minmax(0,1.2fr)_minmax(0,1.2fr)_minmax(300px,0.8fr)]">
         <section className={panel}>
@@ -102,6 +139,27 @@ export default async function PortalHome() {
           </dl>
         </section>
       </div>
+
+      {!condition && !recentOrders?.length && (
+        <section className={`${panel} border-[#7ED957]/30 bg-[#7ED957]/5`}>
+          <h2 className="text-lg font-semibold">What happens next</h2>
+          <p className="mt-1 text-sm text-muted-foreground">Welcome to Terebra. Here is how your wellness journey starts.</p>
+          <div className="mt-5 grid gap-4 sm:grid-cols-3">
+            <div className="flex items-start gap-3">
+              <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-[#7ED957]/15 text-[#3F7A22]"><Phone className="size-5" /></span>
+              <div><p className="text-sm font-semibold">We will call you</p><p className="text-xs text-muted-foreground">A member of our care team will contact you within 1 working day to discuss your health.</p></div>
+            </div>
+            <div className="flex items-start gap-3">
+              <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-[#7ED957]/15 text-[#3F7A22]"><CalendarCheck className="size-5" /></span>
+              <div><p className="text-sm font-semibold">Book a consultation</p><p className="text-xs text-muted-foreground">Schedule a 1:1 with a herbalist or doctor to get your personalised wellness plan.</p></div>
+            </div>
+            <div className="flex items-start gap-3">
+              <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-[#7ED957]/15 text-[#3F7A22]"><ShoppingBag className="size-5" /></span>
+              <div><p className="text-sm font-semibold">Browse the shop</p><p className="text-xs text-muted-foreground">See our herbal teas and supplements. Your practitioner will recommend what is right for you.</p></div>
+            </div>
+          </div>
+        </section>
+      )}
 
       <nav aria-label="Shortcuts" className="grid gap-px overflow-hidden rounded-2xl border bg-border sm:grid-cols-2 xl:grid-cols-4">
         {[

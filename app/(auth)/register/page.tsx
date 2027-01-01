@@ -6,27 +6,17 @@ import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { ArrowLeft, Eye, EyeOff, KeyRound, Loader2, Lock, Mail, MapPin, Phone, User, type LucideIcon } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
+import { friendlyAuth } from '@/lib/errors'
 import { markSignedIn } from '@/components/layout/session-guard'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { HealthFields } from '@/components/health-fields'
 import { todayNairobi } from '@/lib/format'
-import { GENDER_LABEL, NO_HEALTH, checkDetails, checkHealth } from '@/lib/patient'
+import { GENDER_LABEL, NO_HEALTH, REFERRAL_SOURCES, checkDetails, checkHealth } from '@/lib/patient'
 import logo from '@/public/brand/logo.png'
 
 const EXISTS = 'An account with this email already exists. Try signing in instead.'
-
-function friendly(message: string) {
-  if (/already registered|already.*exist/i.test(message)) return EXISTS
-  if (/password.*short|at least/i.test(message)) return 'Password must be at least 6 characters.'
-  if (/invalid.*email|email.*invalid/i.test(message)) return 'Enter a valid email address.'
-  if (/token|otp|expired/i.test(message)) return 'That code is wrong or has expired. Check it, or send a new code.'
-  if (/rate limit|too many|security purposes/i.test(message)) return 'Too many attempts. Wait a minute and try again.'
-  if (/fetch|network/i.test(message)) return 'Can’t reach the server. Check your internet connection.'
-  return message
-}
-
 const field = 'h-12 rounded-xl bg-background text-[15px]'
 
 function IconInput({ icon: Icon, label, id, ...props }: { icon: LucideIcon; label: string; id: string } & React.ComponentProps<typeof Input>) {
@@ -51,7 +41,7 @@ export default function RegisterPage() {
 
 const EMPTY = {
   first: '', second: '', last: '', date_of_birth: '', gender: '', phone: '', location: '',
-  email: '', password: '',
+  referral: '', email: '', password: '',
 }
 
 function RegisterForm() {
@@ -84,7 +74,7 @@ function RegisterForm() {
     setLoading(true)
     // The condition is not sent here: it is medical, and login accounts are not the place for it.
     const { data, error } = await createClient().auth.signUp({ email, password: f.password, options: { data: details } })
-    if (error) return fail(friendly(error.message))
+    if (error) return fail(friendlyAuth(error.message))
     if (!data.user?.identities?.length) return fail(EXISTS)
     if (data.session) return finish()                     // only if email confirmation is switched off
     setLoading(false)
@@ -99,7 +89,7 @@ function RegisterForm() {
     if (!verified) {
       const supabase = createClient()
       const { error } = await supabase.auth.verifyOtp({ email, token: code, type: 'signup' })
-      if (error) return fail(friendly(error.message))
+      if (error) return fail(friendlyAuth(error.message))
       setVerified(true)
     }
     await finish()
@@ -111,13 +101,13 @@ function RegisterForm() {
       // If this email was signed up before but never confirmed, Supabase kept the first password and details.
       // Only now is the owner proven, so what they typed today replaces them.
       const { error: dErr } = await supabase.auth.updateUser({ data: details })
-      if (dErr) return fail(friendly(dErr.message))
+      if (dErr) return fail(friendlyAuth(dErr.message))
       const { error: pErr } = await supabase.auth.updateUser({ password: f.password })
-      if (pErr && pErr.code !== 'same_password') return fail(friendly(pErr.message))
+      if (pErr && pErr.code !== 'same_password') return fail(friendlyAuth(pErr.message))
     }
     const res = await fetch('/api/auth/register', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ health, consent }),
+      body: JSON.stringify({ health, consent, referral_source: f.referral || undefined }),
     }).catch(() => null)
     const json = await res?.json().catch(() => null)
     if (!res?.ok && res?.status !== 409) return fail(json?.error ?? 'Could not complete registration. Try again.')
@@ -130,7 +120,7 @@ function RegisterForm() {
   async function resend() {
     setMessage(null)
     const { error } = await createClient().auth.resend({ type: 'signup', email })
-    setMessage(error ? { kind: 'error', text: friendly(error.message) } : { kind: 'ok', text: 'We sent a new code. Use the newest email.' })
+    setMessage(error ? { kind: 'error', text: friendlyAuth(error.message) } : { kind: 'ok', text: 'We sent a new code. Use the newest email.' })
   }
 
   const notice = message && (
@@ -214,6 +204,15 @@ function RegisterForm() {
 
         <IconInput icon={Phone} label="Phone number" id="phone" type="tel" autoComplete="tel" required placeholder="07XX XXX XXX" value={f.phone} onChange={set('phone')} />
         <IconInput icon={MapPin} label="Location" id="location" required maxLength={150} placeholder="Your town or area" value={f.location} onChange={set('location')} />
+
+        <div className="space-y-2">
+          <Label htmlFor="referral">How did you hear about Terebra?</Label>
+          <select id="referral" value={f.referral} onChange={set('referral')}
+                  className="h-12 w-full rounded-xl border border-input bg-background px-3 text-[15px] outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50">
+            <option value="">Choose...</option>
+            {REFERRAL_SOURCES.map((s) => <option key={s} value={s}>{s}</option>)}
+          </select>
+        </div>
 
         <HealthFields value={health} onChange={setHealth} large />
 

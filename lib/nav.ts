@@ -96,7 +96,6 @@ export const NAV: NavGroup[] = [
       { name: 'Royalties', href: '/formulas/royalties', icon: 'Receipt', roles: ['admin'], ready: true },
       { name: 'Sourcing', href: '/sourcing', icon: 'Leaf', roles: STAFF, ready: true },
       { name: 'Courses', href: '/courses', icon: 'BookOpen', roles: STAFF, ready: true },
-      { name: 'Reviews', href: '/reviews', icon: 'Star', roles: STAFF, ready: true },
     ],
   },
   {

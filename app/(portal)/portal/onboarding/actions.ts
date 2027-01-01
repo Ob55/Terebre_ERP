@@ -15,6 +15,8 @@ export type OnboardingData = {
   wellness_goals: string
   consent_health: boolean
   consent_marketing: boolean
+  consent_reviews?: boolean
+  referral_source?: string
 }
 
 export async function submitOnboarding(data: OnboardingData) {
@@ -28,7 +30,7 @@ export async function submitOnboarding(data: OnboardingData) {
     ? Math.round((data.weight_kg / ((data.height_cm / 100) ** 2)) * 10) / 10
     : null
 
-  const { error: hpErr } = await db.from('health_profiles').upsert({
+  const hpRow: Record<string, unknown> = {
     customer_id: cid,
     weight_kg: data.weight_kg,
     weight_target_kg: data.weight_target_kg,
@@ -45,12 +47,21 @@ export async function submitOnboarding(data: OnboardingData) {
     consent_marketing_at: data.consent_marketing ? new Date().toISOString() : null,
     consent_account: true,
     consent_account_at: new Date().toISOString(),
-  }, { onConflict: 'customer_id' })
+  }
+  if (data.consent_reviews !== undefined) {
+    hpRow.consent_reviews = data.consent_reviews
+    hpRow.consent_reviews_at = data.consent_reviews ? new Date().toISOString() : null
+  }
+
+  const { error: hpErr } = await db.from('health_profiles').upsert(hpRow, { onConflict: 'customer_id' })
 
   if (hpErr) return { error: hpErr.message }
 
+  const custUpdate: Record<string, unknown> = { onboarded_at: new Date().toISOString() }
+  if (data.referral_source) custUpdate.referral_source = data.referral_source
+
   const { error: cErr } = await db.from('customers')
-    .update({ onboarded_at: new Date().toISOString() })
+    .update(custUpdate)
     .eq('id', cid)
 
   if (cErr) return { error: cErr.message }
