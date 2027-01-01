@@ -26,7 +26,7 @@ function display(v: Row[string], kind: Column['kind']) {
   return String(v)
 }
 
-function toCsv(columns: Column[], rows: Row[]) {
+export function toCsv(columns: Column[], rows: Row[]) {
   const cell = (v: unknown) => {
     const s = v === null || v === undefined ? '' : String(v)
     return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s

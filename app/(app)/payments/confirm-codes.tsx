@@ -30,7 +30,7 @@ export function ConfirmCodes({ codes, paybill, canDecide }: { codes: PendingCode
 function CodeRow({ c, canDecide }: { c: PendingCode; canDecide: boolean }) {
   const [state, action, pending] = useFormAction(decideCode)
   return (
-    <form onSubmit={action} className="flex flex-wrap items-center gap-x-8 gap-y-3 rounded-2xl border bg-background p-4 text-sm">
+    <form onSubmit={action} className="flex flex-wrap items-center gap-x-8 gap-y-3 rounded-2xl border bg-card p-5 text-[15px] md:px-6">
       <input type="hidden" name="id" value={c.id} />
       <div><p className="text-xs text-muted-foreground">M-Pesa code</p><p className="font-mono text-base font-semibold tracking-wide">{c.code}</p></div>
       <div><p className="text-xs text-muted-foreground">Amount</p><p className="text-base font-semibold tabular-nums">{money(c.amount)}</p></div>
