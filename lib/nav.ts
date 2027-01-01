@@ -136,8 +136,7 @@ const PATIENT_NAV: NavGroup[] = [
   { items: [portal('Home', '/portal', 'LayoutDashboard', true), portal('My health', '/portal/health', 'HeartPulse'), portal('Diet plan', '/portal/diet', 'Apple'), portal('Shop', '/portal/shop', 'ShoppingCart')] },
   { label: 'Appointments', items: [portal('Book 1:1', '/portal/book', 'Calendar'), portal('Custom formula', '/portal/formula', 'FlaskConical')] },
   { label: 'Documents', items: [
-    portal('Invoices', '/portal/invoices', 'FileText'), portal('Quotations', '/portal/quotations', 'FileCheck'),
-    portal('Receipts', '/portal/receipts', 'ReceiptText'), portal('Deliveries', '/portal/deliveries', 'Truck'),
+    portal('Invoices', '/portal/invoices', 'FileText'),
   ] },
   { label: 'Account', items: [portal('My account', '/portal/account', 'UserCog'), portal('Feedback', '/portal/contact', 'MessageCircle')] },
 ]
