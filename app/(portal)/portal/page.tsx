@@ -53,7 +53,7 @@ export default async function PortalHome() {
         Quantum Wellness, from nature to soul.
       </PortalHead>
 
-      <div className="grid gap-px overflow-hidden rounded-2xl bg-white/15 xl:grid-cols-[1fr_1fr_1.5fr_1fr]">
+      <div className="grid grid-cols-2 gap-px overflow-hidden rounded-2xl bg-white/15 xl:grid-cols-[1fr_1fr_1.5fr_1fr]">
         <div className="bg-[#0E1F14] px-5 py-5 text-white md:px-7 md:py-7">
           <dt className="text-sm text-white/70">Height</dt>
           <dd className="mt-2">
