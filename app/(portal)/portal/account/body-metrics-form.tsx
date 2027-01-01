@@ -7,17 +7,33 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { updateBodyMetrics } from './actions'
 
+function cmToFtIn(cm: number): { ft: number; inches: number } {
+  const totalInches = cm / 2.54
+  const ft = Math.floor(totalInches / 12)
+  const inches = Math.round(totalInches % 12)
+  return { ft, inches: inches === 12 ? 0 : inches }
+}
+
+function ftInToCm(ft: string, inches: string): number | null {
+  const f = Number(ft), i = Number(inches)
+  if (!f && !i) return null
+  return Math.round(((f || 0) * 12 + (i || 0)) * 2.54 * 10) / 10
+}
+
 export function BodyMetricsForm({ weightKg, heightCm, weightTargetKg, bmi }: {
   weightKg: number | null; heightCm: number | null; weightTargetKg: number | null; bmi: number | null
 }) {
+  const init = heightCm ? cmToFtIn(heightCm) : { ft: 0, inches: 0 }
+  const [ft, setFt] = useState(init.ft ? init.ft.toString() : '')
+  const [inches, setInches] = useState(init.inches ? init.inches.toString() : '')
   const [weight, setWeight] = useState(weightKg?.toString() ?? '')
-  const [height, setHeight] = useState(heightCm?.toString() ?? '')
   const [target, setTarget] = useState(weightTargetKg?.toString() ?? '')
   const [loading, setLoading] = useState(false)
   const [message, setMessage] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null)
 
-  const liveBmi = weight && height
-    ? (Number(weight) / ((Number(height) / 100) ** 2)).toFixed(1)
+  const heightInCm = ftInToCm(ft, inches)
+  const liveBmi = weight && heightInCm
+    ? (Number(weight) / ((heightInCm / 100) ** 2)).toFixed(1)
     : bmi?.toFixed(1) ?? null
 
   async function save(e: React.FormEvent) {
@@ -26,7 +42,7 @@ export function BodyMetricsForm({ weightKg, heightCm, weightTargetKg, bmi }: {
     setMessage(null)
     const result = await updateBodyMetrics({
       weight_kg: weight ? Number(weight) : null,
-      height_cm: height ? Number(height) : null,
+      height_cm: heightInCm,
       weight_target_kg: target ? Number(target) : null,
     })
     setMessage(result.ok ? { kind: 'ok', text: 'Body metrics updated.' } : { kind: 'error', text: result.error ?? 'Could not save.' })
@@ -40,11 +56,19 @@ export function BodyMetricsForm({ weightKg, heightCm, weightTargetKg, bmi }: {
 
       <div className="grid gap-4 sm:grid-cols-3">
         <div className="space-y-2">
-          <Label htmlFor="height_cm">Height (cm)</Label>
-          <div className="relative">
-            <Ruler className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-            <Input id="height_cm" type="number" min="50" max="250" step="0.1" value={height}
-              onChange={(e) => setHeight(e.target.value)} placeholder="e.g. 170" className="h-11 rounded-lg pl-10 text-sm" />
+          <Label>Height</Label>
+          <div className="flex items-center gap-2">
+            <div className="relative flex-1">
+              <Ruler className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+              <Input type="number" min="1" max="8" step="1" value={ft}
+                onChange={(e) => setFt(e.target.value)} placeholder="5" className="h-11 rounded-lg pl-10 text-sm" />
+            </div>
+            <span className="text-sm font-medium text-muted-foreground">ft</span>
+            <div className="relative flex-1">
+              <Input type="number" min="0" max="11" step="1" value={inches}
+                onChange={(e) => setInches(e.target.value)} placeholder="7" className="h-11 rounded-lg text-sm" />
+            </div>
+            <span className="text-sm font-medium text-muted-foreground">in</span>
           </div>
         </div>
 

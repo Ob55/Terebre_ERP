@@ -60,7 +60,7 @@ export default async function PortalHome() {
               <Ruler className="size-5 text-[#3F7A22]" />
             </span>
             <div>
-              <p className="text-2xl font-bold">{hp?.height_cm ? `${hp.height_cm}` : '—'}<span className="text-sm font-normal text-muted-foreground"> cm</span></p>
+              <p className="text-2xl font-bold">{hp?.height_cm ? `${Math.floor(hp.height_cm / 30.48)}'${Math.round((hp.height_cm / 2.54) % 12)}"` : '—'}</p>
               <p className="text-xs text-muted-foreground">Height</p>
             </div>
           </div>
