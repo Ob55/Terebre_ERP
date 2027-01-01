@@ -2,6 +2,8 @@ import Link from 'next/link'
 import { Apple, Calendar, ChevronRight, FlaskConical, HeartPulse, MessageSquare, Phone, CalendarCheck, ShoppingBag } from 'lucide-react'
 import { getProfile } from '@/lib/auth'
 import { createClient } from '@/lib/supabase/server'
+import { createAdminClient } from '@/lib/supabase/admin'
+import { FEE_SKU } from '@/lib/appointments'
 import { redirect } from 'next/navigation'
 import { age, date as formatDate, money } from '@/lib/format'
 import { displayPhone } from '@/lib/phone'
@@ -29,6 +31,7 @@ export default async function PortalHome() {
     db.from('invoices').select('id, invoice_no, total, status, invoice_date').eq('customer_id', cid).order('invoice_date', { ascending: false }).limit(3),
   ])
 
+  const { data: fee } = await createAdminClient().from('products').select('sell_price').eq('sku', FEE_SKU).eq('active', true).gt('sell_price', 0).maybeSingle()   // patients cannot read products
   if (me && !me.onboarded_at) redirect('/portal/onboarding')
 
   const years = age(me?.date_of_birth)
@@ -83,18 +86,18 @@ export default async function PortalHome() {
         </div>
       </dl>
 
-      <Link href="/portal/book?consultant=dr-githae" className="flex items-center gap-3 rounded-2xl border border-[#7ED957]/30 bg-[#7ED957]/5 px-5 py-4 transition-colors hover:bg-[#7ED957]/10 md:px-7">
+      {fee && <Link href="/portal/book?consultant=dr-githae" className="flex items-center gap-3 rounded-2xl border border-[#7ED957]/30 bg-[#7ED957]/5 px-5 py-4 transition-colors hover:bg-[#7ED957]/10 md:px-7">
         <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-[#7ED957]/15"><Calendar className="size-5 text-[#3F7A22]" /></span>
         <span className="min-w-0 flex-1">
           <span className="block text-base font-semibold">Schedule your appointment</span>
           <span className="block text-sm text-muted-foreground">Book a call or visit with Dr Githae to get your personalised wellness plan</span>
         </span>
         <span className="shrink-0 text-right">
-          <span className="block text-base font-bold tabular-nums text-[#3F7A22]">Ksh 2,000</span>
+          <span className="block text-base font-bold tabular-nums text-[#3F7A22]">{money(fee.sell_price)}</span>
           <span className="block text-[11px] text-muted-foreground">consultation fee</span>
         </span>
         <ChevronRight className="size-5 shrink-0 text-muted-foreground" />
-      </Link>
+      </Link>}
 
       <div className="grid items-start gap-6 lg:grid-cols-2 2xl:grid-cols-[minmax(0,1.2fr)_minmax(0,1.2fr)_minmax(300px,0.8fr)]">
         <section className={panel}>

@@ -67,7 +67,7 @@ export function DocTable({ cols, rows, pdf }: { cols: Col[]; rows: { id: string;
       <table className="w-full text-[15px] md:text-base">
         <thead>
           <tr className="border-b text-left text-sm text-muted-foreground">
-            {cols.map((c) => <th key={c.header} className={cn('whitespace-nowrap px-1.5 py-4 font-medium first:pl-4 md:px-5 md:first:pl-7', c.right && 'text-right', c.wide && 'hidden sm:table-cell')}>{c.header}</th>)}
+            {cols.map((c) => <th key={c.header} className={cn('whitespace-nowrap px-1.5 py-4 font-medium first:pl-4 md:px-4 md:first:pl-7', c.right && 'text-right', c.wide && 'hidden sm:table-cell')}>{c.header}</th>)}
             <th className="py-4 pl-1.5 pr-4 md:pr-7"><span className="sr-only">PDF</span></th>
           </tr>
         </thead>
@@ -75,13 +75,13 @@ export function DocTable({ cols, rows, pdf }: { cols: Col[]; rows: { id: string;
           {rows.map((r) => (
             <tr key={r.id} className="transition-colors hover:bg-muted/50">
               {r.cells.map((cell, i) => (
-                <td key={i} className={cn('whitespace-nowrap px-1.5 py-4 tabular-nums first:pl-4 first:font-semibold md:px-5 md:py-5 md:first:pl-7', cols[i].right && 'text-right', cols[i].wide && 'hidden sm:table-cell')}>
+                <td key={i} className={cn('whitespace-nowrap px-1.5 py-4 tabular-nums first:pl-4 first:font-semibold md:px-4 md:py-5 md:first:pl-7', cols[i].right && 'text-right', cols[i].wide && 'hidden sm:table-cell')}>
                   {cell}{i === 0 && <span className="block text-sm font-normal text-muted-foreground sm:hidden">{r.sub}</span>}
                 </td>
               ))}
               <td className="py-3 pl-1.5 pr-4 text-right md:pr-7">
                 <Link href={pdf(r.id)} target="_blank" aria-label={`Download ${typeof r.cells[0] === 'string' ? r.cells[0] : 'PDF'}`} className={cn('inline-flex min-h-11 items-center gap-2', textLink)}>
-                  <Download className="size-5" /><span className="hidden md:inline">Download</span>
+                  <Download className="size-5" /><span className="hidden 2xl:inline">Download</span>
                 </Link>
               </td>
             </tr>

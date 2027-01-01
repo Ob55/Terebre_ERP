@@ -1,12 +1,14 @@
 'use client'
 
-import { useEffect, useState, useTransition } from 'react'
+import { useCallback, useEffect, useState, useTransition } from 'react'
 import Link from 'next/link'
 import { CheckCircle2, Copy, Loader2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { PortalHead, Split, panel } from '@/components/portal'
+import type { PayState } from '@/lib/mpesa/portal'
+import { MpesaPay } from '../../pay/mpesa-pay'
 import { checkOrder, sendCode } from '../actions'
 
 type Order = NonNullable<Awaited<ReturnType<typeof checkOrder>>>
@@ -26,7 +28,9 @@ function CopyRow({ label, value, copy = value }: { label: string; value: string;
   )
 }
 
-export function Pay({ orderKey, first, paybill, account }: { orderKey: string; first: Order; paybill: string | null; account: string }) {
+export function Pay({ orderKey, first, paybill, account, prompt }: {
+  orderKey: string; first: Order; paybill: string | null; account: string; prompt: { invoiceId: string; first: PayState; phone: string } | null
+}) {
   const [order, setOrder] = useState<Order>(first)
   const [code, setCode] = useState('')
   const [error, setError] = useState<string | null>(null)
@@ -41,6 +45,8 @@ export function Pay({ orderKey, first, paybill, account }: { orderKey: string; f
     }, 8000)
     return () => clearInterval(timer)
   }, [checking, orderKey])
+
+  const reload = useCallback(() => { checkOrder(orderKey).then((next) => { if (next) setOrder(next) }, () => {}) }, [orderKey])
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault()
@@ -73,8 +79,11 @@ export function Pay({ orderKey, first, paybill, account }: { orderKey: string; f
         </section>
       )}
 
+      {prompt && !['paid', 'expired', 'checking'].includes(order.state) && <MpesaPay invoiceId={prompt.invoiceId} first={prompt.first} phone={prompt.phone} paidNote="Your receipt is on its way by email. We are preparing your order." onPaid={reload} />}
+
       {!['paid', 'expired', 'checking'].includes(order.state) && (!paybill ? <section className={`${card} text-sm`}>Call us on +254 726 535597 to pay for this order.</section> : (
-        <>
+        <details className="space-y-6" open={order.state.startsWith('code_') || !prompt}>
+          <summary className="cursor-pointer text-base font-semibold">Or pay with the Paybill yourself</summary>
           <section className={card}>
             <h2 className="text-xl font-semibold tracking-tight">1. Pay on your phone</h2>
             <p className="mt-1 text-base text-muted-foreground">Open M-Pesa, choose Lipa na M-Pesa, then Pay Bill.</p>
@@ -100,7 +109,7 @@ export function Pay({ orderKey, first, paybill, account }: { orderKey: string; f
               {pending && <Loader2 className="size-4 animate-spin" />} {pending ? 'Checking…' : 'I have paid'}
             </Button>
           </form>
-        </>
+        </details>
       ))}
 
       </div>

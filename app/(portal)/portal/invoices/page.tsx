@@ -13,14 +13,14 @@ export default async function PortalInvoices() {
 
   const db = await createClient()
   const [{ data: invoices }, { data: st }] = await Promise.all([
-    db.from('invoices').select('id, invoice_no, invoice_date, total, amount_paid, status')
+    db.from('invoices').select('id, invoice_no, invoice_date, total, amount_paid, credited, status')
       .eq('customer_id', profile.customer_id!).order('invoice_date', { ascending: false }),
     db.from('settings').select('paybill_no').eq('id', 1).single(),
   ])
 
   const isPaid = (inv: { status: string }) => inv.status === 'paid'
 
-  const owed = (i: { total: number; amount_paid: number; status: string }) => (i.status === 'paid' || i.status === 'void' ? 0 : Math.max(0, Number(i.total) - Number(i.amount_paid)))
+  const owed = (i: { total: number; amount_paid: number; credited: number; status: string }) => (i.status === 'paid' || i.status === 'void' ? 0 : Math.max(0, Number(i.total) - Number(i.amount_paid) - Number(i.credited)))
   const due = (invoices ?? []).reduce((s, i) => s + owed(i), 0)
 
   return (
@@ -34,7 +34,9 @@ export default async function PortalInvoices() {
             cols={[{ header: 'Invoice' }, { header: 'Date', wide: true }, { header: 'Total', right: true }, { header: 'Still to pay', right: true, wide: true }, { header: 'Status' }]}
             rows={invoices.map((i) => ({ id: i.id, sub: formatDate(i.invoice_date), cells: [
               i.invoice_no, formatDate(i.invoice_date), money(i.total), money(owed(i)),
-              <Pill key="s" tone={isPaid(i) ? 'good' : 'wait'}>{i.status === 'void' ? 'Cancelled' : isPaid(i) ? 'Paid' : 'Unpaid'}</Pill>,
+              owed(i) > 0
+                ? <Link key="s" href={`/portal/pay/${i.id}`} className="inline-flex min-h-10 items-center rounded-lg bg-primary px-4 font-semibold text-primary-foreground hover:bg-[#83C957]">Pay</Link>
+                : <Pill key="s" tone={isPaid(i) ? 'good' : 'wait'}>{i.status === 'void' ? 'Cancelled' : isPaid(i) ? 'Paid' : 'Unpaid'}</Pill>,
             ] }))} />
         )}
         <aside className="space-y-6">

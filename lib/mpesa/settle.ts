@@ -22,6 +22,18 @@ export async function finishPayment(db: SupabaseClient, paymentId: string) {
   const so = (pay?.invoices as unknown as { sales_orders: { id: string; so_no: string; source: string; notes: string | null } | null } | null)?.sales_orders
   if (so?.source !== 'web') { await sendReceipt(db, paymentId); return }
 
+  const { data: visit } = await db.from('appointments').select('id, appointment_no, practitioner, scheduled_at').eq('so_id', so.id).maybeSingle()
+  if (visit) {
+    await sendOnlineReceipt(db, paymentId, null)
+    const when = new Date(visit.scheduled_at).toLocaleString('en-GB', { timeZone: 'Africa/Nairobi', dateStyle: 'medium', timeStyle: 'short' })
+    const { error } = await db.rpc('notify_staff', {
+      p_title: `Appointment ${visit.appointment_no} is paid`,
+      p_body: `${visit.practitioner}, ${when}. Call the patient to confirm the time.`, p_link: `/appointments/${visit.id}`,
+    })
+    if (error) console.error('[portal book] staff alert failed', error.message)
+    return
+  }
+
   await sendOnlineReceipt(db, paymentId, typedEmail(so.notes))
   const { error } = await db.rpc('notify_staff', {
     p_title: `Online order ${so.so_no} is paid`,

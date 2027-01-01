@@ -361,5 +361,32 @@ check('stock reserved, available = on hand - reserved',
   }
 }
 
+// --- Portal: M-Pesa prompts and paid appointments
+{
+  const svcDb = createClient(URL, process.env.SUPABASE_SERVICE_ROLE_KEY, { auth: { persistSession: false } })
+  const patient = await as('patient')
+  const me = (await patient.from('customers').select('id')).data[0].id
+  const { data: other } = await svcDb.from('customers').select('id').neq('id', me).limit(1).single()
+  const at = new Date(Date.now() + 3 * 86_400_000).toISOString()
+  const args = { p_customer: me, p_key: crypto.randomUUID(), p_practitioner: 'Dr Githae', p_mode: 'phone', p_at: at, p_notes: 'Access test' }
+  check('patient cannot call the booking function directly', !!(await patient.rpc('book_appointment', args)).error)
+  check('patient cannot reserve a prompt directly', !!(await patient.rpc('claim_portal_prompt', { p_customer: me, p_invoice: me, p_phone: '254711000001' })).error)
+  await svcDb.from('appointments').update({ status: 'cancelled' }).eq('customer_id', me).eq('status', 'awaiting_payment')
+  await svcDb.from('stk_requests').update({ created_at: '2026-12-01T00:00:00Z' }).eq('customer_id', me)
+  const inv = (await svcDb.rpc('book_appointment', args)).data
+  check('booking twice with one key gives one booking', !!inv && (await svcDb.rpc('book_appointment', args)).data === inv)
+  check('someone else cannot reuse the key', (await svcDb.rpc('book_appointment', { ...args, p_customer: other.id })).error?.message.includes('BOOK:not_found'))
+  check('a past date is refused', (await svcDb.rpc('book_appointment', { ...args, p_key: crypto.randomUUID(), p_at: '2026-01-01T09:00:00Z' })).error?.message.includes('BOOK:date'))
+  const phone = '2547' + String(Date.now()).slice(-8)
+  const claim = (customer) => svcDb.rpc('claim_portal_prompt', { p_customer: customer, p_invoice: inv, p_phone: phone })
+  check("a patient cannot pay-prompt another patient's invoice", (await claim(other.id)).error?.message.includes('PAY:not_found'))
+  const both = await Promise.all([claim(me), claim(me)])
+  check('two taps make one prompt', both.filter((r) => !r.error).length === 1 && both.some((r) => r.error?.message.includes('PAY:waiting')), both.map((r) => r.error?.message))
+  const { data: visit } = await svcDb.from('appointments').select('id, so_id, status').eq('customer_id', me).order('created_at', { ascending: false }).limit(1).single()
+  check('an unpaid appointment waits for payment', visit.status === 'awaiting_payment')
+  await svcDb.rpc('cancel_sales_order', { p_so: visit.so_id, p_reason: 'access test' })
+  check('an unpaid booking that is cancelled frees the appointment', (await svcDb.from('appointments').select('status').eq('id', visit.id).single()).data.status === 'cancelled')
+}
+
 console.log(failures ? `\n${failures} check(s) failed` : '\nAll checks passed')
 process.exit(failures ? 1 : 0)

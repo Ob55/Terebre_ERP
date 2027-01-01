@@ -7,6 +7,8 @@ const TONE: Record<string, string> = {
   active: 'bg-green-100 text-green-800',
   part_paid: 'bg-amber-100 text-amber-800',
   credit: 'bg-sky-100 text-sky-800',
+  awaiting_payment: 'bg-amber-100 text-amber-800',
+  booked: 'bg-green-100 text-green-800',
   unpaid: 'bg-slate-100 text-slate-700',
   open: 'bg-slate-100 text-slate-700',
   overdue: 'bg-red-100 text-red-700',
