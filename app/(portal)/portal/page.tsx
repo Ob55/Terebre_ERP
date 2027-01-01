@@ -8,6 +8,7 @@ import { displayPhone } from '@/lib/phone'
 import { GENDER_LABEL } from '@/lib/patient'
 import { CallStatus } from './health/call-status'
 import { Measures, PanelTitle, Pill, PortalHead, panel, primaryBtn, quietBtn, textLink } from '@/components/portal'
+import { feet } from '@/lib/height'
 import { HealthReport } from '@/components/health-report'
 
 export const metadata = { title: 'My Wellness Dashboard' }
@@ -22,11 +23,7 @@ export default async function PortalHome() {
   const { data: custCheck } = await db.from('customers').select('onboarded_at').eq('id', cid).single()
   if (custCheck && !custCheck.onboarded_at) redirect('/portal/onboarding')
 
-  const [inv, qt, rcpt, dn, { data: me }, { data: condition }, { data: hp }, { data: recentOrders }] = await Promise.all([
-    db.from('invoices').select('id', { count: 'exact', head: true }).eq('customer_id', cid),
-    db.from('quotations').select('id', { count: 'exact', head: true }).eq('customer_id', cid),
-    db.from('receipts').select('id', { count: 'exact', head: true }).eq('customer_id', cid),
-    db.from('delivery_notes').select('id', { count: 'exact', head: true }).eq('customer_id', cid),
+  const [{ data: me }, { data: condition }, { data: hp }, { data: recentOrders }] = await Promise.all([
     db.from('customers').select('full_name, date_of_birth, gender, phone, location, email').eq('id', cid).single(),
     db.from('patient_conditions').select('conditions, feeling, medication, status, called_at').eq('customer_id', cid)
       .order('created_at', { ascending: false }).limit(1).maybeSingle(),
@@ -56,7 +53,7 @@ export default async function PortalHome() {
       </PortalHead>
 
       <Measures items={[
-        { label: 'Height', value: num(hp?.height_cm), unit: 'cm', addHref: '/portal/account' },
+        { label: 'Height', value: feet(hp?.height_cm), addHref: '/portal/account' },
         { label: 'Weight', value: num(hp?.weight_kg), unit: 'kg', note: hp?.weight_target_kg ? `Target ${Number(hp.weight_target_kg)} kg` : undefined, addHref: '/portal/account' },
         { label: 'BMI', value: num(hp?.bmi), addHref: '/portal/account' },
         { label: 'Conditions tracked', value: String(conditions) },
@@ -119,13 +116,6 @@ export default async function PortalHome() {
             <ChevronRight className="size-5 text-muted-foreground transition-transform group-hover:translate-x-1 motion-reduce:transition-none" />
           </Link>
         ))}
-      </nav>
-
-      <nav aria-label="Documents" className="flex flex-wrap gap-x-10 gap-y-2 border-t pt-5 text-base">
-        {[
-          { href: '/portal/invoices', label: 'Invoices', count: inv.count ?? 0 }, { href: '/portal/receipts', label: 'Receipts', count: rcpt.count ?? 0 },
-          { href: '/portal/quotations', label: 'Quotations', count: qt.count ?? 0 }, { href: '/portal/deliveries', label: 'Deliveries', count: dn.count ?? 0 },
-        ].map((d) => <Link key={d.href} href={d.href} className="inline-flex min-h-11 items-center gap-2 hover:underline"><strong className="font-semibold tabular-nums">{d.count}</strong> {d.label}</Link>)}
       </nav>
     </div>
   )

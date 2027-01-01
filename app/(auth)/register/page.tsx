@@ -233,6 +233,8 @@ function RegisterForm() {
         <label className="flex items-start gap-3 text-sm text-muted-foreground">
           <input type="checkbox" required checked={consent} onChange={(e) => setConsent(e.target.checked)} className="mt-0.5 size-4 shrink-0 accent-[#3F7A22]" />
           I agree that the Terebra care team may read my medical information and call me about it.
+          I have read and accept the{' '}
+          <Link href="/privacy" target="_blank" className="font-medium text-[#3F7A22] underline-offset-4 hover:underline">Privacy Policy</Link>.
         </label>
 
         {notice}

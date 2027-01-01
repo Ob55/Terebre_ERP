@@ -2,6 +2,7 @@ import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { getProfile } from '@/lib/auth'
 import { Empty, HelpPanel, Measures, PortalHead, Split, panel, primaryBtn } from '@/components/portal'
+import { feet } from '@/lib/height'
 import { createClient } from '@/lib/supabase/server'
 import { Clock, Leaf, UtensilsCrossed } from 'lucide-react'
 
@@ -28,7 +29,7 @@ export default async function DietPage() {
         <Measures items={[
           { label: 'Weight', value: num(hp?.weight_kg), unit: 'kg', addHref: '/portal/account' },
           { label: 'Target', value: num(hp?.weight_target_kg), unit: 'kg', addHref: '/portal/account' },
-          { label: 'Height', value: num(hp?.height_cm), unit: 'cm', addHref: '/portal/account' },
+          { label: 'Height', value: feet(hp?.height_cm), addHref: '/portal/account' },
           { label: 'BMI', value: num(hp?.bmi), addHref: '/portal/account' },
         ]} />
         <Split>

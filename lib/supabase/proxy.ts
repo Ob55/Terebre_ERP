@@ -2,7 +2,7 @@ import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
 
 // Paths reachable without a session.
-const PUBLIC_PREFIXES = ['/login', '/register', '/auth', '/api/auth/register', '/api/pay', '/api/cron', '/api/shop/', '/i/']
+const PUBLIC_PREFIXES = ['/login', '/register', '/auth', '/api/auth/register', '/api/pay', '/api/cron', '/api/shop/', '/i/', '/privacy']
 
 export async function updateSession(request: NextRequest) {
   let response = NextResponse.next({ request })
@@ -53,17 +53,17 @@ export async function updateSession(request: NextRequest) {
 
   // Customers live in their own portal; staff never see it.
   const inCustomerPortal = path === '/portal' || path.startsWith('/portal/')
-  if (role === 'customer' && !inCustomerPortal && !path.startsWith('/auth')) return redirect('/portal')
+  if (role === 'customer' && !inCustomerPortal && !path.startsWith('/auth') && !isPublic) return redirect('/portal')
   if (role !== 'customer' && inCustomerPortal) return redirect('/dashboard')
 
   // The doctor (Care Team) works with patients only.
   const forDoctor = path === '/dashboard' || path === '/patient-conditions' || path.startsWith('/patient-conditions/')
-  if (role === 'care' && !forDoctor && !path.startsWith('/auth')) return redirect('/dashboard')
+  if (role === 'care' && !forDoctor && !path.startsWith('/auth') && !isPublic) return redirect('/dashboard')
 
   // Suppliers live in their own portal; staff never see it.
   // Exactly the portal ("/supplier" or "/supplier/..."), not /suppliers or /supplier-invoices.
   const inPortal = path === '/supplier' || path.startsWith('/supplier/')
-  if (role === 'supplier' && !inPortal && !path.startsWith('/auth')) return redirect('/supplier')
+  if (role === 'supplier' && !inPortal && !path.startsWith('/auth') && !isPublic) return redirect('/supplier')
   if (role !== 'supplier' && inPortal) return redirect('/dashboard')
 
   return response

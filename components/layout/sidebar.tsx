@@ -154,9 +154,12 @@ export function Sidebar({ groups, home }: { groups: NavGroup[]; home?: string })
       <div className="flex-1 overflow-y-auto px-3 pb-6 pt-1 [scrollbar-width:thin]">
         <NavLinks groups={groups} />
       </div>
-      <div className="flex items-center gap-2 px-6 py-4">
-        <span className="text-xs text-muted-foreground">Powered by</span>
-        <Image src={ignisLogo} alt="Ignis Innovation" className="h-6 w-auto rounded" />
+      <div className="px-6 py-4">
+        <div className="flex items-center gap-2">
+          <span className="text-xs text-muted-foreground">Powered by</span>
+          <Image src={ignisLogo} alt="Ignis Innovation" className="h-6 w-auto rounded" />
+        </div>
+        <a href="/privacy" target="_blank" className="mt-1.5 block text-[11px] text-muted-foreground/60 hover:text-muted-foreground hover:underline underline-offset-4">Privacy Policy</a>
       </div>
     </aside>
   )
