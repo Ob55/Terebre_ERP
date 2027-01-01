@@ -1,8 +1,8 @@
 import Link from 'next/link'
 import {
-  AlertTriangle, ArrowDownRight, ArrowRight, ArrowUpRight, Boxes, Calendar, ClipboardCheck,
+  AlertTriangle, ArrowDownRight, ArrowRight, ArrowUpRight, Boxes, Calendar, CalendarCheck2, ClipboardCheck,
   CreditCard, DollarSign, FileWarning, MessageSquareWarning, PackageCheck, Phone, Plus, ShieldAlert,
-  Smartphone, Star, TrendingUp, type LucideIcon,
+  Smartphone, Star, TrendingUp, UserPlus, type LucideIcon,
 } from 'lucide-react'
 import { requireRole } from '@/lib/auth'
 import { AgentDashboard } from './agent-dashboard'
@@ -21,6 +21,10 @@ type Dash = {
   sales_week: number; sales_month: number; cash_week: number; cash_month: number
   receivables: number; receivables_overdue: number; owed_to_suppliers: number
   low_stock_count: number; unmatched_payments: number; open_pos: Record<string, number>
+}
+
+const APPT_MODES: Record<string, string> = {
+  in_person_nyeri: 'Nyeri', in_person_nairobi: 'Nairobi', phone: 'Phone', video: 'Video',
 }
 
 const WEEKS = 12
@@ -222,6 +226,7 @@ export default async function DashboardPage() {
     supplierPaymentsMonth, adverseEventsOpen, overdue14d, stalePOs,
     unmatched3d, productMargins, customerSources, todayAppts,
     frNoReply, deliveriesToMake,
+    upcomingApptsData, custWithApptsData,
     introTotal, introConverted,
     activeCustomersRes, repeatRes, patientsToCall,
   ] = await Promise.all([
@@ -243,6 +248,11 @@ export default async function DashboardPage() {
     safeCount(supabase.from('appointments').select('id', { count: 'exact', head: true }).gte('scheduled_at', iso(today) + 'T00:00:00+03:00').lt('scheduled_at', iso(new Date(today.getTime() + DAY)) + 'T00:00:00+03:00').in('status', ['booked', 'confirmed'])),
     safeCount(supabase.from('formulation_requests').select('id', { count: 'exact', head: true }).eq('status', 'pending').lte('created_at', iso(threeDaysAgo) + 'T00:00:00+03:00')),
     safeCount(supabase.from('sales_orders').select('id', { count: 'exact', head: true }).in('status', ['confirmed', 'processing'])),
+    safeQuery(supabase.from('appointments').select('id, appointment_no, scheduled_at, mode, practitioner, status, customers(full_name, customer_no)')
+      .gte('scheduled_at', iso(today) + 'T00:00:00+03:00').in('status', ['booked', 'confirmed']).order('scheduled_at').limit(8)),
+    safeQuery(supabase.from('customers').select('id, full_name, customer_no, phone, created_at, appointments(id)')
+      .eq('active', true).not('onboarded_at', 'is', null)
+      .order('created_at', { ascending: false }).limit(50)),
     safeCount(supabase.from('appointments').select('id', { count: 'exact', head: true }).eq('is_free_intro', true).gte('scheduled_at', iso(quarterStart) + 'T00:00:00+03:00')),
     safeCount(supabase.from('appointments').select('id', { count: 'exact', head: true }).eq('is_free_intro', true).eq('converted_to_sale', true).gte('scheduled_at', iso(quarterStart) + 'T00:00:00+03:00')),
     safeQuery<Array<{ customer_id: string }>>(supabase.from('invoices').select('customer_id').in('status', ['paid', 'part_paid']).gte('invoice_date', iso(ninetyDaysAgo))),
@@ -353,6 +363,17 @@ export default async function DashboardPage() {
   // Expiring batches
   const expiringBatches = ((expiringBatchesData ?? []) as unknown as Array<{ id: string; batch_no: string; expiry_date: string; qty_remaining: number; products: { name: string } | { name: string }[] | null }>)
     .map(b => ({ ...b, products: Array.isArray(b.products) ? b.products[0] ?? null : b.products }))
+
+  // Appointments
+  type UpcomingAppt = { id: string; appointment_no: string; scheduled_at: string; mode: string; practitioner: string; status: string; customers: { full_name: string; customer_no: string } | { full_name: string; customer_no: string }[] | null }
+  const upcomingAppts = ((upcomingApptsData ?? []) as UpcomingAppt[]).map((a) => ({
+    ...a,
+    customers: Array.isArray(a.customers) ? a.customers[0] ?? null : a.customers,
+  }))
+  type CustWithAppts = { id: string; full_name: string; customer_no: string; phone: string; created_at: string; appointments: { id: string }[] | null }
+  const needsAppt = ((custWithApptsData ?? []) as CustWithAppts[])
+    .filter((c) => !c.appointments || c.appointments.length === 0)
+    .slice(0, 6)
 
   // Alerts
   const alerts = [
@@ -757,6 +778,64 @@ export default async function DashboardPage() {
               <p className="py-6 text-center text-sm text-muted-foreground">No ratings yet.</p>
             )}
           </div>
+        </section>
+      </div>
+
+      {/* Appointments tracking */}
+      <div className="grid gap-4 lg:grid-cols-2">
+        <section className={card}>
+          <CardHead title="Upcoming appointments" sub="Booked and confirmed" href="/appointments" />
+          {upcomingAppts.length > 0 ? (
+            <ul className="divide-y px-5 pb-2 pt-3">
+              {upcomingAppts.map((a) => {
+                const c = a.customers
+                const apptDate = new Date(a.scheduled_at)
+                const isToday = iso(apptDate) === iso(today)
+                return (
+                  <li key={a.id}>
+                    <Link href={`/appointments/${a.id}`} className="-mx-2 flex items-center gap-3 rounded-lg px-2 py-3 transition-colors hover:bg-muted/60">
+                      <span className={cn('grid size-9 shrink-0 place-items-center rounded-full', isToday ? 'bg-[#E8F6DF] text-[#3F7A22]' : 'bg-muted text-muted-foreground')}>
+                        <CalendarCheck2 className="size-4" />
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-sm font-medium">{c?.full_name ?? 'Unknown'}</p>
+                        <p className="text-xs text-muted-foreground">
+                          {isToday ? 'Today' : short.format(apptDate)} · {APPT_MODES[a.mode] ?? a.mode} · {a.practitioner}
+                        </p>
+                      </div>
+                      <StatusBadge status={a.status} />
+                    </Link>
+                  </li>
+                )
+              })}
+            </ul>
+          ) : (
+            <p className="px-5 pb-5 pt-4 text-sm text-muted-foreground">No upcoming appointments.</p>
+          )}
+        </section>
+
+        <section className={card}>
+          <CardHead title="Customers needing first appointment" sub="Onboarded but no booking yet" href="/appointments/new" linkLabel="Book" />
+          {needsAppt.length > 0 ? (
+            <ul className="divide-y px-5 pb-2 pt-3">
+              {needsAppt.map((c) => (
+                <li key={c.id}>
+                  <Link href={`/appointments/new?customer=${c.id}`} className="-mx-2 flex items-center gap-3 rounded-lg px-2 py-3 transition-colors hover:bg-muted/60">
+                    <span className="grid size-9 shrink-0 place-items-center rounded-full bg-amber-50 text-amber-600">
+                      <UserPlus className="size-4" />
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-sm font-medium">{c.full_name}</p>
+                      <p className="text-xs text-muted-foreground">{c.customer_no} · Joined {short.format(new Date(c.created_at))}</p>
+                    </div>
+                    <span className="shrink-0 rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-medium text-amber-700">Needs booking</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="px-5 pb-5 pt-4 text-sm text-muted-foreground">All customers have appointments scheduled.</p>
+          )}
         </section>
       </div>
 
