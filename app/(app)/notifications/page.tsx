@@ -1,38 +1,50 @@
-import Link from 'next/link'
 import { requireRole } from '@/lib/auth'
 import { createClient } from '@/lib/supabase/server'
-import { dateTime } from '@/lib/format'
+import { dayLabel } from '@/lib/format'
+import { PAGE_SIZE } from '@/lib/paging'
 import { PageHeader } from '@/components/page-header'
-import { Card, CardContent } from '@/components/ui/card'
+import { NotificationRow, type Notification } from '@/components/notifications'
+import { Pager } from '@/components/pager'
+import { TabNav } from '@/components/record'
 import { Button } from '@/components/ui/button'
 import { markAllRead } from './actions'
 
-export default async function NotificationsPage() {
+export default async function NotificationsPage(props: PageProps<'/notifications'>) {
   await requireRole('admin', 'lead', 'viewer')
-  const supabase = await createClient()
-  const { data } = await supabase.from('notifications').select('id, title, body, link, read_at, created_at').order('created_at', { ascending: false }).limit(100)
-  const unread = (data ?? []).some((n) => !n.read_at)
+  const sp = await props.searchParams
+  const tab = sp.tab === 'unread' ? 'unread' : 'all', supabase = await createClient()
+  const head = () => supabase.from('notifications').select('id', { count: 'exact', head: true })
+  const [{ count: every }, { count: fresh }] = await Promise.all([head(), head().is('read_at', null)])
+  const unread = fresh ?? 0, total = tab === 'unread' ? unread : every ?? 0
+  const page = Math.min(Math.max(1, Math.floor(Number(sp.page)) || 1), Math.max(1, Math.ceil(total / PAGE_SIZE)))   // a page past the end shows the last one
+  let q = supabase.from('notifications').select('id, title, body, link, read_at, created_at').order('created_at', { ascending: false }).order('id').range((page - 1) * PAGE_SIZE, page * PAGE_SIZE - 1)
+  if (tab === 'unread') q = q.is('read_at', null)
+  const { data, error } = await q
+  if (error) throw new Error(error.message)
+  const days: { day: string; rows: Notification[] }[] = []
+  for (const n of data) {
+    const day = dayLabel(n.created_at)
+    if (days.at(-1)?.day === day) days.at(-1)!.rows.push(n)
+    else days.push({ day, rows: [n] })
+  }
 
   return (
-    <div className="max-w-3xl">
-      <PageHeader title="Notifications">
-        {unread && <form action={markAllRead}><Button type="submit" variant="outline">Mark all read</Button></form>}
+    <div>
+      <PageHeader title="Notifications" description="Payments, orders and requests that need someone. Open one to go to it; it is then marked read.">
+        {unread > 0 && <form action={markAllRead}><Button type="submit" variant="outline">Mark all read</Button></form>}
       </PageHeader>
-      <Card>
-        <CardContent className="divide-y p-0">
-          {(data ?? []).length === 0 && <p className="p-6 text-sm text-muted-foreground">Nothing yet.</p>}
-          {(data ?? []).map((n) => (
-            <div key={n.id} className={`flex gap-3 p-4 ${n.read_at ? '' : 'bg-accent/50'}`}>
-              {!n.read_at && <span className="mt-1.5 size-2 shrink-0 rounded-full bg-primary" aria-label="Unread" />}
-              <div className="min-w-0 flex-1">
-                {n.link ? <Link href={`/notifications/${n.id}`} prefetch={false} className="font-medium hover:underline">{n.title}</Link> : <p className="font-medium">{n.title}</p>}
-                {n.body && <p className="text-sm text-muted-foreground">{n.body}</p>}
-              </div>
-              <span className="shrink-0 text-xs text-muted-foreground">{dateTime(n.created_at)}</span>
-            </div>
+      <TabNav label="Notification lists" current={tab} tabs={[{ key: 'all', label: 'All', href: '/notifications' }, { key: 'unread', label: 'Unread', href: '/notifications?tab=unread', count: unread }]} />
+      {!data.length ? <p className="rounded-2xl border bg-card p-8 text-[15px] text-muted-foreground">{tab === 'unread' ? 'You have read everything.' : 'Nothing yet.'}</p> : (
+        <div className="overflow-hidden rounded-2xl border bg-card">
+          {days.map((d) => (
+            <section key={d.day}>
+              <h2 className="border-b bg-muted/60 px-4 py-2 font-sans text-sm font-medium text-muted-foreground md:px-6">{d.day}</h2>
+              <div className="divide-y border-b">{d.rows.map((n) => <NotificationRow key={n.id} n={n} wide />)}</div>
+            </section>
           ))}
-        </CardContent>
-      </Card>
+          <Pager page={page} total={total} hrefBase={`/notifications?${tab === 'unread' ? 'tab=unread&' : ''}page=`} />
+        </div>
+      )}
     </div>
   )
 }

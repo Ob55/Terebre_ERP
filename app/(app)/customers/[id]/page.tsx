@@ -5,16 +5,17 @@ import { requireRole } from '@/lib/auth'
 import { createClient } from '@/lib/supabase/server'
 import { date, money } from '@/lib/format'
 import { displayPhone } from '@/lib/phone'
-import { PageHeader } from '@/components/page-header'
+import { Panel, RecordHero, recordLink } from '@/components/record'
 import { StatusBadge } from '@/components/status-badge'
 import { buttonVariants } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import { Table, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { CustomerForm, type Customer } from '../customer-form'
 import { StatementForm } from './statement-form'
 import { StkPrompt, type Prompt } from '@/components/stk-prompt'
 import { ActivityForm } from './activity-form'
 import { Phone, MapPin, MessageSquare, Mail, StickyNote, CalendarClock } from 'lucide-react'
+import { PagedBody } from '@/components/pager'
 
 export default async function CustomerPage(props: PageProps<'/customers/[id]'>) {
   const me = await requireRole('admin', 'lead', 'viewer')
@@ -39,10 +40,10 @@ export default async function CustomerPage(props: PageProps<'/customers/[id]'>) 
 
   return (
     <div className="space-y-6">
-      <PageHeader title={c.full_name} description={`${c.customer_no} · ${displayPhone(c.phone)}${c.location ? ` · ${c.location}` : ''}`}>
-        {!c.active && <StatusBadge status="inactive" />}
-        {canWrite && c.active && <Link href={`/sales-orders/new?customer=${c.id}`} className={buttonVariants()}><Plus /> New sales order</Link>}
-      </PageHeader>
+      <RecordHero back={{ href: '/customers', label: 'Customers' }} label={`Customer ${c.customer_no}`} title={c.full_name} status={c.active ? 'active' : 'inactive'}
+        meta={[displayPhone(c.phone), c.email, c.location]} amountLabel={Number(bal?.overdue) > 0 ? `Owes, ${money(bal?.overdue)} overdue` : 'Owes'} amount={money(bal?.balance)}>
+        {canWrite && c.active && <Link href={`/sales-orders/new?customer=${c.id}`} className={buttonVariants({ className: 'h-11 text-[15px]' })}><Plus /> New sales order</Link>}
+      </RecordHero>
 
       {sp.created && (
         <div role="status" className="rounded-lg border border-primary bg-accent p-4 text-sm">
@@ -50,14 +51,16 @@ export default async function CustomerPage(props: PageProps<'/customers/[id]'>) 
         </div>
       )}
 
-      <div className="grid gap-4 sm:grid-cols-3 lg:grid-cols-6">
-        <Card><CardContent className="pt-5"><p className="text-sm text-muted-foreground">Balance owed</p><p className="text-2xl font-semibold tabular-nums">{money(bal?.balance)}</p></CardContent></Card>
-        <Card><CardContent className="pt-5"><p className="text-sm text-muted-foreground">Overdue</p><p className={`text-2xl font-semibold tabular-nums ${Number(bal?.overdue) > 0 ? 'text-destructive' : ''}`}>{money(bal?.overdue)}</p></CardContent></Card>
-        <Card><CardContent className="pt-5"><p className="text-sm text-muted-foreground">Credit available</p><p className="text-2xl font-semibold tabular-nums">{money(credit)}</p>{credit > 0 && <p className="text-xs text-muted-foreground">Applied to the next invoice automatically.</p>}</CardContent></Card>
-        <Card><CardContent className="pt-5"><p className="text-sm text-muted-foreground">Tier</p><p className="text-2xl font-semibold capitalize">{c.tier ?? 'Bronze'}</p></CardContent></Card>
-        <Card><CardContent className="pt-5"><p className="text-sm text-muted-foreground">Loyalty points</p><p className="text-2xl font-semibold tabular-nums">{Number(c.loyalty_points ?? 0).toLocaleString()}</p></CardContent></Card>
-        <Card><CardContent className="pt-5"><p className="text-sm text-muted-foreground">Wellness</p><p className="text-2xl font-semibold tabular-nums">{c.wellness_score ?? '-'}</p>{c.wellness_score != null && <Link href={`/health/${c.id}`} className="text-xs text-primary hover:underline">View profile</Link>}</CardContent></Card>
-      </div>
+      <Panel>
+        <dl className="grid grid-cols-2 gap-x-8 gap-y-5 lg:grid-cols-4">
+          {([
+            ['Credit available', money(credit), credit > 0 && 'Used on the next invoice'], ['Tier', <span key="t" className="capitalize">{c.tier ?? 'Bronze'}</span>, null],
+            ['Loyalty points', Number(c.loyalty_points ?? 0).toLocaleString(), null], ['Wellness score', c.wellness_score ?? '-', c.wellness_score != null && <Link key="w" href={`/health/${c.id}`} className={recordLink}>View profile</Link>],
+          ] as [string, React.ReactNode, React.ReactNode][]).map(([k, v, note]) => (
+            <div key={k}><dt className="text-sm text-muted-foreground">{k}</dt><dd className="mt-0.5 text-xl font-semibold tabular-nums">{v}{note && <span className="block text-sm font-normal text-muted-foreground">{note}</span>}</dd></div>
+          ))}
+        </dl>
+      </Panel>
 
       {canWrite && (Number(bal?.balance) > 0 || (prompts ?? []).length > 0) && (
         <Card>
@@ -74,7 +77,7 @@ export default async function CustomerPage(props: PageProps<'/customers/[id]'>) 
           {(invoices ?? []).length === 0 ? <p className="text-sm text-muted-foreground">No invoices yet.</p> : (
             <Table>
               <TableHeader><TableRow><TableHead>Invoice</TableHead><TableHead>Date</TableHead><TableHead>Due</TableHead><TableHead>Status</TableHead><TableHead className="text-right">Total</TableHead><TableHead className="text-right">Balance</TableHead></TableRow></TableHeader>
-              <TableBody>
+              <PagedBody>
                 {(invoices ?? []).map((i) => (
                   <TableRow key={i.id}>
                     <TableCell className="font-medium"><Link href={`/invoices/${i.id}`} className="hover:underline">{i.invoice_no}</Link></TableCell>
@@ -84,7 +87,7 @@ export default async function CustomerPage(props: PageProps<'/customers/[id]'>) 
                     <TableCell className="text-right tabular-nums">{money(i.balance)}</TableCell>
                   </TableRow>
                 ))}
-              </TableBody>
+              </PagedBody>
             </Table>
           )}
         </CardContent>
@@ -97,16 +100,16 @@ export default async function CustomerPage(props: PageProps<'/customers/[id]'>) 
             {(payments ?? []).length === 0 ? <p className="text-sm text-muted-foreground">No payments yet.</p> : (
               <Table>
                 <TableHeader><TableRow><TableHead>Date</TableHead><TableHead>Reference</TableHead><TableHead>Status</TableHead><TableHead className="text-right">Amount</TableHead></TableRow></TableHeader>
-                <TableBody>
+                <PagedBody>
                   {(payments ?? []).map((p) => (
                     <TableRow key={p.id}>
                       <TableCell>{date(p.received_at)}</TableCell>
-                      <TableCell>{p.mpesa_trans_id ?? p.reference ?? p.method}</TableCell>
+                      <TableCell><Link href={`/payments/${p.id}`} className={recordLink}>{p.mpesa_trans_id ?? p.reference ?? p.method}</Link></TableCell>
                       <TableCell><StatusBadge status={p.match_status} /></TableCell>
                       <TableCell className="text-right tabular-nums">{money(p.amount)}</TableCell>
                     </TableRow>
                   ))}
-                </TableBody>
+                </PagedBody>
               </Table>
             )}
           </CardContent>

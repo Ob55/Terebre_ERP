@@ -1,9 +1,11 @@
 import Image from 'next/image'
 import Link from 'next/link'
-import { Bell, LogOut } from 'lucide-react'
+import { LogOut } from 'lucide-react'
 import { ROLE_LABEL, type Profile } from '@/lib/types'
 import type { NavGroup } from '@/lib/nav'
 import { MobileNav } from '@/components/layout/mobile-nav'
+import { BellMenu } from '@/components/layout/bell-menu'
+import type { Notification } from '@/components/notifications'
 import { GlobalSearch } from '@/components/layout/global-search'
 import mark from '@/public/brand/mark.png'
 
@@ -12,7 +14,7 @@ export function initials(name: string) {
   return ((parts[0]?.[0] ?? '') + (parts.length > 1 ? parts[parts.length - 1][0] : '')).toUpperCase() || '?'
 }
 
-export function Header({ profile, unread, groups }: { profile: Profile; unread: number; groups: NavGroup[] }) {
+export function Header({ profile, unread, latest = [], groups }: { profile: Profile; unread: number; latest?: Notification[]; groups: NavGroup[] }) {
   // Search and notifications are about sales and stock, so patients and the doctor do not get them.
   const office = profile.role !== 'customer' && profile.role !== 'care'
   const home = profile.role === 'customer' ? '/portal' : '/dashboard'
@@ -25,19 +27,8 @@ export function Header({ profile, unread, groups }: { profile: Profile; unread: 
       </Link>
       {office && <GlobalSearch />}
       <div className="flex-1" />
-      {office && <Link
-        href="/notifications"
-        className="relative grid size-10 place-items-center rounded-xl text-muted-foreground transition-shadow hover:text-foreground hover:neu-raised-sm active:neu-pressed"
-        aria-label={`Notifications (${unread} unread)`}
-      >
-        <Bell className="size-5" />
-        {unread > 0 && (
-          <span className="absolute right-1.5 top-1.5 h-4 min-w-4 rounded-full bg-primary px-1 text-center text-[10px] font-semibold leading-4 text-primary-foreground ring-2 ring-card">
-            {unread > 99 ? '99+' : unread}
-          </span>
-        )}
-      </Link>}
-      <div className="flex items-center gap-3 border-l pl-3">
+      {office && <BellMenu unread={unread} latest={latest} all={['admin', 'lead', 'viewer'].includes(profile.role)} />}
+      <div className="flex items-center ml-1 gap-3 border-l pl-4">
         <span className="grid size-9 place-items-center rounded-full bg-sidebar text-xs font-semibold text-primary" aria-hidden>
           {initials(name)}
         </span>

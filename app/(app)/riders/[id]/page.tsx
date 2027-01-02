@@ -14,7 +14,7 @@ export default async function RiderPage(props: { params: Promise<{ id: string }>
     supabase.from('riders').select('*').eq('id', id).maybeSingle(),
     supabase.from('delivery_notes')
       .select('id, dn_no, delivery_date, status, customers(full_name)')
-      .eq('rider_id', id).order('delivery_date', { ascending: false }).limit(50),
+      .eq('rider_id', id).order('delivery_date', { ascending: false }).limit(1000),
   ])
   if (!rider) notFound()
   const canWrite = me.role !== 'viewer'

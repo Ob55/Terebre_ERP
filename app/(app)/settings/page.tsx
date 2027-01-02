@@ -22,7 +22,7 @@ export default async function SettingsPage() {
   }))
 
   return (
-    <div className="max-w-4xl">
+    <div className="form-wide">
       <PageHeader title="Settings">
         <Link href="/settings/import" className={buttonVariants({ variant: 'outline' })}>Import opening balances</Link>
         <Link href="/settings/mpesa" className={buttonVariants({ variant: 'outline' })}>M-Pesa setup</Link>

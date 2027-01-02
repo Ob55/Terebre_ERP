@@ -3,9 +3,9 @@ import { requireRole } from '@/lib/auth'
 import { createClient } from '@/lib/supabase/server'
 import { PageHeader } from '@/components/page-header'
 import { DataTable, type Row } from '@/components/data-table'
-import { cn } from '@/lib/utils'
 import { Plus } from 'lucide-react'
 import { buttonVariants } from '@/components/ui/button'
+import { TabNav } from '@/components/record'
 
 const TABS = [
   { key: 'approve', label: 'To approve', statuses: ['submitted'] },
@@ -22,7 +22,7 @@ export default async function SupplierInvoicesPage(props: PageProps<'/supplier-i
   const supabase = await createClient()
   let q = supabase.from('supplier_invoices')
     .select('id, inv_no, supplier_ref, invoice_date, due_date, total, amount_paid, status, suppliers(name), purchase_orders(po_no)')
-    .order('invoice_date', { ascending: false }).limit(500)
+    .order('invoice_date', { ascending: false }).limit(1000)
   if (tab.statuses) q = q.in('status', tab.statuses as unknown as string[])
   const { data } = await q
   const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Nairobi' }).format(new Date())
@@ -40,11 +40,7 @@ export default async function SupplierInvoicesPage(props: PageProps<'/supplier-i
       <PageHeader title="Supplier invoices" description="Check each invoice against the PO and the goods received before approving.">
         {me.role === 'admin' && <Link href="/supplier-invoices/new" className={buttonVariants()}><Plus /> New supplier invoice</Link>}
       </PageHeader>
-      <nav className="mb-4 flex gap-1">
-        {TABS.map((t) => (
-          <Link key={t.key} href={`/supplier-invoices?tab=${t.key}`} className={cn('rounded-xl px-3 py-1.5 text-sm transition-shadow', t.key === tab.key ? 'bg-background font-medium text-foreground neu-pressed' : 'text-muted-foreground hover:text-foreground hover:neu-raised-sm')}>{t.label}</Link>
-        ))}
-      </nav>
+      <TabNav label="Supplier invoice lists" current={tab.key} tabs={TABS.map((t) => ({ key: t.key, label: t.label, href: `/supplier-invoices?tab=${t.key}` }))} />
       <DataTable filename={`supplier-invoices-${tab.key}`} searchPlaceholder="Search invoice, reference or supplier" rows={rows} columns={[
         { key: 'inv_no', header: 'No.' }, { key: 'ref', header: 'Their ref' }, { key: 'supplier', header: 'Supplier' }, { key: 'po', header: 'PO' },
         { key: 'date', header: 'Date', kind: 'date' }, { key: 'due', header: 'Due', kind: 'date' }, { key: 'total', header: 'Total', kind: 'money' },

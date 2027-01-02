@@ -14,7 +14,7 @@ export default async function CompanionPage() {
   const { data: logs } = await supabase.from('ai_chat_logs')
     .select('id, customer_id, customers(full_name), question, flagged, created_at')
     .order('created_at', { ascending: false })
-    .limit(100)
+    .limit(1000)
 
   const flagged = (logs ?? []).filter((l) => l.flagged)
 

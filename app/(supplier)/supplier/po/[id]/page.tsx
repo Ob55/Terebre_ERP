@@ -9,10 +9,11 @@ import { PageHeader } from '@/components/page-header'
 import { StatusBadge } from '@/components/status-badge'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { buttonVariants } from '@/components/ui/button'
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import { Table, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { SupplierInvoiceForm } from '@/components/buy/supplier-invoice-form'
 import { SupplierPoActions } from './po-actions'
 import { supplierSubmitInvoice } from '../../actions'
+import { PagedBody } from '@/components/pager'
 
 export default async function SupplierPoPage(props: PageProps<'/supplier/po/[id]'>) {
   await requireRole('supplier')
@@ -32,12 +33,12 @@ export default async function SupplierPoPage(props: PageProps<'/supplier/po/[id]
         <CardContent className="pt-6">
           <Table>
             <TableHeader><TableRow><TableHead>Item</TableHead><TableHead className="text-right">Qty</TableHead><TableHead className="text-right">Unit cost</TableHead><TableHead className="text-right">Amount</TableHead></TableRow></TableHeader>
-            <TableBody>{lines.map((l) => (
+            <PagedBody>{lines.map((l) => (
               <TableRow key={l.id}>
                 <TableCell><p className="font-medium">{l.description}</p>{l.recipe_text && <p className="text-xs text-muted-foreground">Formulation: {l.recipe_text}</p>}</TableCell>
                 <TableCell className="text-right">{Number(l.qty)}</TableCell><TableCell className="text-right">{money(l.unit_cost)}</TableCell><TableCell className="text-right">{money(l.line_total)}</TableCell>
               </TableRow>
-            ))}</TableBody>
+            ))}</PagedBody>
           </Table>
           {po.notes && <p className="mt-4 text-sm"><span className="text-muted-foreground">Notes from Terebra:</span> {po.notes}</p>}
         </CardContent>

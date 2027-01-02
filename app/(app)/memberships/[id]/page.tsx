@@ -1,11 +1,8 @@
 import { notFound } from 'next/navigation'
-import Link from 'next/link'
 import { requireRole } from '@/lib/auth'
 import { createClient } from '@/lib/supabase/server'
 import { money, date } from '@/lib/format'
-import { PageHeader } from '@/components/page-header'
-import { StatusBadge } from '@/components/status-badge'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { CustomerPanel, Facts, Panel, RecordHero, Split } from '@/components/record'
 
 export const metadata = { title: 'Membership' }
 
@@ -21,28 +18,28 @@ export default async function MembershipDetailPage({ params }: { params: Promise
   const cust = m.customers as unknown as { id: string; full_name: string } | null
   const tier = m.membership_tiers as unknown as { name: string; price: number; lab_panels_included: number; consultations_included: number; member_discount_pct: number; coach_access: boolean } | null
 
-  return (
-    <div className="max-w-2xl">
-      <PageHeader title={`${cust?.full_name ?? 'Unknown'} membership`}>
-        <StatusBadge status={m.status} />
-      </PageHeader>
+  const used = (label: string, n: number, of: number) => (
+    <div key={label}>
+      <div className="flex justify-between gap-4"><span>{label}</span><span className="tabular-nums text-muted-foreground">{n} of {of} used</span></div>
+      <div className="mt-2 h-2.5 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full bg-[#4A8C2A]" style={{ width: `${of > 0 ? Math.min(100, (n / of) * 100) : 0}%` }} /></div>
+    </div>
+  )
 
-      <div className="space-y-4">
-        <Card>
-          <CardHeader><CardTitle>Membership details</CardTitle></CardHeader>
-          <CardContent className="grid gap-4 sm:grid-cols-2 text-sm">
-            <div><p className="text-muted-foreground">Member</p><Link href={`/customers/${cust?.id}`} className="font-medium text-primary hover:underline">{cust?.full_name ?? '-'}</Link></div>
-            <div><p className="text-muted-foreground">Tier</p><p className="font-semibold">{tier?.name ?? '-'}</p></div>
-            <div><p className="text-muted-foreground">Period</p><p>{date(m.start_date)} to {date(m.end_date)}</p></div>
-            <div><p className="text-muted-foreground">Price</p><p>{money(tier?.price ?? 0)}</p></div>
-            <div><p className="text-muted-foreground">Lab panels</p><p>{m.lab_panels_used} / {tier?.lab_panels_included ?? 0} used</p></div>
-            <div><p className="text-muted-foreground">Consultations</p><p>{m.consultations_used} / {tier?.consultations_included ?? 0} used</p></div>
-            {(tier?.member_discount_pct ?? 0) > 0 && <div><p className="text-muted-foreground">Member discount</p><p>{tier?.member_discount_pct}%</p></div>}
-            {tier?.coach_access && <div><p className="text-muted-foreground">Coach access</p><p className="text-green-600">Yes</p></div>}
-            <div><p className="text-muted-foreground">Auto-renew</p><p>{m.auto_renew ? 'Yes' : 'No'}</p></div>
-          </CardContent>
-        </Card>
-      </div>
+  return (
+    <div className="space-y-6">
+      <RecordHero back={{ href: '/memberships', label: 'Memberships' }} label={`${tier?.name ?? ''} membership`.trim()} title={cust?.full_name ?? 'Unknown'} status={m.status}
+        meta={[`${date(m.start_date)} to ${date(m.end_date)}`]} amountLabel="Price" amount={money(tier?.price ?? 0)} />
+      <Split aside={<>
+        {cust && <CustomerPanel id={cust.id} name={cust.full_name} lines={[]} />}
+        <Panel title="Included"><div className="space-y-5">{used('Lab panels', m.lab_panels_used, tier?.lab_panels_included ?? 0)}{used('Consultations', m.consultations_used, tier?.consultations_included ?? 0)}</div></Panel>
+      </>}>
+        <Panel title="Membership details">
+          <Facts wide items={[
+            ['Tier', tier?.name ?? '-'], ['Starts', date(m.start_date)], ['Ends', date(m.end_date)], ['Price', money(tier?.price ?? 0)],
+            ['Member discount', (tier?.member_discount_pct ?? 0) > 0 && `${tier?.member_discount_pct}%`], ['Coach access', tier?.coach_access ? 'Yes' : 'No'], ['Renews by itself', m.auto_renew ? 'Yes' : 'No'],
+          ]} />
+        </Panel>
+      </Split>
     </div>
   )
 }

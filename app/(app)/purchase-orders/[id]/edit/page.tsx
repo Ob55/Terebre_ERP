@@ -17,7 +17,7 @@ export default async function EditPoPage(props: PageProps<'/purchase-orders/[id]
   })
   if (doc.po.status !== 'draft') redirect(`/purchase-orders/${id}`)
   return (
-    <div className="max-w-5xl">
+    <div className="form-wide">
       <PageHeader title={`Edit ${doc.po.po_no}`} />
       <PoForm {...opts} isAdmin={me.role === 'admin'} po={{
         id, supplier_id: doc.po.supplier_id, required_date: doc.po.required_date, notes: doc.po.notes,

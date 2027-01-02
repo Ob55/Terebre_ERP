@@ -4,15 +4,14 @@ import { createContext, useContext } from 'react'
 import { PageHeader } from '@/components/page-header'
 import { Card, CardContent } from '@/components/ui/card'
 import { DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
-import { cn } from '@/lib/utils'
 
 // True inside <RouteModal>: the same "new record" page then renders as a popup body.
 export const InModal = createContext(false)
 
 // Frame for a "new record" page. As a full page (direct link or refresh): header + card.
 // Inside the popup: a dialog title, and the form without the extra card.
-export function FormShell({ title, description, card = true, className, children }: {
-  title: string; description?: string; card?: boolean; className?: string; children: React.ReactNode
+export function FormShell({ title, description, card = true, children }: {
+  title: string; description?: string; card?: boolean; children: React.ReactNode
 }) {
   if (useContext(InModal)) {
     return (
@@ -26,7 +25,7 @@ export function FormShell({ title, description, card = true, className, children
     )
   }
   return (
-    <div className={cn('mx-auto w-full max-w-3xl', className)}>
+    <div className="form-wide w-full">
       <PageHeader title={title} description={description} />
       {card ? <Card><CardContent className="pt-6">{children}</CardContent></Card> : children}
     </div>

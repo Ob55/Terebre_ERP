@@ -6,6 +6,7 @@ import { useFormAction } from '@/lib/use-form-action'
 import { Button } from '@/components/ui/button'
 import { FormMessage, selectClass } from '@/components/form-message'
 import { cn } from '@/lib/utils'
+import { CircleCheck, TriangleAlert } from 'lucide-react'
 
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
 
@@ -31,7 +32,7 @@ export function CloseForm() {
 
   return (
     <div className="space-y-6">
-      <form onSubmit={checkAction} className="flex flex-wrap items-end gap-3">
+      <form onSubmit={checkAction} className="flex flex-wrap items-end gap-3 rounded-2xl border bg-card p-5 md:p-7">
         <div className="space-y-1.5">
           <label className="text-sm text-muted-foreground">Month</label>
           <select name="month" className={selectClass} required defaultValue={monthIso(now)}>
@@ -46,17 +47,19 @@ export function CloseForm() {
       </form>
 
       {checks && (
-        <div className="space-y-3">
-          <h3 className="text-sm font-semibold">Pre-close checklist</h3>
+        <div className="space-y-5 rounded-2xl border bg-card p-5 md:p-7">
+          <h2 className="text-xl font-semibold tracking-tight">Pre-close checklist</h2>
+          <div className="grid gap-3 md:grid-cols-2 2xl:grid-cols-3">
           {checks.map((c) => (
             <div key={c.name} className={cn('flex items-center gap-3 rounded-lg border p-3', c.ok ? 'border-green-200 bg-green-50' : 'border-amber-200 bg-amber-50')}>
-              <span className="text-lg">{c.ok ? '\u2705' : '\u26A0\uFE0F'}</span>
+              {c.ok ? <CircleCheck className="size-5 shrink-0 text-green-700" /> : <TriangleAlert className="size-5 shrink-0 text-amber-700" />}
               <div>
-                <p className="text-sm font-medium">{c.name}</p>
-                <p className="text-xs text-muted-foreground">{c.detail}</p>
+                <p className="font-medium">{c.name}</p>
+                <p className="text-sm text-muted-foreground">{c.detail}</p>
               </div>
             </div>
           ))}
+          </div>
           <form onSubmit={closeAction} className="pt-2">
             <input type="hidden" name="month" value={checkedMonth} />
             <div className="flex items-center gap-4">

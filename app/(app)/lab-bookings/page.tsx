@@ -12,7 +12,7 @@ export default async function LabBookingsPage() {
 
   const { data } = await supabase.from('lab_bookings')
     .select('*, customers(full_name), partner_labs(name)')
-    .order('created_at', { ascending: false }).limit(500)
+    .order('created_at', { ascending: false }).limit(1000)
 
   const rows: Row[] = (data ?? []).map((b) => ({
     id: b.id,

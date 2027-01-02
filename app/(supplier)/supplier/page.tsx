@@ -36,7 +36,7 @@ export default async function SupplierHome(props: PageProps<'/supplier'>) {
       <Card>
         <CardHeader><CardTitle>My invoices</CardTitle></CardHeader>
         <CardContent>
-          <DataTable filename="my-invoices" empty="No invoices yet. Open an accepted PO to raise one." rows={(invs ?? []).map((i) => {
+          <DataTable pageParam="invoices" filename="my-invoices" empty="No invoices yet. Open an accepted PO to raise one." rows={(invs ?? []).map((i) => {
             const po = i.purchase_orders as unknown as { id: string; po_no: string } | null
             return { id: i.id, _href: po ? `/supplier/po/${po.id}` : null, ref: i.supplier_ref, inv_no: i.inv_no, po: po?.po_no ?? '', date: i.invoice_date, due: i.due_date,
               total: i.total, balance: Number(i.total) - Number(i.amount_paid), status: i.status, note: i.status === 'disputed' ? i.dispute_reason : '' } as Row

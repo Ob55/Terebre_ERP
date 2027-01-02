@@ -2,9 +2,8 @@ import { requireRole } from '@/lib/auth'
 import { createClient } from '@/lib/supabase/server'
 import { money } from '@/lib/format'
 import { PageHeader } from '@/components/page-header'
-import { Card, CardContent } from '@/components/ui/card'
 import { BudgetForm } from './budget-form'
-import { cn } from '@/lib/utils'
+import { StatBar, TabNav } from '@/components/record'
 
 export const metadata = { title: 'Budgets' }
 
@@ -47,30 +46,14 @@ export default async function BudgetsPage(props: { searchParams: Promise<Record<
   })
 
   return (
-    <div className="max-w-4xl">
+    <div>
       <PageHeader title="Budgets" description="Monthly expense budgets by category." />
-      <nav className="mb-4 flex flex-wrap gap-1">
-        {months.map((m) => (
-          <a key={m.value} href={`/budgets?month=${m.value}`}
-             className={cn('rounded-xl px-3 py-1.5 text-sm transition-shadow', m.value === month ? 'bg-background font-medium text-foreground neu-pressed' : 'text-muted-foreground hover:text-foreground hover:neu-raised-sm')}>
-            {m.label}
-          </a>
-        ))}
-      </nav>
-      <div className="mb-6 grid gap-3 sm:grid-cols-3">
-        <Card><CardContent className="pt-5">
-          <p className="text-xs text-muted-foreground">Total budget</p>
-          <p className="text-xl font-semibold tabular-nums">{money(totalBudget)}</p>
-        </CardContent></Card>
-        <Card><CardContent className="pt-5">
-          <p className="text-xs text-muted-foreground">Total spent</p>
-          <p className={cn('text-xl font-semibold tabular-nums', totalPct >= 100 ? 'text-red-600' : totalPct >= 80 ? 'text-amber-600' : '')}>{money(totalSpent)}</p>
-        </CardContent></Card>
-        <Card><CardContent className="pt-5">
-          <p className="text-xs text-muted-foreground">Remaining</p>
-          <p className={cn('text-xl font-semibold tabular-nums', totalBudget - totalSpent < 0 ? 'text-red-600' : '')}>{money(totalBudget - totalSpent)}</p>
-        </CardContent></Card>
-      </div>
+      <TabNav label="Months" current={month} tabs={months.map((m) => ({ key: m.value, label: m.label, href: `/budgets?month=${m.value}` }))} />
+      <StatBar items={[
+        { label: 'Total budget', value: money(totalBudget) },
+        { label: 'Total spent', value: money(totalSpent), note: totalBudget > 0 ? `${totalPct}% of the budget` : 'No budget set' },
+        { label: totalBudget - totalSpent < 0 ? 'Over budget by' : 'Remaining', value: money(Math.abs(totalBudget - totalSpent)) },
+      ]} />
       <BudgetForm month={month} categories={cats} budgets={budgetRows} actuals={actuals} />
     </div>
   )

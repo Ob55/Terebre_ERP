@@ -1,10 +1,8 @@
 import { notFound } from 'next/navigation'
 import { requireRole } from '@/lib/auth'
 import { createClient } from '@/lib/supabase/server'
-import { money, date, dateTime } from '@/lib/format'
-import { PageHeader } from '@/components/page-header'
-import { StatusBadge } from '@/components/status-badge'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { date, money } from '@/lib/format'
+import { Facts, Panel, RecordHero, Split, Timeline } from '@/components/record'
 
 export const metadata = { title: 'Gift Voucher' }
 
@@ -19,28 +17,25 @@ export default async function VoucherDetailPage({ params }: { params: Promise<{ 
 
   const expired = new Date(v.expires_at) < new Date()
 
-  return (
-    <div className="max-w-2xl">
-      <PageHeader title={`Voucher ${v.code}`}>
-        <StatusBadge status={expired && v.status === 'active' ? 'expired' : v.status} />
-      </PageHeader>
+  const buyer = (v.customers as unknown as { full_name: string } | null)?.full_name ?? v.buyer_name
 
-      <Card>
-        <CardHeader><CardTitle>Details</CardTitle></CardHeader>
-        <CardContent className="grid gap-4 sm:grid-cols-2 text-sm">
-          <div><p className="text-muted-foreground">Code</p><p className="font-mono text-lg font-bold">{v.code}</p></div>
-          <div><p className="text-muted-foreground">Original value</p><p className="font-semibold">{money(v.original_value)}</p></div>
-          <div><p className="text-muted-foreground">Remaining balance</p><p className="font-semibold">{money(v.balance)}</p></div>
-          <div><p className="text-muted-foreground">Expires</p><p>{date(v.expires_at)}</p></div>
-          <div><p className="text-muted-foreground">Buyer</p><p>{(v.customers as unknown as { full_name: string } | null)?.full_name ?? v.buyer_name ?? '-'}</p></div>
-          <div><p className="text-muted-foreground">Recipient</p><p>{v.recipient_name ?? '-'}</p></div>
-          {v.recipient_phone && <div><p className="text-muted-foreground">Recipient phone</p><p>{v.recipient_phone}</p></div>}
-          {v.recipient_email && <div><p className="text-muted-foreground">Recipient email</p><p>{v.recipient_email}</p></div>}
-          {v.message && <div className="sm:col-span-2"><p className="text-muted-foreground">Gift message</p><p className="italic">&ldquo;{v.message}&rdquo;</p></div>}
-          {v.redeemed_at && <div><p className="text-muted-foreground">Redeemed at</p><p>{dateTime(v.redeemed_at)}</p></div>}
-          <div><p className="text-muted-foreground">Created</p><p>{dateTime(v.created_at)}</p></div>
-        </CardContent>
-      </Card>
+  return (
+    <div className="space-y-6">
+      <RecordHero back={{ href: '/vouchers', label: 'Gift vouchers' }} label="Gift voucher" title={<span className="font-mono">{v.code}</span>} status={expired && v.status === 'active' ? 'expired' : v.status}
+        meta={[`expires ${date(v.expires_at)}`]} amountLabel={`Left of ${money(v.original_value)}`} amount={money(v.balance)} />
+      <Split aside={
+        <Panel title="What happened">
+          <Timeline steps={[{ at: v.created_at, title: 'Voucher created', by: buyer }, v.redeemed_at && { at: v.redeemed_at, title: 'Redeemed' }]} />
+        </Panel>
+      }>
+        <Panel title="Voucher details">
+          <Facts wide items={[
+            ['Original value', money(v.original_value)], ['Remaining balance', money(v.balance)], ['Expires', date(v.expires_at)], ['Buyer', buyer ?? '-'], ['Recipient', v.recipient_name ?? '-'],
+            ['Recipient phone', v.recipient_phone], ['Recipient email', v.recipient_email],
+          ]} />
+          {v.message && <blockquote className="mt-6 max-w-[65ch] rounded-xl bg-accent p-5 text-lg">&ldquo;{v.message}&rdquo;</blockquote>}
+        </Panel>
+      </Split>
     </div>
   )
 }

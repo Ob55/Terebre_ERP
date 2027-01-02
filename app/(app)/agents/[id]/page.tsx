@@ -16,9 +16,9 @@ export default async function AgentPage(props: { params: Promise<{ id: string }>
   const [{ data: agent }, { data: commissions }, { data: orders }] = await Promise.all([
     supabase.from('agents').select('*').eq('id', id).maybeSingle(),
     supabase.from('commissions').select('id, sale_amount, commission_rate, commission_amount, status, created_at, sales_orders(so_no)')
-      .eq('agent_id', id).order('created_at', { ascending: false }).limit(50),
+      .eq('agent_id', id).order('created_at', { ascending: false }).limit(1000),
     supabase.from('sales_orders').select('id, so_no, txn_date, total, status, customers(full_name)')
-      .eq('agent_id', id).order('created_at', { ascending: false }).limit(50),
+      .eq('agent_id', id).order('created_at', { ascending: false }).limit(1000),
   ])
   if (!agent) notFound()
   const canWrite = me.role !== 'viewer'
@@ -57,7 +57,7 @@ export default async function AgentPage(props: { params: Promise<{ id: string }>
       <Card>
         <CardHeader><CardTitle>Commission history</CardTitle></CardHeader>
         <CardContent>
-          <DataTable filename={`commissions-${agent.agent_code}`} rows={(commissions ?? []).map((c) => {
+          <DataTable pageParam="commissions" filename={`commissions-${agent.agent_code}`} rows={(commissions ?? []).map((c) => {
             const so = c.sales_orders as unknown as { so_no: string } | null
             return { id: c.id, order: so?.so_no ?? '', sale: c.sale_amount, rate: `${c.commission_rate}%`, commission: c.commission_amount, status: c.status } as Row
           })} columns={[

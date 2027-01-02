@@ -42,7 +42,7 @@ export function SupplierPaymentForm({ id, balance, isAdmin }: { id: string; bala
   return (
     <form onSubmit={action} className="space-y-3">
       <input type="hidden" name="id" value={id} />
-      <div className="grid gap-3 sm:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3">
         <div className="space-y-1.5"><Label htmlFor="amount">Amount</Label><Input id="amount" name="amount" type="number" min="1" max={balance} step="0.01" defaultValue={balance} required /></div>
         <div className="space-y-1.5"><Label htmlFor="method">Method</Label>
           <select id="method" name="method" className={selectClass} defaultValue="bank">

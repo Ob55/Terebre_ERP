@@ -3,8 +3,9 @@ import { createClient } from '@/lib/supabase/server'
 import { date, money } from '@/lib/format'
 import { PageHeader } from '@/components/page-header'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import { Table, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { TargetForm } from './target-form'
+import { PagedBody } from '@/components/pager'
 
 export default async function SalesTargetsPage() {
   const me = await requireRole('admin', 'lead', 'viewer')
@@ -107,7 +108,7 @@ export default async function SalesTargetsPage() {
                   <TableHead className="text-right">New cust.</TableHead>
                 </TableRow>
               </TableHeader>
-              <TableBody>
+              <PagedBody>
                 {(targets ?? []).map((t) => {
                   const p = t.profiles as unknown as { full_name: string } | null
                   const a = t.agents as unknown as { full_name: string } | null
@@ -122,7 +123,7 @@ export default async function SalesTargetsPage() {
                     </TableRow>
                   )
                 })}
-              </TableBody>
+              </PagedBody>
             </Table>
           )}
         </CardContent>

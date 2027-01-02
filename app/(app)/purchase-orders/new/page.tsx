@@ -9,7 +9,7 @@ export default async function NewPoPage(props: PageProps<'/purchase-orders/new'>
   const sp = await props.searchParams
   const opts = await poFormOptions(await createClient())
   return (
-    <FormShell title="New purchase order" card={false} className="max-w-5xl">
+    <FormShell title="New purchase order" card={false}>
       <PoForm {...opts} isAdmin={me.role === 'admin'}
         defaultSupplier={typeof sp.supplier === 'string' ? sp.supplier : undefined}
         defaultProduct={typeof sp.product === 'string' ? sp.product : undefined} />

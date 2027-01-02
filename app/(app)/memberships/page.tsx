@@ -15,7 +15,7 @@ export default async function MembershipsPage() {
     supabase.from('membership_tiers').select('id, name, description, price, term_months, lab_panels_included, consultations_included, member_discount_pct, coach_access, sort_order').order('sort_order'),
     supabase.from('memberships')
       .select('id, start_date, end_date, status, lab_panels_used, consultations_used, customers(full_name), membership_tiers(name)')
-      .order('created_at', { ascending: false }).limit(500),
+      .order('created_at', { ascending: false }).limit(1000),
   ])
 
   const rows: Row[] = (memberships ?? []).map((m) => ({

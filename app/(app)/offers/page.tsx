@@ -13,7 +13,7 @@ export default async function OffersPage() {
     supabase.from('offers').select('id, code, name, type, value, audience, used_count, usage_limit, active')
       .order('created_at', { ascending: false }),
     supabase.from('vouchers').select('id, code, initial_value, balance, status')
-      .order('created_at', { ascending: false }).limit(100),
+      .order('created_at', { ascending: false }).limit(1000),
   ])
   return (
     <div className="space-y-6">
@@ -34,7 +34,7 @@ export default async function OffersPage() {
       {(vouchers ?? []).length > 0 && (
         <>
           <h2 className="text-lg font-semibold">Gift vouchers</h2>
-          <DataTable filename="vouchers" rows={(vouchers ?? []).map((v) => ({
+          <DataTable pageParam="vouchers" filename="vouchers" rows={(vouchers ?? []).map((v) => ({
             id: v.id, code: v.code, initial: v.initial_value, balance: v.balance, status: v.status,
           } as Row))} columns={[
             { key: 'code', header: 'Code' }, { key: 'initial', header: 'Initial', kind: 'money' },

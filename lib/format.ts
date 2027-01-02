@@ -14,3 +14,11 @@ export function age(dob: string | null | undefined): number | null {
   const today = todayNairobi()
   return Number(today.slice(0, 4)) - Number(dob.slice(0, 4)) - (today.slice(5) < dob.slice(5, 10) ? 1 : 0)
 }
+
+/** "Today", "Yesterday" or the date, in Nairobi. Used as the heading over a day's rows. */
+export function dayLabel(s: string) {
+  const day = ymd.format(new Date(s)), now = Date.now()
+  return day === ymd.format(now) ? 'Today' : day === ymd.format(now - 86_400_000) ? 'Yesterday' : date(s)
+}
+const hm = new Intl.DateTimeFormat('en-GB', { timeZone: 'Africa/Nairobi', hour: '2-digit', minute: '2-digit' })
+export const clock = (s: string) => hm.format(new Date(s))

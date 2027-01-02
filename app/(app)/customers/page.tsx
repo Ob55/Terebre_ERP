@@ -6,16 +6,17 @@ import { displayPhone } from '@/lib/phone'
 import { PageHeader } from '@/components/page-header'
 import { DataTable, type Row } from '@/components/data-table'
 import { buttonVariants } from '@/components/ui/button'
+import { allRows } from '@/lib/paging'
 
 export default async function CustomersPage() {
   const me = await requireRole('admin', 'lead', 'viewer')
   const supabase = await createClient()
-  const [{ data: customers }, { data: balances }] = await Promise.all([
-    supabase.from('customers').select('id, customer_no, full_name, phone, location, type, active').order('full_name').limit(2000),
-    supabase.from('v_customer_balance').select('customer_id, balance, overdue, credit_available').limit(2000),
+  const [customers, balances] = await Promise.all([
+    allRows((from, to) => supabase.from('customers').select('id, customer_no, full_name, phone, location, type, active').order('full_name').order('id').range(from, to)),
+    allRows((from, to) => supabase.from('v_customer_balance').select('customer_id, balance, overdue, credit_available').order('customer_id').range(from, to)),
   ])
-  const bal = new Map((balances ?? []).map((b) => [b.customer_id, b]))
-  const rows: Row[] = (customers ?? []).map((c) => {
+  const bal = new Map(balances.map((b) => [b.customer_id, b]))
+  const rows: Row[] = customers.map((c) => {
     const b = bal.get(c.id)
     return {
       id: c.id, _href: `/customers/${c.id}`, customer_no: c.customer_no, full_name: c.full_name,

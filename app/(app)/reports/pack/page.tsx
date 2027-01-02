@@ -4,6 +4,7 @@ import { money } from '@/lib/format'
 import { PageHeader } from '@/components/page-header'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { cn } from '@/lib/utils'
+import { StatBar, TabNav } from '@/components/record'
 
 export const metadata = { title: 'Management Pack' }
 
@@ -68,23 +69,14 @@ export default async function ManagementPackPage(props: { searchParams: Promise<
   })
 
   return (
-    <div className="max-w-4xl">
+    <div>
       <PageHeader title="Management Pack" description={`Monthly summary for ${monthLabel}.`} />
-      <nav className="mb-6 flex flex-wrap gap-1">
-        {months.map((m) => (
-          <a key={m.value} href={`/reports/pack?month=${m.value}`}
-             className={cn('rounded-xl px-3 py-1.5 text-sm transition-shadow', m.value === month ? 'bg-background font-medium text-foreground neu-pressed' : 'text-muted-foreground hover:text-foreground hover:neu-raised-sm')}>
-            {m.label}
-          </a>
-        ))}
-      </nav>
+      <TabNav label="Months" current={month} tabs={months.map((m) => ({ key: m.value, label: m.label, href: `/reports/pack?month=${m.value}` }))} />
 
-      <div className="mb-6 grid gap-3 sm:grid-cols-4">
-        <Kpi label="Revenue" value={money(revenue)} />
-        <Kpi label="Collections" value={money(collections)} />
-        <Kpi label="Gross profit" value={money(grossProfit)} sub={`${gpMargin}% margin`} color={grossProfit >= 0 ? 'green' : 'red'} />
-        <Kpi label="Net profit" value={money(netProfit)} sub={`${npMargin}% margin`} color={netProfit >= 0 ? 'green' : 'red'} />
-      </div>
+      <StatBar items={[
+        { label: 'Revenue', value: money(revenue) }, { label: 'Collections', value: money(collections) },
+        { label: 'Gross profit', value: money(grossProfit), note: `${gpMargin}% margin` }, { label: 'Net profit', value: money(netProfit), note: `${npMargin}% margin` },
+      ]} />
 
       <div className="grid gap-6 lg:grid-cols-2">
         <Card>
@@ -131,16 +123,6 @@ export default async function ManagementPackPage(props: { searchParams: Promise<
         </div>
       </div>
     </div>
-  )
-}
-
-function Kpi({ label, value, sub, color }: { label: string; value: string; sub?: string; color?: 'green' | 'red' }) {
-  return (
-    <Card><CardContent className="pt-5">
-      <p className="text-xs text-muted-foreground">{label}</p>
-      <p className={cn('text-lg font-semibold tabular-nums', color === 'red' ? 'text-red-600' : color === 'green' ? 'text-green-600' : '')}>{value}</p>
-      {sub && <p className="text-xs text-muted-foreground">{sub}</p>}
-    </CardContent></Card>
   )
 }
 

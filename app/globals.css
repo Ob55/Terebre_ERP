@@ -176,3 +176,9 @@
 @media (prefers-reduced-motion: reduce) {
   .animate-rise { animation: none; }
 }
+
+/* A form on a full page: three fields in a row on a wide screen, so the page is filled without stretched boxes. */
+@media (min-width: 1280px) {
+  .form-wide .sm\:grid-cols-2 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .form-wide .sm\:grid-cols-2 > .sm\:col-span-2 { grid-column: 1 / -1; }
+}

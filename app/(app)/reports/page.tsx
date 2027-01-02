@@ -1,4 +1,3 @@
-import Link from 'next/link'
 import { requireRole } from '@/lib/auth'
 import { createClient } from '@/lib/supabase/server'
 import { money } from '@/lib/format'
@@ -8,7 +7,7 @@ import { DataTable, type Row } from '@/components/data-table'
 import { Card, CardContent } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
-import { cn } from '@/lib/utils'
+import { TabNav } from '@/components/record'
 
 const TABS = [
   ['receivables', 'Receivables ageing'], ['payables', 'Payables ageing'], ['sales', 'Sales by product'], ['collections', 'Collections'],
@@ -159,11 +158,7 @@ export default async function ReportsPage(props: PageProps<'/reports'>) {
   return (
     <div>
       <PageHeader title="Reports" description="Every table can be exported to CSV." />
-      <nav className="mb-4 flex flex-wrap gap-1">
-        {TABS.map(([k, l]) => (
-          <Link key={k} href={`/reports?tab=${k}`} className={cn('rounded-xl px-3 py-1.5 text-sm transition-shadow', k === tab ? 'bg-background font-medium text-foreground neu-pressed' : 'text-muted-foreground hover:text-foreground hover:neu-raised-sm')}>{l}</Link>
-        ))}
-      </nav>
+      <TabNav label="Reports" current={tab} tabs={TABS.map(([key, label]) => ({ key, label, href: `/reports?tab=${key}` }))} />
       {body}
     </div>
   )

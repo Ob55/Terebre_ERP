@@ -16,7 +16,7 @@ export default async function VouchersPage() {
   const [{ data }, { data: summary }] = await Promise.all([
     supabase.from('gift_vouchers')
       .select('*, customers!gift_vouchers_buyer_customer_id_fkey(full_name)')
-      .order('created_at', { ascending: false }).limit(500),
+      .order('created_at', { ascending: false }).limit(1000),
     supabase.from('v_voucher_summary').select('*').single(),
   ])
 

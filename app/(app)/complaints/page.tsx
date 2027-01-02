@@ -11,7 +11,7 @@ export default async function ComplaintsPage() {
   const supabase = await createClient()
   const { data } = await supabase.from('complaints')
     .select('id, complaint_no, created_at, category, status, priority, customers(full_name)')
-    .order('created_at', { ascending: false }).limit(500)
+    .order('created_at', { ascending: false }).limit(1000)
   const rows: Row[] = (data ?? []).map((c) => {
     const cust = c.customers as unknown as { full_name: string }
     return {

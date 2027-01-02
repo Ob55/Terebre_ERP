@@ -18,9 +18,9 @@ export default async function NewGrnPage(props: PageProps<'/grn/new'>) {
     const { data: pos } = await supabase.from('purchase_orders').select('id, po_no, status, suppliers(name)')
       .in('status', ['accepted', 'in_production', 'ready', 'received']).order('created_at', { ascending: false })
     return (
-      <FormShell title="Receive goods" description="Choose the purchase order the delivery is for." className="max-w-2xl">
+      <FormShell title="Receive goods" description="Choose the purchase order the delivery is for.">
           {(pos ?? []).length === 0 ? <p className="text-sm text-muted-foreground">No accepted purchase orders are waiting for goods. <Link href="/purchase-orders" className="underline">Purchase orders</Link></p> : (
-            <Form action="/grn/new" className="flex gap-2">
+            <Form action="/grn/new" className="flex max-w-3xl gap-2">
               <select name="po" className={selectClass} required defaultValue="">
                 <option value="" disabled>Choose a PO…</option>
                 {pos!.map((p) => <option key={p.id} value={p.id}>{p.po_no} · {(p.suppliers as unknown as { name: string }).name} · {p.status.replace('_', ' ')}</option>)}

@@ -16,7 +16,7 @@ export default async function MpesaSettingsPage() {
   const mask = (u: string) => u.replace(/\/[^/]+$/, '/••••••')
 
   return (
-    <div className="max-w-4xl space-y-6">
+    <div className="space-y-6">
       <PageHeader title="M-Pesa" description="Safaricom Daraja: paybill confirmations (C2B) and payment prompts (STK Push)." />
       <Card>
         <CardHeader>
@@ -29,7 +29,7 @@ export default async function MpesaSettingsPage() {
       </Card>
       <Card>
         <CardHeader><CardTitle>Status</CardTitle></CardHeader>
-        <CardContent className="grid gap-3 text-sm sm:grid-cols-2">
+        <CardContent className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
           <div><p className="text-muted-foreground">Environment</p><p className="font-medium">{isSandbox() ? 'Sandbox (test money)' : 'Production'}</p></div>
           <div><p className="text-muted-foreground">Daraja keys</p><StatusBadge status={configured ? 'active' : 'inactive'} /> {configured ? 'set' : 'missing: add MPESA_CONSUMER_KEY and MPESA_CONSUMER_SECRET'}</div>
           <div><p className="text-muted-foreground">Paybill (C2B shortcode)</p><p className="font-medium">{process.env.MPESA_C2B_SHORTCODE || '—'}</p></div>

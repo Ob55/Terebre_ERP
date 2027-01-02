@@ -2,11 +2,10 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { requireRole } from '@/lib/auth'
 import { createClient } from '@/lib/supabase/server'
-import { date, money } from '@/lib/format'
-import { PageHeader } from '@/components/page-header'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { ReceiptSendButton } from './receipt-actions'
+import { date, dateTime, money } from '@/lib/format'
+import { CustomerPanel, Facts, Panel, RecordHero, Split, recordLink } from '@/components/record'
 
 export default async function ReceiptPage(props: PageProps<'/receipts/[id]'>) {
   const me = await requireRole('admin', 'lead', 'viewer')
@@ -21,61 +20,41 @@ export default async function ReceiptPage(props: PageProps<'/receipts/[id]'>) {
   const pmt = receipt.payments as unknown as { id: string }
 
   return (
-    <div className="max-w-4xl space-y-6">
-      <PageHeader title={`Receipt ${receipt.receipt_no}`} description={`${date(receipt.receipt_date)} · ${c.full_name}`} />
-
-      <div className="grid gap-4 md:grid-cols-3">
-        <Card><CardContent className="pt-5 text-sm space-y-1">
-          <p className="text-muted-foreground">Received from</p>
-          <Link href={`/customers/${c.id}`} className="font-medium hover:underline">{c.full_name}</Link>
-          <p>{c.customer_no}</p>
-        </CardContent></Card>
-        <Card><CardContent className="pt-5 text-sm space-y-1">
-          <p className="text-muted-foreground">Amount</p>
-          <p className="text-xl font-semibold tabular-nums">{money(receipt.total_received)}</p>
-          {receipt.method && <p>Method: {receipt.method}</p>}
-          {receipt.transaction_ref && <p>Ref: {receipt.transaction_ref}</p>}
-        </CardContent></Card>
-        <Card><CardContent className="pt-5 text-sm space-y-1">
-          <p className="text-muted-foreground">Linked payment</p>
-          <Link href={`/payments/${pmt.id}`} className="hover:underline">View payment</Link>
-        </CardContent></Card>
-      </div>
-
-      <Card>
-        <CardHeader><CardTitle>Allocation</CardTitle></CardHeader>
-        <CardContent>
+    <div className="space-y-6">
+      <RecordHero back={{ href: '/receipts', label: 'Receipts' }} label={`Receipt ${receipt.receipt_no}`} title={c.full_name}
+        meta={[c.customer_no, date(receipt.receipt_date), receipt.method, receipt.transaction_ref]} amountLabel="Received" amount={money(receipt.total_received)} />
+      <Split aside={<>
+        <Panel title="Document">
+          {me.role !== 'viewer' ? <ReceiptSendButton receiptId={receipt.id} sent={Boolean(receipt.sent_at)} /> : (
+            <p className="flex gap-5"><Link href={`/api/receipts/${receipt.id}/pdf`} target="_blank" className={recordLink}>View PDF</Link><Link href={`/api/receipts/${receipt.id}/pdf?download`} className={recordLink}>Download PDF</Link></p>
+          )}
+        </Panel>
+        <CustomerPanel id={c.id} name={c.full_name} lines={[c.customer_no]} />
+      </>}>
+        <Panel title="What it paid for">
           <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Invoice</TableHead><TableHead className="text-right">Invoice total</TableHead>
-                <TableHead className="text-right">This payment</TableHead><TableHead className="text-right">Balance</TableHead>
-              </TableRow>
-            </TableHeader>
+            <TableHeader><TableRow>
+              <TableHead>Invoice</TableHead><TableHead className="text-right">Invoice total</TableHead><TableHead className="text-right">This payment</TableHead><TableHead className="text-right">Balance</TableHead>
+            </TableRow></TableHeader>
             <TableBody>
               {(lines ?? []).map((l) => (
                 <TableRow key={l.id}>
-                  <TableCell>
-                    <Link href={`/invoices/${l.invoice_id}`} className="hover:underline">{l.invoice_no}</Link>
-                  </TableCell>
+                  <TableCell><Link href={`/invoices/${l.invoice_id}`} className={recordLink}>{l.invoice_no}</Link></TableCell>
                   <TableCell className="text-right tabular-nums">{money(l.invoice_total)}</TableCell>
-                  <TableCell className="text-right tabular-nums">{money(l.this_payment)}</TableCell>
+                  <TableCell className="text-right font-medium tabular-nums">{money(l.this_payment)}</TableCell>
                   <TableCell className="text-right tabular-nums">{money(l.balance)}</TableCell>
                 </TableRow>
               ))}
             </TableBody>
           </Table>
-        </CardContent>
-      </Card>
-
-      {me.role !== 'viewer'
-        ? <ReceiptSendButton receiptId={receipt.id} sent={Boolean(receipt.sent_at)} />
-        : (
-          <div className="flex gap-2">
-            <Link href={`/api/receipts/${receipt.id}/pdf`} target="_blank" className="text-sm underline">View PDF</Link>
-            <Link href={`/api/receipts/${receipt.id}/pdf?download`} className="text-sm underline">Download PDF</Link>
-          </div>
-        )}
+        </Panel>
+        <Panel title="Receipt details">
+          <Facts wide items={[
+            ['Receipt date', date(receipt.receipt_date)], ['Method', receipt.method], ['Reference', receipt.transaction_ref], ['Sent', receipt.sent_at ? dateTime(receipt.sent_at) : 'Not yet'],
+            ['Payment', <Link key="p" href={`/payments/${pmt.id}`} className={recordLink}>View payment</Link>],
+          ]} />
+        </Panel>
+      </Split>
     </div>
   )
 }

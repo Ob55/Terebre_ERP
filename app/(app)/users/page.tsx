@@ -3,9 +3,10 @@ import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { PageHeader } from '@/components/page-header'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import { Table, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { InviteForm, UserNameFields, UserRow } from './user-forms'
 import type { Profile } from '@/lib/types'
+import { PagedBody } from '@/components/pager'
 
 export default async function UsersPage() {
   await requireRole('admin')
@@ -41,7 +42,7 @@ export default async function UsersPage() {
                 <TableHead>Role and access</TableHead>
               </TableRow>
             </TableHeader>
-            <TableBody>
+            <PagedBody>
               {(users as Profile[] | null ?? []).map((u) => (
                 <TableRow key={u.id} className={u.active ? '' : 'opacity-60'}>
                   <TableCell className="min-w-44"><UserNameFields user={u} /></TableCell>
@@ -50,7 +51,7 @@ export default async function UsersPage() {
                   <TableCell><UserRow user={u} suppliers={optionsFor(u)} invited={!signedIn.has(u.id)} /></TableCell>
                 </TableRow>
               ))}
-            </TableBody>
+            </PagedBody>
           </Table>
         </CardContent>
       </Card>

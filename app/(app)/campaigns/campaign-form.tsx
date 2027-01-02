@@ -24,7 +24,7 @@ export function CampaignForm({ campaign = defaults, offers }: { campaign?: Campa
   const c = campaign
   const [state, action, pending] = useFormAction(saveCampaign)
   return (
-    <form onSubmit={action} className="max-w-2xl space-y-5">
+    <form onSubmit={action} className="form-wide space-y-5 rounded-2xl border bg-card p-5 md:p-7">
       {c.id && <input type="hidden" name="id" value={c.id} />}
       <input type="hidden" name="audience_filter" value={JSON.stringify(c.audience_filter)} />
       <div className="grid gap-4 sm:grid-cols-2">

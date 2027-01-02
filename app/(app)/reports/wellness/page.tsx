@@ -1,7 +1,7 @@
 import { requireRole } from '@/lib/auth'
 import { createClient } from '@/lib/supabase/server'
 import { PageHeader } from '@/components/page-header'
-import { Card, CardContent } from '@/components/ui/card'
+import { StatBar } from '@/components/record'
 
 export const metadata = { title: 'Wellness Reports' }
 
@@ -40,27 +40,13 @@ export default async function WellnessReportsPage() {
   const card = 'rounded-2xl border border-black/[0.06] bg-card p-5 shadow-[0_1px_2px_rgba(17,23,20,0.04)]'
 
   return (
-    <div className="max-w-4xl space-y-6">
+    <div>
       <PageHeader title="Wellness Reports" description="Aggregated health data for employer wellness programmes. No individual data shown." />
 
-      <div className="grid gap-3 sm:grid-cols-4">
-        <Card><CardContent className="pt-5">
-          <p className="text-xs text-muted-foreground">Members enrolled</p>
-          <p className="text-2xl font-semibold tabular-nums">{totalMembers ?? 0}</p>
-        </CardContent></Card>
-        <Card><CardContent className="pt-5">
-          <p className="text-xs text-muted-foreground">Avg wellness score</p>
-          <p className="text-2xl font-semibold tabular-nums">{avgScore ?? '-'}/100</p>
-        </CardContent></Card>
-        <Card><CardContent className="pt-5">
-          <p className="text-xs text-muted-foreground">Avg mood (30d)</p>
-          <p className="text-2xl font-semibold tabular-nums">{avgMood ? avgMood.toFixed(1) : '-'}/5</p>
-        </CardContent></Card>
-        <Card><CardContent className="pt-5">
-          <p className="text-xs text-muted-foreground">Avg sleep (30d)</p>
-          <p className="text-2xl font-semibold tabular-nums">{avgSleep ? `${avgSleep.toFixed(1)}h` : '-'}</p>
-        </CardContent></Card>
-      </div>
+      <StatBar items={[
+        { label: 'Members enrolled', value: totalMembers ?? 0 }, { label: 'Average wellness score', value: `${avgScore ?? '-'}/100` },
+        { label: 'Average mood, 30 days', value: `${avgMood ? avgMood.toFixed(1) : '-'}/5` }, { label: 'Average sleep, 30 days', value: avgSleep ? `${avgSleep.toFixed(1)}h` : '-' },
+      ]} />
 
       <div className="grid gap-6 lg:grid-cols-2">
         <section className={card}>
@@ -106,7 +92,7 @@ export default async function WellnessReportsPage() {
         </section>
       </div>
 
-      <p className="text-xs text-muted-foreground">This report shows aggregated data only. Individual member data is accessible only through their health profile with appropriate consent.</p>
+      <p className="mt-6 text-sm text-muted-foreground">This report shows aggregated data only. Individual member data is accessible only through their health profile with appropriate consent.</p>
     </div>
   )
 }

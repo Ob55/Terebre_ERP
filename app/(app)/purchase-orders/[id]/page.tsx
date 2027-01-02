@@ -5,12 +5,12 @@ import { requireRole } from '@/lib/auth'
 import { createClient } from '@/lib/supabase/server'
 import { loadPo } from '@/lib/data/po'
 import { date, dateTime, money } from '@/lib/format'
-import { PageHeader } from '@/components/page-header'
 import { StatusBadge } from '@/components/status-badge'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { buttonVariants } from '@/components/ui/button'
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { PoStatusActions } from './po-actions'
+import { Table, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import { Facts, HistoryLink, Notice, Panel, RecordHero, Split, Sums, recordLink } from '@/components/record'
+import { PagedBody } from '@/components/pager'
 
 const ALL = ['draft', 'submitted', 'accepted', 'rejected', 'in_production', 'ready', 'received', 'closed', 'cancelled']
 
@@ -43,42 +43,55 @@ export default async function PoPage(props: PageProps<'/purchase-orders/[id]'>) 
   const receivable = ['accepted', 'in_production', 'ready'].includes(st) || (st === 'received' && lines.some((l) => l.received < l.qty))
   const invoiceable = ['accepted', 'in_production', 'ready', 'received'].includes(st) && lines.some((l) => l.invoiced < l.qty)
 
+  const light = 'h-11 border-white/25 bg-transparent text-[15px] text-white shadow-none hover:bg-white/10 hover:text-white'
+
   return (
     <div className="space-y-6">
-      <PageHeader title={`Purchase order ${po.po_no}`} description={`${supplier.name} · ${money(po.total)}`}>
-        <StatusBadge status={st} className="text-sm" />
-        <a href={`/api/purchase-orders/${id}/pdf`} target="_blank" className={buttonVariants({ variant: 'outline' })}><FileDown /> PDF</a>
-        {canWrite && st === 'draft' && <Link href={`/purchase-orders/${id}/edit`} className={buttonVariants({ variant: 'outline' })}><Pencil /> Edit</Link>}
-        {canWrite && receivable && <Link href={`/grn/new?po=${id}`} className={buttonVariants()}><PackageCheck /> Receive goods</Link>}
-        {isAdmin && invoiceable && <Link href={`/supplier-invoices/new?po=${id}`} className={buttonVariants({ variant: 'outline' })}><FileInput /> Enter supplier invoice</Link>}
-      </PageHeader>
+      <RecordHero back={{ href: '/purchase-orders', label: 'Purchase orders' }} label={`Purchase order ${po.po_no}`} title={supplier.name} status={st}
+        meta={[date(po.txn_date), po.required_date && `needed by ${date(po.required_date)}`]} amountLabel="Order total" amount={money(po.total)} struck={st === 'cancelled'}>
+        {canWrite && receivable && <Link href={`/grn/new?po=${id}`} className={buttonVariants({ className: 'h-11 text-[15px]' })}><PackageCheck /> Receive goods</Link>}
+        {isAdmin && invoiceable && <Link href={`/supplier-invoices/new?po=${id}`} className={buttonVariants({ variant: 'outline', className: light })}><FileInput /> Enter supplier invoice</Link>}
+        {canWrite && st === 'draft' && <Link href={`/purchase-orders/${id}/edit`} className={buttonVariants({ variant: 'outline', className: light })}><Pencil /> Edit</Link>}
+        <a href={`/api/purchase-orders/${id}/pdf`} target="_blank" className={buttonVariants({ variant: 'outline', className: light })}><FileDown /> PDF</a>
+      </RecordHero>
+      {po.rejected_reason && st === 'rejected' && <Notice tone="bad">Rejected by supplier: {po.rejected_reason}</Notice>}
 
-      {po.rejected_reason && st === 'rejected' && <div role="alert" className="rounded-lg border border-destructive/40 bg-destructive/5 p-4 text-sm">Rejected by supplier: {po.rejected_reason}</div>}
-
-      <Card>
-        <CardContent className="grid gap-4 pt-6 text-sm sm:grid-cols-4">
-          {[['Supplier', <Link key="s" href={`/suppliers/${supplier.id}`} className="font-medium hover:underline">{supplier.name}</Link>],
-            ['PO date', date(po.txn_date)], ['Required by', date(po.required_date) || '—'],
-            ['Sent', po.submitted_at ? dateTime(po.submitted_at) : 'Not yet'], ['Accepted', po.accepted_at ? dateTime(po.accepted_at) : '—']].map(([k, v]) => (
-            <div key={String(k)}><p className="text-muted-foreground">{k}</p><div className="font-medium">{v}</div></div>
-          ))}
-          {po.notes && <div className="sm:col-span-4"><p className="text-muted-foreground">Notes</p><p>{po.notes}</p></div>}
-          {po.is_manual && <div className="sm:col-span-4"><p className="text-muted-foreground">Manual entry</p><p>{po.manual_reason}</p></div>}
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardHeader><CardTitle>Lines</CardTitle></CardHeader>
-        <CardContent>
+      <Split aside={<>
+        <Panel title="Goods received">
+          {(grns ?? []).length === 0 ? <p className="text-muted-foreground">Nothing received yet.</p> : (
+            <ul className="divide-y">{grns!.map((g) => (
+              <li key={g.id} className="py-3 first:pt-0 last:pb-0"><Link href={`/grn/${g.id}`} className={recordLink}>{g.grn_no}</Link><span className="block text-sm text-muted-foreground">{[dateTime(g.received_at), g.notes].filter(Boolean).join(', ')}</span></li>
+            ))}</ul>
+          )}
+        </Panel>
+        <Panel title="Supplier invoices">
+          {(invs ?? []).length === 0 ? <p className="text-muted-foreground">No invoice yet.</p> : (
+            <ul className="divide-y">{invs!.map((i) => (
+              <li key={i.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-3 first:pt-0 last:pb-0">
+                <span><Link href={`/supplier-invoices/${i.id}`} className={recordLink}>{i.inv_no}</Link><span className="block text-sm text-muted-foreground">{[money(i.total), i.supplier_ref].filter(Boolean).join(', ')}</span></span>
+                <StatusBadge status={i.status} />
+              </li>
+            ))}</ul>
+          )}
+        </Panel>
+        <Panel title="Details">
+          <Facts items={[
+            ['Supplier', <Link key="s" href={`/suppliers/${supplier.id}`} className={recordLink}>{supplier.name}</Link>], ['PO date', date(po.txn_date)], ['Required by', date(po.required_date) || '—'],
+            ['Sent', po.submitted_at ? dateTime(po.submitted_at) : 'Not yet'], ['Accepted', po.accepted_at ? dateTime(po.accepted_at) : '—'], ['Notes', po.notes], ['Manual entry', po.is_manual && po.manual_reason],
+          ]} />
+        </Panel>
+        <HistoryLink table="purchase_orders" id={id} />
+      </>}>
+        <Panel title="Items">
           <Table>
             <TableHeader><TableRow>
               <TableHead>Item</TableHead><TableHead className="text-right">Ordered</TableHead><TableHead className="text-right">Received</TableHead>
               <TableHead className="text-right">Invoiced</TableHead><TableHead className="text-right">Unit cost</TableHead><TableHead className="text-right">Amount</TableHead>
             </TableRow></TableHeader>
-            <TableBody>
+            <PagedBody>
               {lines.map((l) => (
                 <TableRow key={l.id}>
-                  <TableCell><p className="font-medium">{l.description}</p>{l.recipe_text && <p className="text-xs text-muted-foreground">Formulation: {l.recipe_text}</p>}</TableCell>
+                  <TableCell className="whitespace-normal"><p className="font-medium">{l.description}</p>{l.recipe_text && <p className="text-sm text-muted-foreground">Formulation: {l.recipe_text}</p>}</TableCell>
                   <TableCell className="text-right tabular-nums">{Number(l.qty)}</TableCell>
                   <TableCell className="text-right tabular-nums">{l.received}</TableCell>
                   <TableCell className="text-right tabular-nums">{l.invoiced}</TableCell>
@@ -86,38 +99,12 @@ export default async function PoPage(props: PageProps<'/purchase-orders/[id]'>) 
                   <TableCell className="text-right tabular-nums">{money(l.line_total)}</TableCell>
                 </TableRow>
               ))}
-            </TableBody>
+            </PagedBody>
           </Table>
-        </CardContent>
-      </Card>
-
-      {(moves.length > 0 || isAdmin) && st !== 'closed' && (
-        <Card>
-          <CardHeader><CardTitle>Actions</CardTitle></CardHeader>
-          <CardContent><PoStatusActions poId={id} moves={moves} overrides={isAdmin ? ALL.filter((s) => s !== st) : []} /></CardContent>
-        </Card>
-      )}
-
-      <div className="grid gap-6 md:grid-cols-2">
-        <Card>
-          <CardHeader><CardTitle>Goods received</CardTitle></CardHeader>
-          <CardContent className="space-y-1 text-sm">
-            {(grns ?? []).length === 0 ? <p className="text-muted-foreground">Nothing received yet.</p> : grns!.map((g) => (
-              <p key={g.id}><Link href={`/grn/${g.id}`} className="font-medium hover:underline">{g.grn_no}</Link> · {dateTime(g.received_at)}{g.notes ? ` · ${g.notes}` : ''}</p>
-            ))}
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader><CardTitle>Supplier invoices</CardTitle></CardHeader>
-          <CardContent className="space-y-1 text-sm">
-            {(invs ?? []).length === 0 ? <p className="text-muted-foreground">No invoice yet.</p> : invs!.map((i) => (
-              <p key={i.id} className="flex items-center gap-2"><Link href={`/supplier-invoices/${i.id}`} className="font-medium hover:underline">{i.inv_no}</Link>
-                {i.supplier_ref && <span className="text-muted-foreground">({i.supplier_ref})</span>} {money(i.total)} <StatusBadge status={i.status} /></p>
-            ))}
-          </CardContent>
-        </Card>
-      </div>
-      <Link href={`/audit?table=purchase_orders&record=${id}`} className="block text-xs underline">History</Link>
+          <Sums rows={[{ label: 'Total', value: money(po.total), bold: true }]} />
+        </Panel>
+        {(moves.length > 0 || isAdmin) && st !== 'closed' && <Panel title="Actions"><PoStatusActions poId={id} moves={moves} overrides={isAdmin ? ALL.filter((s) => s !== st) : []} /></Panel>}
+      </Split>
     </div>
   )
 }

@@ -16,7 +16,7 @@ export default async function NewQuotationPage(props: PageProps<'/quotations/new
     supabase.from('settings').select('quote_validity_days').eq('id', 1).single(),
   ])
   return (
-    <FormShell title="New quotation" card={false} className="max-w-5xl">
+    <FormShell title="New quotation" card={false}>
       <QuoteForm
         customers={customers}
         products={(products ?? []).map((p) => ({ ...p, name: productLabel(p), sell_price: Number(p.sell_price), available: null }))}

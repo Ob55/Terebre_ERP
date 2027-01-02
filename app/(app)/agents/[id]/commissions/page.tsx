@@ -7,6 +7,7 @@ import { money, date } from '@/lib/format'
 import { PageHeader } from '@/components/page-header'
 import { StatusBadge } from '@/components/status-badge'
 import { GenerateCommission } from './generate-form'
+import { PagedBody } from '@/components/pager'
 
 export const metadata = { title: 'Agent Commissions' }
 
@@ -56,7 +57,7 @@ export default async function AgentCommissionsPage({ params }: { params: Promise
                   <th className="py-2">Paid</th>
                 </tr>
               </thead>
-              <tbody className="divide-y">
+              <PagedBody className="divide-y">
                 {(statements ?? []).map(s => (
                   <tr key={s.id}>
                     <td className="py-2 pr-4">{date(s.period_start)} - {date(s.period_end)}</td>
@@ -67,7 +68,7 @@ export default async function AgentCommissionsPage({ params }: { params: Promise
                     <td className="py-2 text-muted-foreground">{s.paid_at ? date(s.paid_at) : '-'}</td>
                   </tr>
                 ))}
-              </tbody>
+              </PagedBody>
             </table>
           </div>
         ) : <p className="text-muted-foreground">No commission statements yet.</p>}

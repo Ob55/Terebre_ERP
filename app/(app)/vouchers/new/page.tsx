@@ -8,7 +8,7 @@ export const metadata = { title: 'New Voucher' }
 export default async function NewVoucherPage() {
   await requireRole('admin', 'lead', 'finance')
   return (
-    <div className="max-w-2xl">
+    <div className="form-wide">
       <PageHeader title="Create Gift Voucher" />
       <Card>
         <CardHeader><CardTitle>Voucher details</CardTitle></CardHeader>

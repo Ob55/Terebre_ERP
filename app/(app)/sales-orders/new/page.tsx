@@ -18,7 +18,7 @@ export default async function NewOrderPage(props: PageProps<'/sales-orders/new'>
   ])
   const avail = new Map((stock ?? []).map((s) => [s.product_id, Number(s.available)]))
   return (
-    <FormShell title="New sales order" card={false} className="max-w-5xl">
+    <FormShell title="New sales order" card={false}>
       <OrderForm
         customers={customers}
         products={(products ?? []).map((p) => ({ ...p, name: productLabel(p), sell_price: Number(p.sell_price), available: avail.get(p.id) ?? null }))}

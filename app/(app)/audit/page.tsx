@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { requireRole } from '@/lib/auth'
 import { createClient } from '@/lib/supabase/server'
+import { createAdminClient } from '@/lib/supabase/admin'
 import { dateTime } from '@/lib/format'
 import { PageHeader } from '@/components/page-header'
 import { Card, CardContent } from '@/components/ui/card'
@@ -8,8 +9,9 @@ import { describe, DETAIL_TABLES, type AuditRow } from '@/lib/audit-describe'
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import { Pager } from '@/components/pager'
+import { PAGE_SIZE } from '@/lib/paging'
 
-const PAGE = 100
 
 type Row = AuditRow
 
@@ -28,23 +30,26 @@ export default async function AuditPage(props: PageProps<'/audit'>) {
   const sp = await props.searchParams
   const table = typeof sp.table === 'string' ? sp.table : ''
   const record = typeof sp.record === 'string' ? sp.record : ''
-  const page = Math.max(0, Number(sp.page ?? 0) || 0)
+  const page = Math.max(1, Math.floor(Number(sp.page)) || 1)
   const details = sp.details === '1' || !!table   // order lines, reservations, outbox… only on request
 
   const supabase = await createClient()
-  let q = supabase.from('audit_log').select('id, created_at, user_id, table_name, record_id, action, before, after').order('id', { ascending: false }).range(page * PAGE, page * PAGE + PAGE - 1)
-  if (table) q = q.eq('table_name', table)
-  if (record) q = q.eq('record_id', record)
-  if (!details) q = q.not('table_name', 'in', `(${DETAIL_TABLES.join(',')})`)
-  const [{ data: rows, error }, { data: people }, { data: prods }] = await Promise.all([
+  let q = supabase.from('audit_log').select('id, created_at, user_id, table_name, record_id, action, before, after').order('id', { ascending: false }).range((page - 1) * PAGE_SIZE, page * PAGE_SIZE - 1)
+  // Only the number of rows, past the per-row access check (4 s on 13,000 rows); the role is checked above.
+  let n = createAdminClient().from('audit_log').select('id', { count: 'exact', head: true })
+  if (table) { q = q.eq('table_name', table); n = n.eq('table_name', table) }
+  if (record) { q = q.eq('record_id', record); n = n.eq('record_id', record) }
+  if (!details) { const hide = `(${DETAIL_TABLES.join(',')})`; q = q.not('table_name', 'in', hide); n = n.not('table_name', 'in', hide) }
+  const [{ data: rows, error }, { count }, { data: people }, { data: prods }] = await Promise.all([
     q,
+    n,
     supabase.from('profiles').select('id, full_name, email'),
     supabase.from('products').select('id, name, pack_size'),
   ])
   const who = new Map((people ?? []).map((p) => [p.id, p.full_name || p.email]))
   const lookups = { products: new Map((prods ?? []).map((p) => [p.id, p.pack_size ? `${p.name} (${p.pack_size})` : p.name])) }
 
-  const qs = (p: number) => `?${new URLSearchParams({ ...(table && { table }), ...(record && { record }), ...(sp.details === '1' && { details: '1' }), page: String(p) })}`
+  const base = `/audit?${new URLSearchParams({ ...(table && { table }), ...(record && { record }), ...(sp.details === '1' && { details: '1' }) })}`
 
   return (
     <div>
@@ -95,11 +100,8 @@ export default async function AuditPage(props: PageProps<'/audit'>) {
             </TableBody>
           </Table>
         </CardContent>
+        <Pager page={page} total={count ?? 0} hrefBase={`${base}${base.endsWith('?') ? '' : '&'}page=`} />
       </Card>
-      <div className="mt-4 flex gap-4 text-sm">
-        {page > 0 && <Link href={qs(page - 1)} className="underline">Newer</Link>}
-        {(rows?.length ?? 0) === PAGE && <Link href={qs(page + 1)} className="underline">Older</Link>}
-      </div>
     </div>
   )
 }

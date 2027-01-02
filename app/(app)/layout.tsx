@@ -8,10 +8,11 @@ import { SessionGuard } from '@/components/layout/session-guard'
 
 export default async function AppLayout({ children, modal }: LayoutProps<'/'>) {
   const supabase = await createClient()
-  // Profile and unread count in parallel (RLS returns 0 if signed out).
-  const [profile, { count }] = await Promise.all([
+  // Profile and notifications in parallel (RLS returns 0 if signed out).
+  const [profile, { count }, { data: latest }] = await Promise.all([
     getProfile(),
     supabase.from('notifications').select('id', { count: 'exact', head: true }).is('read_at', null),
+    supabase.from('notifications').select('id, title, body, link, read_at, created_at').order('created_at', { ascending: false }).limit(8),
   ])
   if (!profile || !profile.active) redirect('/login')
   if (profile.role === 'supplier') redirect('/supplier')
@@ -22,7 +23,7 @@ export default async function AppLayout({ children, modal }: LayoutProps<'/'>) {
       <SessionGuard />
       <Sidebar groups={groups} />
       <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-2">
-        <Header profile={profile} unread={count ?? 0} groups={groups} />
+        <Header profile={profile} unread={count ?? 0} latest={latest ?? []} groups={groups} />
         <main className="flex-1 overflow-y-auto px-4 pb-6 pt-2 md:-mx-5 md:px-5 md:pb-8 md:pt-4">{children}</main>
       </div>
       {modal}

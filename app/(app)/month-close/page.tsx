@@ -7,7 +7,7 @@ export const metadata = { title: 'Month Close' }
 export default async function MonthClosePage() {
   await requireRole('admin')
   return (
-    <div className="max-w-2xl">
+    <div>
       <PageHeader title="Month-End Close" description="Run pre-close checks, close the accounting period and sweep staff floats." />
       <CloseForm />
     </div>

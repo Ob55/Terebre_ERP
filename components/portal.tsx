@@ -2,6 +2,7 @@
 import Link from 'next/link'
 import { Download } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { PagedBody } from '@/components/pager'
 
 export const panel = 'rounded-2xl border bg-card p-5 md:p-7'
 export const field = 'h-12 w-full rounded-xl border bg-background px-4 text-base outline-none focus:border-[#4A8C2A] focus:ring-2 focus:ring-primary/40'
@@ -71,7 +72,7 @@ export function DocTable({ cols, rows, pdf }: { cols: Col[]; rows: { id: string;
             <th className="py-4 pl-1.5 pr-4 md:pr-7"><span className="sr-only">PDF</span></th>
           </tr>
         </thead>
-        <tbody className="divide-y">
+        <PagedBody className="divide-y">
           {rows.map((r) => (
             <tr key={r.id} className="transition-colors hover:bg-muted/50">
               {r.cells.map((cell, i) => (
@@ -86,7 +87,7 @@ export function DocTable({ cols, rows, pdf }: { cols: Col[]; rows: { id: string;
               </td>
             </tr>
           ))}
-        </tbody>
+        </PagedBody>
       </table>
     </div>
   )

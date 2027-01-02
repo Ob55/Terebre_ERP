@@ -13,7 +13,7 @@ export default async function ReferralsPage() {
     supabase.from('referral_codes').select('id, code, reward_value, uses, max_uses, active, customers(full_name, customer_no)')
       .order('created_at', { ascending: false }),
     supabase.from('referrals').select('id, created_at, reward_credited, reward_amount, referrer:customers!referrer_id(full_name), referred:customers!referred_id(full_name)')
-      .order('created_at', { ascending: false }).limit(100),
+      .order('created_at', { ascending: false }).limit(1000),
     supabase.from('customers').select('id, full_name, customer_no').order('full_name'),
   ])
   const canWrite = me.role !== 'viewer'
@@ -47,7 +47,7 @@ export default async function ReferralsPage() {
       <Card>
         <CardHeader><CardTitle>Recent referrals</CardTitle></CardHeader>
         <CardContent>
-          <DataTable filename="referrals" rows={(referrals ?? []).map((r) => {
+          <DataTable pageParam="referrals" filename="referrals" rows={(referrals ?? []).map((r) => {
             const referrer = r.referrer as unknown as { full_name: string } | null
             const referred = r.referred as unknown as { full_name: string } | null
             return { id: r.id, date: r.created_at, referrer: referrer?.full_name ?? '', referred: referred?.full_name ?? '', reward: r.reward_credited ? money(r.reward_amount) : 'Pending' } as Row

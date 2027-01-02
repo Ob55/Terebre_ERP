@@ -5,7 +5,7 @@ import { createClient } from '@/lib/supabase/server'
 import { PageHeader } from '@/components/page-header'
 import { DataTable, type Row } from '@/components/data-table'
 import { buttonVariants } from '@/components/ui/button'
-import { cn } from '@/lib/utils'
+import { TabNav } from '@/components/record'
 
 const TABS = [
   ['all', 'All'], ['draft', 'Draft'], ['submitted', 'Submitted'], ['approved', 'Approved'], ['rejected', 'Rejected'], ['paid', 'Paid'],
@@ -18,7 +18,7 @@ export default async function ExpensesPage(props: { searchParams: Promise<Record
   const sp = await props.searchParams
   const tab = TABS.some(([k]) => k === sp.status) ? String(sp.status) : 'all'
   const supabase = await createClient()
-  let q = supabase.from('expenses').select('id, expense_no, expense_date, amount, description, status, staff_id, profiles!expenses_staff_id_fkey(full_name), expense_categories(name)').order('expense_date', { ascending: false }).limit(500)
+  let q = supabase.from('expenses').select('id, expense_no, expense_date, amount, description, status, staff_id, profiles!expenses_staff_id_fkey(full_name), expense_categories(name)').order('expense_date', { ascending: false }).limit(1000)
   if (tab !== 'all') q = q.eq('status', tab)
   const { data } = await q
   const rows: Row[] = (data ?? []).map((e) => ({
@@ -33,14 +33,7 @@ export default async function ExpensesPage(props: { searchParams: Promise<Record
       <PageHeader title="Expenses" description="Staff expenses, claims and reimbursements.">
         {canWrite && <Link href="/expenses/new" className={buttonVariants()}><Plus className="size-4" /> New expense</Link>}
       </PageHeader>
-      <nav className="mb-4 flex flex-wrap gap-1">
-        {TABS.map(([k, label]) => (
-          <Link key={k} href={`/expenses?status=${k}`}
-                className={cn('rounded-xl px-3 py-1.5 text-sm transition-shadow', tab === k ? 'bg-background font-medium text-foreground neu-pressed' : 'text-muted-foreground hover:text-foreground hover:neu-raised-sm')}>
-            {label}
-          </Link>
-        ))}
-      </nav>
+      <TabNav label="Expense lists" current={tab} tabs={TABS.map(([key, label]) => ({ key, label, href: `/expenses?status=${key}` }))} />
       <DataTable filename={`expenses-${tab}`} searchPlaceholder="Search expense, staff or category" rows={rows} columns={[
         { key: 'expense_no', header: 'No.' }, { key: 'staff', header: 'Staff' }, { key: 'category', header: 'Category' },
         { key: 'date', header: 'Date', kind: 'date' }, { key: 'amount', header: 'Amount', kind: 'money' },

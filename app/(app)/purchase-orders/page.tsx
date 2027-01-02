@@ -5,7 +5,7 @@ import { createClient } from '@/lib/supabase/server'
 import { PageHeader } from '@/components/page-header'
 import { DataTable, type Row } from '@/components/data-table'
 import { buttonVariants } from '@/components/ui/button'
-import { cn } from '@/lib/utils'
+import { TabNav } from '@/components/record'
 
 const TABS = [
   { key: 'open', label: 'Open', statuses: ['draft', 'submitted', 'accepted', 'in_production', 'ready'] },
@@ -18,7 +18,7 @@ export default async function PurchaseOrdersPage(props: PageProps<'/purchase-ord
   const sp = await props.searchParams
   const tab = TABS.find((t) => t.key === sp.tab) ?? TABS[0]
   const supabase = await createClient()
-  let q = supabase.from('purchase_orders').select('id, po_no, txn_date, required_date, status, total, suppliers(name)').order('created_at', { ascending: false }).limit(500)
+  let q = supabase.from('purchase_orders').select('id, po_no, txn_date, required_date, status, total, suppliers(name)').order('created_at', { ascending: false }).limit(1000)
   if (tab.statuses) q = q.in('status', tab.statuses as unknown as string[])
   const { data } = await q
   const rows: Row[] = (data ?? []).map((p) => ({
@@ -30,11 +30,7 @@ export default async function PurchaseOrdersPage(props: PageProps<'/purchase-ord
       <PageHeader title="Purchase orders" description="Orders to Githae and other suppliers. Custom mixes from sales orders land here as drafts.">
         {me.role !== 'viewer' && <Link href="/purchase-orders/new" className={buttonVariants()}><Plus /> New PO</Link>}
       </PageHeader>
-      <nav className="mb-4 flex gap-1">
-        {TABS.map((t) => (
-          <Link key={t.key} href={`/purchase-orders?tab=${t.key}`} className={cn('rounded-xl px-3 py-1.5 text-sm transition-shadow', t.key === tab.key ? 'bg-background font-medium text-foreground neu-pressed' : 'text-muted-foreground hover:text-foreground hover:neu-raised-sm')}>{t.label}</Link>
-        ))}
-      </nav>
+      <TabNav label="Purchase order lists" current={tab.key} tabs={TABS.map((t) => ({ key: t.key, label: t.label, href: `/purchase-orders?tab=${t.key}` }))} />
       <DataTable filename={`purchase-orders-${tab.key}`} searchPlaceholder="Search PO or supplier" rows={rows} columns={[
         { key: 'po_no', header: 'PO' }, { key: 'supplier', header: 'Supplier' }, { key: 'date', header: 'Date', kind: 'date' },
         { key: 'required', header: 'Required by', kind: 'date' }, { key: 'total', header: 'Total', kind: 'money' }, { key: 'status', header: 'Status', kind: 'status' },

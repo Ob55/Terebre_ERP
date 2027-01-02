@@ -15,7 +15,7 @@ export default async function ForecastsPage() {
   const { data } = await supabase.from('demand_forecasts')
     .select('*, products(name)')
     .order('forecast_year', { ascending: false }).order('forecast_month', { ascending: false })
-    .limit(500)
+    .limit(1000)
   const rows: Row[] = (data ?? []).map((f) => ({
     id: f.id,
     product: (f.products as unknown as { name: string } | null)?.name ?? '',

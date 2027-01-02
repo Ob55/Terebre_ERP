@@ -27,7 +27,7 @@ export function BudgetForm({ month, categories, budgets, actuals }: {
         return (
           <div key={g}>
             <h3 className="mb-2 text-sm font-semibold uppercase tracking-wide text-muted-foreground">{g}</h3>
-            <div className="space-y-2">
+            <div className="grid gap-3 xl:grid-cols-2">
               {cats.map((c) => {
                 const budget = budgetMap[c.id] ?? 0
                 const actual = actuals[c.id] ?? 0
@@ -35,7 +35,7 @@ export function BudgetForm({ month, categories, budgets, actuals }: {
                 const over80 = budget > 0 && pct >= 80
                 const over100 = budget > 0 && pct >= 100
                 return (
-                  <div key={c.id} className="flex flex-wrap items-center gap-3 rounded-lg border p-3">
+                  <div key={c.id} className="flex flex-wrap items-center gap-3 rounded-xl border bg-card p-4">
                     <input type="hidden" name="category_id" value={c.id} />
                     <span className="w-40 text-sm font-medium">{c.name}</span>
                     <div className="w-32">
@@ -45,7 +45,7 @@ export function BudgetForm({ month, categories, budgets, actuals }: {
                       <span className="text-muted-foreground">Spent: {kes.format(actual)}</span>
                       {budget > 0 && (
                         <>
-                          <div className="h-2 w-24 overflow-hidden rounded-full bg-muted">
+                          <div className="h-2 min-w-24 flex-1 overflow-hidden rounded-full bg-muted">
                             <div className={cn('h-full rounded-full', over100 ? 'bg-red-500' : over80 ? 'bg-amber-500' : 'bg-green-500')} style={{ width: `${Math.min(pct, 100)}%` }} />
                           </div>
                           <span className={cn('font-medium tabular-nums', over100 ? 'text-red-600' : over80 ? 'text-amber-600' : 'text-green-600')}>{pct}%</span>

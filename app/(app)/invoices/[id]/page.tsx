@@ -6,12 +6,15 @@ import { createClient } from '@/lib/supabase/server'
 import { loadInvoice } from '@/lib/data/invoice'
 import { date, dateTime, money } from '@/lib/format'
 import { displayPhone } from '@/lib/phone'
-import { PageHeader } from '@/components/page-header'
 import { StatusBadge } from '@/components/status-badge'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { AdminActions, SendButton } from './invoice-actions'
 import { StkPrompt, type Prompt } from '@/components/stk-prompt'
+import { CustomerPanel, Facts, HistoryLink, Notice, Panel, RecordHero, Split, Sums, Timeline, recordLink } from '@/components/record'
+import { PagedBody } from '@/components/pager'
+
+type Paid = { id: string; mpesa_trans_id: string | null; reference: string | null; method: string; received_at: string }
+const refOf = (p: unknown) => (p as Paid).mpesa_trans_id ?? (p as Paid).reference ?? ''
 
 export default async function InvoicePage(props: PageProps<'/invoices/[id]'>) {
   const me = await requireRole('admin', 'lead', 'viewer')
@@ -31,141 +34,127 @@ export default async function InvoicePage(props: PageProps<'/invoices/[id]'>) {
   ])
   const canWrite = me.role !== 'viewer'
 
+  const received = Number(i.amount_paid), credited = Number(i.credited), isVoid = i.status === 'void'
+
   return (
-    <div className="max-w-5xl space-y-6">
-      <PageHeader title={`Invoice ${i.invoice_no}`} description={`${c.full_name} · ${c.customer_no}`}>
-        <StatusBadge status={i.status} className="text-sm" />
-        {canWrite && doc.balance > 0 && <ProcessPaymentButton invoiceId={i.id} isAdmin={me.role === 'admin'} variant="outline" />}
-      </PageHeader>
+    <div className="space-y-6">
+      <RecordHero back={{ href: '/invoices', label: 'Invoices' }} label={`Invoice ${i.invoice_no}`} title={c.full_name} status={i.status}
+        meta={[c.customer_no, `issued ${date(i.invoice_date)}`, `due ${date(i.due_date)}`]}
+        amountLabel={isVoid ? 'Voided' : doc.balance > 0 ? 'Still to pay' : 'Paid in full'} amount={money(doc.balance > 0 && !isVoid ? doc.balance : i.total)} struck={isVoid} />
 
       {sp.new && (
-        <div role="status" className="rounded-lg border border-primary bg-accent p-4 text-sm space-y-1">
+        <Notice>
           <p className="font-medium">Invoice issued.</p>
           {typeof sp.sent === 'string' && <p>{sp.sent}</p>}
           <p>Tell the customer: Paybill <strong>{st.paybill_no ?? '—'}</strong>, Account No. <strong>{i.invoice_no}</strong>, amount <strong>{money(doc.balance)}</strong>.</p>
-        </div>
+        </Notice>
       )}
+      {isVoid && <Notice tone="bad">Voided {dateTime(i.voided_at)}: {i.void_reason}</Notice>}
+      {i.status_override_reason && <Notice tone="warn">Status set by Admin: {i.status_override_reason}</Notice>}
 
-      <div className="grid gap-4 md:grid-cols-4">
-        {[
-          ['Total', money(i.total)],
-          ['Paid', money(i.amount_paid)],
-          ['Balance', money(doc.balance)],
-          ['Due', date(i.due_date)],
-        ].map(([k, v]) => (
-          <Card key={k}><CardContent className="pt-5"><p className="text-sm text-muted-foreground">{k}</p><p className="text-xl font-semibold tabular-nums">{v}</p></CardContent></Card>
-        ))}
-      </div>
-
-      {canWrite && i.status !== 'void' && (
-        <Card><CardContent className="space-y-4 pt-6">
-          <SendButton invoiceId={i.id} sent={!!i.sent_at} />
-          {(doc.balance > 0 || (prompts ?? []).length > 0) && (
-            <StkPrompt invoiceId={i.id} phone={c.phone} owed={doc.balance} prompts={(prompts ?? []) as Prompt[]} />
-          )}
-        </CardContent></Card>
-      )}
-      {i.status === 'void' && (
-        <div className="rounded-lg border border-destructive/40 bg-destructive/5 p-4 text-sm">Voided {dateTime(i.voided_at)}: {i.void_reason}</div>
-      )}
-      {i.status_override_reason && (
-        <div className="rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm">Status set by Admin: {i.status_override_reason}</div>
-      )}
-
-      <div className="grid gap-6 lg:grid-cols-3">
-        <Card className="lg:col-span-2">
-          <CardHeader><CardTitle>Lines</CardTitle></CardHeader>
-          <CardContent>
-            <Table>
-              <TableHeader><TableRow><TableHead>Item</TableHead><TableHead className="text-right">Qty</TableHead><TableHead className="text-right">Price</TableHead><TableHead className="text-right">Discount</TableHead><TableHead className="text-right">Amount</TableHead></TableRow></TableHeader>
-              <TableBody>
-                {doc.lines.map((l) => (
-                  <TableRow key={l.id}>
-                    <TableCell>{l.description}</TableCell>
-                    <TableCell className="text-right">{Number(l.qty)}</TableCell>
-                    <TableCell className="text-right tabular-nums">{money(l.unit_price)}</TableCell>
-                    <TableCell className="text-right tabular-nums">{Number(l.discount) ? money(l.discount) : ''}</TableCell>
-                    <TableCell className="text-right tabular-nums">{money(l.line_total)}</TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-            <div className="ml-auto mt-3 w-64 space-y-1 text-sm">
-              <div className="flex justify-between"><span className="text-muted-foreground">Subtotal</span><span className="tabular-nums">{money(i.subtotal)}</span></div>
-              {Number(i.discount) > 0 && <div className="flex justify-between"><span className="text-muted-foreground">Discount</span><span className="tabular-nums">−{money(i.discount)}</span></div>}
-              <div className="flex justify-between font-semibold"><span>Total</span><span className="tabular-nums">{money(i.total)}</span></div>
+      <Split aside={<>
+        {canWrite && !isVoid && (
+          <Panel title={doc.balance > 0 ? 'Collect payment' : 'Send to customer'}>
+            <div className="space-y-5">
+              {doc.balance > 0 && <ProcessPaymentButton invoiceId={i.id} isAdmin={me.role === 'admin'} className="h-11 w-full text-[15px]" />}
+              {doc.balance > 0 && (
+                <dl className="grid grid-cols-2 gap-4 rounded-xl bg-accent p-4">
+                  <div><dt className="text-sm text-muted-foreground">M-Pesa Paybill</dt><dd className="text-lg font-semibold tabular-nums">{st.paybill_no ?? 'not set'}</dd></div>
+                  <div><dt className="text-sm text-muted-foreground">Account No.</dt><dd className="break-words text-lg font-semibold">{i.invoice_no}</dd></div>
+                </dl>
+              )}
+              {(doc.balance > 0 || (prompts ?? []).length > 0) && <StkPrompt invoiceId={i.id} phone={c.phone} owed={doc.balance} prompts={(prompts ?? []) as Prompt[]} />}
+              <SendButton invoiceId={i.id} sent={!!i.sent_at} />
             </div>
-          </CardContent>
-        </Card>
+          </Panel>
+        )}
+        <CustomerPanel id={c.id} name={c.full_name} lines={[c.customer_no, displayPhone(c.phone), c.email, c.location]} />
+        <Panel title="What happened">
+          <Timeline steps={[
+            { at: i.created_at, title: 'Invoice issued', by: doc.so?.so_no && `Order ${doc.so.so_no}` },
+            i.sent_at && { at: i.sent_at, title: 'Sent to the customer' },
+            ...(allocations ?? []).map((a) => ({ at: a.created_at, title: `${money(a.amount)} paid`, by: refOf(a.payments) })),
+            ...(credits ?? []).map((cr) => ({ at: cr.created_at, title: `${money(-Number(cr.amount))} of customer credit used`, by: cr.note })),
+            i.voided_at && { at: i.voided_at, title: 'Invoice voided', by: i.void_reason },
+          ]} />
+        </Panel>
+        <HistoryLink table="invoices" id={i.id} />
+      </>}>
+        <Panel title="Items">
+          <Table>
+            <TableHeader><TableRow><TableHead>Item</TableHead><TableHead className="text-right">Qty</TableHead><TableHead className="text-right">Price</TableHead><TableHead className="text-right">Discount</TableHead><TableHead className="text-right">Amount</TableHead></TableRow></TableHeader>
+            <PagedBody>
+              {doc.lines.map((l) => (
+                <TableRow key={l.id}>
+                  <TableCell className="whitespace-normal font-medium">{l.description}</TableCell>
+                  <TableCell className="text-right">{Number(l.qty)}</TableCell>
+                  <TableCell className="text-right tabular-nums">{money(l.unit_price)}</TableCell>
+                  <TableCell className="text-right tabular-nums">{Number(l.discount) ? money(l.discount) : ''}</TableCell>
+                  <TableCell className="text-right tabular-nums">{money(l.line_total)}</TableCell>
+                </TableRow>
+              ))}
+            </PagedBody>
+          </Table>
+          <Sums rows={[
+            { label: 'Subtotal', value: money(i.subtotal) },
+            Number(i.discount) > 0 && { label: 'Discount', value: `−${money(i.discount)}` },
+            { label: 'Total', value: money(i.total), bold: true },
+            { label: 'Paid', value: money(received) },
+            credited > 0 && { label: 'Credited', value: money(credited) },
+            !isVoid && { label: 'Still to pay', value: money(doc.balance), bold: true },
+          ]} />
+        </Panel>
 
-        <Card>
-          <CardHeader><CardTitle>Details</CardTitle></CardHeader>
-          <CardContent className="space-y-3 text-sm">
-            <div><p className="text-muted-foreground">Customer</p><Link href={`/customers/${c.id}`} className="font-medium hover:underline">{c.full_name}</Link><p>{displayPhone(c.phone)}{c.email ? ` · ${c.email}` : ''}</p></div>
-            <div><p className="text-muted-foreground">Invoice date</p><p>{date(i.invoice_date)}</p></div>
-            {i.so_id && doc.so && <div><p className="text-muted-foreground">Sales order</p><Link href={`/sales-orders/${i.so_id}`} className="hover:underline">{doc.so.so_no}</Link></div>}
-            <div className="rounded-lg border border-primary bg-accent/50 p-3">
-              <p className="font-medium">M-Pesa</p>
-              <p>Paybill <strong>{st.paybill_no ?? 'not set'}</strong></p>
-              <p>Account No. <strong>{i.invoice_no}</strong></p>
-            </div>
-            <div><p className="text-muted-foreground">Sent</p><p>{i.sent_at ? dateTime(i.sent_at) : 'Not yet'}</p></div>
-            {i.is_manual && <div><p className="text-muted-foreground">Manual entry</p><p>{i.manual_reason}</p></div>}
-            <Link href={`/audit?table=invoices&record=${i.id}`} className="block text-xs underline">History</Link>
-          </CardContent>
-        </Card>
-      </div>
-
-      <Card>
-        <CardHeader><CardTitle>Payments and credits</CardTitle></CardHeader>
-        <CardContent>
-          {!(allocations?.length || credits?.length || cns?.length) ? <p className="text-sm text-muted-foreground">Nothing received yet.</p> : (
+        <Panel title="Payments and credits">
+          {!(allocations?.length || credits?.length || cns?.length) ? <p className="text-muted-foreground">Nothing received yet.</p> : (
             <Table>
               <TableHeader><TableRow><TableHead>Date</TableHead><TableHead>Type</TableHead><TableHead>Reference</TableHead><TableHead className="text-right">Amount</TableHead></TableRow></TableHeader>
               <TableBody>
                 {(allocations ?? []).map((a, k) => {
-                  const p = a.payments as unknown as { mpesa_trans_id: string | null; reference: string | null; method: string; received_at: string }
-                  return <TableRow key={`a${k}`}><TableCell>{date(p.received_at)}</TableCell><TableCell>Payment ({p.method})</TableCell><TableCell>{p.mpesa_trans_id ?? p.reference}</TableCell><TableCell className="text-right tabular-nums">{money(a.amount)}</TableCell></TableRow>
+                  const p = a.payments as unknown as Paid
+                  return <TableRow key={`a${k}`}><TableCell>{date(p.received_at)}</TableCell><TableCell>Payment ({p.method === 'mpesa' ? 'M-Pesa' : p.method})</TableCell><TableCell><Link href={`/payments/${p.id}`} className={recordLink}>{refOf(p) || 'View payment'}</Link></TableCell><TableCell className="text-right tabular-nums">{money(a.amount)}</TableCell></TableRow>
                 })}
                 {(credits ?? []).map((cr, k) => (
-                  <TableRow key={`c${k}`}><TableCell>{date(cr.created_at)}</TableCell><TableCell>Customer credit</TableCell><TableCell>{cr.note}</TableCell><TableCell className="text-right tabular-nums">{money(-Number(cr.amount))}</TableCell></TableRow>
+                  <TableRow key={`c${k}`}><TableCell>{date(cr.created_at)}</TableCell><TableCell>Customer credit</TableCell><TableCell className="whitespace-normal">{cr.note}</TableCell><TableCell className="text-right tabular-nums">{money(-Number(cr.amount))}</TableCell></TableRow>
                 ))}
                 {(cns ?? []).map((n) => (
-                  <TableRow key={n.cn_no}><TableCell>{date(n.txn_date)}</TableCell><TableCell>Credit note</TableCell><TableCell>{n.cn_no}: {n.reason}</TableCell><TableCell className="text-right tabular-nums">{money(n.amount)}</TableCell></TableRow>
+                  <TableRow key={n.cn_no}><TableCell>{date(n.txn_date)}</TableCell><TableCell>Credit note</TableCell><TableCell className="whitespace-normal">{n.cn_no}: {n.reason}</TableCell><TableCell className="text-right tabular-nums">{money(n.amount)}</TableCell></TableRow>
                 ))}
               </TableBody>
             </Table>
           )}
-        </CardContent>
-      </Card>
+        </Panel>
 
-      {me.role === 'admin' && i.status !== 'void' && (
-        <Card>
-          <CardHeader><CardTitle>Admin corrections</CardTitle></CardHeader>
-          <CardContent>
-            <AdminActions invoiceId={i.id} status={i.status} balance={doc.balance} paid={Number(i.amount_paid)} creditable={Number(i.total) - Number(i.credited)} overridden={!!i.status_override_reason} />
-          </CardContent>
-        </Card>
-      )}
+        <Panel title="Invoice details">
+          <Facts wide items={[
+            ['Invoice date', date(i.invoice_date)], ['Due', date(i.due_date)], ['Sent', i.sent_at ? dateTime(i.sent_at) : 'Not yet'],
+            ['Sales order', i.so_id && doc.so && <Link href={`/sales-orders/${i.so_id}`} className={recordLink}>{doc.so.so_no}</Link>],
+            ['M-Pesa', `Paybill ${st.paybill_no ?? 'not set'}, account ${i.invoice_no}`], ['Order notes', doc.so?.notes], ['Manual entry', i.is_manual && i.manual_reason],
+          ]} />
+        </Panel>
 
-      {(messages ?? []).length > 0 && (
-        <Card>
-          <CardHeader><CardTitle>Messages to customer</CardTitle></CardHeader>
-          <CardContent>
-            <ul className="space-y-1 text-sm">
+        {(messages ?? []).length > 0 && (
+          <Panel title="Messages to customer">
+            <ul className="divide-y">
               {(messages ?? []).map((m, k) => (
-                <li key={k} className="flex flex-wrap gap-2">
-                  <span className="w-36 text-muted-foreground">{dateTime(m.created_at)}</span>
-                  <span className="uppercase w-12">{m.channel}</span>
-                  <span>{m.channel === 'sms' ? displayPhone(m.to_address) : m.to_address}</span>
+                <li key={k} className="flex flex-wrap items-center gap-x-4 gap-y-1 py-3 first:pt-0 last:pb-0">
+                  <span className="w-44 text-muted-foreground">{dateTime(m.created_at)}</span>
+                  <span className="w-12 uppercase">{m.channel}</span>
+                  <span className="min-w-0 flex-1 break-words">{m.channel === 'sms' ? displayPhone(m.to_address) : m.to_address}</span>
                   <StatusBadge status={m.status} />
-                  {m.error && <span className="text-destructive">{m.error}</span>}
+                  {m.error && <span className="w-full text-destructive">{m.error}</span>}
                 </li>
               ))}
             </ul>
-          </CardContent>
-        </Card>
-      )}
+          </Panel>
+        )}
+
+        {me.role === 'admin' && !isVoid && (
+          <Panel title="Admin corrections">
+            <AdminActions invoiceId={i.id} status={i.status} balance={doc.balance} paid={received} creditable={Number(i.total) - credited} overridden={!!i.status_override_reason} />
+          </Panel>
+        )}
+      </Split>
     </div>
   )
 }

@@ -5,9 +5,10 @@ import { money } from '@/lib/format'
 import { PageHeader } from '@/components/page-header'
 import { DataTable, type Row } from '@/components/data-table'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { cn } from '@/lib/utils'
 import { AdjustForm } from './adjust-form'
 import { StockLevels } from './stock-levels'
+import { TabNav } from '@/components/record'
+import { allRows } from '@/lib/paging'
 
 const REF_LINK: Record<string, (id: string) => string> = {
   goods_received: (id) => `/grn/${id}`,
@@ -22,11 +23,13 @@ export default async function InventoryPage(props: PageProps<'/inventory'>) {
   const supabase = await createClient()
 
   if (tab === 'ledger') {
-    let q = supabase.from('stock_movements').select('id, created_at, txn_date, qty, type, reason, ref_table, ref_id, manual_reason, products(name, sku)')
-      .order('created_at', { ascending: false }).limit(3000)
-    if (product) q = q.eq('product_id', product)
-    const { data } = await q
-    const rows: Row[] = (data ?? []).map((m) => {
+    const data = await allRows((from, to) => {
+      let q = supabase.from('stock_movements').select('id, created_at, txn_date, qty, type, reason, ref_table, ref_id, manual_reason, products(name, sku)')
+        .order('created_at', { ascending: false }).order('id').range(from, to)
+      if (product) q = q.eq('product_id', product)
+      return q
+    }, 3000)
+    const rows: Row[] = data.map((m) => {
       const p = m.products as unknown as { name: string; sku: string }
       return {
         id: m.id, _href: m.ref_table && m.ref_id && REF_LINK[m.ref_table] ? REF_LINK[m.ref_table](m.ref_id) : null,
@@ -89,11 +92,7 @@ function Header({ tab }: { tab: string }) {
   return (
     <>
       <PageHeader title="Inventory" description="On hand = received minus delivered. Reserved = on open sales orders. Available = on hand minus reserved." />
-      <nav className="mb-4 flex gap-1">
-        {[['levels', 'Stock levels'], ['ledger', 'Movements']].map(([k, l]) => (
-          <Link key={k} href={`/inventory?tab=${k}`} className={cn('rounded-xl px-3 py-1.5 text-sm transition-shadow', k === tab ? 'bg-background font-medium text-foreground neu-pressed' : 'text-muted-foreground hover:text-foreground hover:neu-raised-sm')}>{l}</Link>
-        ))}
-      </nav>
+      <TabNav label="Inventory lists" current={tab} tabs={[{ key: 'levels', label: 'Stock levels', href: '/inventory?tab=levels' }, { key: 'ledger', label: 'Movements', href: '/inventory?tab=ledger' }]} />
     </>
   )
 }

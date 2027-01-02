@@ -39,7 +39,7 @@ export function StkPrompt({ invoiceId, customerId, phone, owed, prompts }: {
   const amount = Math.ceil(owed)
   return (
     <div className="space-y-3">
-      <form onSubmit={action} className="flex flex-wrap items-end gap-3">
+      {(!invoiceId || amount >= 1) && <form onSubmit={action} className="flex flex-wrap items-end gap-3">
         {invoiceId && <input type="hidden" name="invoice_id" value={invoiceId} />}
         {customerId && <input type="hidden" name="customer_id" value={customerId} />}
         <div className="space-y-1.5">
@@ -52,11 +52,11 @@ export function StkPrompt({ invoiceId, customerId, phone, owed, prompts }: {
             <Input id="stk_amount" name="amount" type="number" min="1" step="1" defaultValue={amount > 0 ? amount : ''} className="w-36" required />
           </div>
         )}
-        <Button type="submit" variant="outline" disabled={pending || (!!invoiceId && amount < 1)}>
+        <Button type="submit" variant="outline" disabled={pending}>
           <Smartphone /> {pending ? 'Sending…' : invoiceId ? `Send M-Pesa prompt (${money(amount)})` : 'Send M-Pesa prompt'}
         </Button>
         <FormMessage state={state} />
-      </form>
+      </form>}
       {customerId && <p className="text-xs text-muted-foreground">The money goes to their oldest unpaid invoices first; anything extra is kept as credit.</p>}
       {prompts.length > 0 && (
         <ul className="space-y-1.5 text-xs text-muted-foreground">
